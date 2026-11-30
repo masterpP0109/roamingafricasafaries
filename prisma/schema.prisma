@@ -1,0 +1,930 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum UserRole {
+  ADMIN
+  EDITOR
+  SPECIALIST
+  BOOKING_STAFF
+  FINANCE
+  CUSTOMER
+}
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ExperienceCategory {
+  AIR
+  LAND
+  WATER
+}
+
+enum ActivityIntensity {
+  RELAXED
+  MODERATE
+  ADVENTUROUS
+}
+
+enum BookingMode {
+  ASSISTED
+  INSTANT
+}
+
+enum PricingModel {
+  PER_PERSON
+  PER_GROUP
+  PER_VEHICLE
+}
+
+enum EnquiryStage {
+  NEW_ENQUIRY
+  QUALIFIED
+  PROPOSAL_PREPARED
+  PROPOSAL_SENT
+  AWAITING_APPROVAL
+  AWAITING_PAYMENT
+  CONFIRMED
+  TRAVEL_COMPLETED
+}
+
+enum QuotationStatus {
+  DRAFT
+  SENT
+  REVISION_REQUESTED
+  ACCEPTED
+  EXPIRED
+  CANCELLED
+}
+
+enum BookingStatus {
+  DRAFT
+  ENQUIRY_RECEIVED
+  UNDER_REVIEW
+  AVAILABILITY_PENDING
+  QUOTE_PREPARED
+  QUOTE_SENT
+  QUOTE_ACCEPTED
+  RESERVATION_HELD
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  NOT_REQUESTED
+  AWAITING_PAYMENT
+  PROCESSING
+  DEPOSIT_RECEIVED
+  PARTIALLY_PAID
+  FULLY_PAID
+  FAILED
+  EXPIRED
+  REFUND_PENDING
+  PARTIALLY_REFUNDED
+  REFUNDED
+  DISPUTED
+}
+
+enum PaymentProvider {
+  PAYNOW
+  PESEPAY
+  BANK_TRANSFER
+}
+
+enum PaymentAttemptStatus {
+  INITIATED
+  PENDING
+  VERIFIED
+  FAILED
+  EXPIRED
+  RECONCILIATION_REQUIRED
+}
+
+// ============================================================================
+// AUTHENTICATION & USERS
+// ============================================================================
+
+model User {
+  id                 String             @id @default(cuid())
+  email              String             @unique
+  name               String
+  role               UserRole           @default(SPECIALIST)
+  title              String?
+  bio                String?
+  avatarUrl          String?
+  passwordHash       String
+  isActive           Boolean            @default(true)
+  isPublicGuide      Boolean            @default(false)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  sessions           Session[]
+  assignedEnquiries  Enquiry[]          @relation("SpecialistEnquiries")
+  assignedQuotations Quotation[]        @relation("SpecialistQuotations")
+  assignedBookings   Booking[]          @relation("SpecialistBookings")
+  authoredArticles   JournalArticle[]
+  revisions          ContentRevision[]
+  auditLogs          AuditLog[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Customer {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  fullName       String
+  phone          String?
+  whatsapp       String?
+  country        String?
+  marketingOptIn Boolean   @default(false)
+  notes          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  travellers Traveller[]
+  enquiries  Enquiry[]
+  quotations Quotation[]
+  bookings   Booking[]
+}
+
+model Traveller {
+  id                      String    @id @default(cuid())
+  customerId              String
+  bookingId               String?
+  fullName                String
+  isChild                 Boolean   @default(false)
+  age                     Int?
+  nationality             String?
+  dietaryNotes            String?
+  accessibilityNotes      String?
+  emergencyContactName    String?
+  emergencyContactPhone   String?
+  createdAt               DateTime  @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  booking  Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@index([customerId])
+  @@index([bookingId])
+}
+
+// ============================================================================
+// CATALOGUE: DESTINATIONS, SUPPLIERS, EXPERIENCES, ACCOMMODATION, JOURNEYS
+// ============================================================================
+
+model Destination {
+  id                     String        @id @default(cuid())
+  slug                   String        @unique
+  name                   String
+  country                String
+  subtitle               String
+  shortDescription       String
+  editorialOverview      String
+  reasonsToVisit         String[]
+  geographyAndLocation   String
+  bestTravelPeriods      String
+  seasonalConsiderations String
+  wildlifeAndAttractions String
+  transportAndAccess     String
+  practicalGuidance      String
+  featuredImage          String
+  galleryImages          String[]
+  faqs                   Json          @default("[]")
+  relatedSlugs           String[]
+  seoTitle               String?
+  seoDescription         String?
+  status                 PublishStatus @default(PUBLISHED)
+  sortOrder              Int           @default(0)
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+
+  experiences       Experience[]
+  accommodations    Accommodation[]
+  journeyLinks      SafariJourneyDestination[]
+  journalArticles   JournalArticle[]
+
+  @@index([status, sortOrder])
+}
+
+model Supplier {
+  id                  String   @id @default(cuid())
+  name                String
+  contactName         String?
+  contactEmail        String?
+  contactPhone        String?
+  websiteUrl          String?
+  contractValidFrom   DateTime?
+  contractValidTo     DateTime?
+  cancellationPolicy  String?
+  verificationStatus  String   @default("PENDING_REVIEW")
+  internalNotes       String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  experiences    Experience[]
+  accommodations Accommodation[]
+}
+
+model Experience {
+  id                   String             @id @default(cuid())
+  slug                 String             @unique
+  title                String
+  subtitle             String
+  category             ExperienceCategory
+  destinationId        String
+  supplierId           String?
+  supplierRef          String?
+  shortDescription     String
+  overview             String
+  whySpecial           String
+  durationLabel        String
+  durationHours        Float              @default(2)
+  priceCents           Int?
+  currency             String             @default("USD")
+  pricingModel         PricingModel       @default(PER_PERSON)
+  pricingNote          String?
+  supplierNetCents     Int?
+  statutoryFeeCents    Int                @default(0)
+  bookingMode          BookingMode        @default(ASSISTED)
+  intensity            ActivityIntensity  @default(MODERATE)
+  familySuitable       Boolean            @default(true)
+  accessibleFriendly   Boolean            @default(false)
+  minAge               Int                @default(0)
+  maxAge               Int?
+  minGroupSize         Int                @default(1)
+  maxCapacity          Int                @default(20)
+  departureSchedule    String
+  seasonalAvailability String
+  highlights           String[]
+  timeline             Json               @default("[]")
+  inclusions           String[]
+  exclusions           String[]
+  practicalInfo        String
+  faqs                 Json               @default("[]")
+  motivations          String[]
+  featuredImage        String
+  galleryImages        String[]
+  relatedSlugs         String[]
+  seoTitle             String?
+  seoDescription       String?
+  status               PublishStatus      @default(PUBLISHED)
+  isFeatured           Boolean            @default(false)
+  sortOrder            Int                @default(0)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  destination       Destination        @relation(fields: [destinationId], references: [id])
+  supplier          Supplier?          @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  variants          ProductVariant[]
+  seasonalRates     SeasonalRate[]
+  ageBands          AgeBand[]
+  availabilitySlots AvailabilitySlot[]
+  itineraryItems    ItineraryItem[]
+  reviews           Review[]
+
+  @@index([status, category, sortOrder])
+  @@index([destinationId])
+}
+
+model ProductVariant {
+  id               String  @id @default(cuid())
+  experienceId     String
+  name             String
+  description      String?
+  priceCents       Int
+  supplierNetCents Int?
+  isDefault        Boolean @default(false)
+  isActive         Boolean @default(true)
+
+  experience Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+
+  @@index([experienceId])
+}
+
+model SeasonalRate {
+  id               String   @id @default(cuid())
+  experienceId     String
+  seasonName       String
+  validFrom        DateTime
+  validTo          DateTime
+  rateType         String   @default("INTERNATIONAL")
+  priceCents       Int
+  supplierNetCents Int?
+
+  experience Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+
+  @@index([experienceId, validFrom, validTo])
+}
+
+model AgeBand {
+  id            String @id @default(cuid())
+  experienceId  String
+  label         String
+  minAge        Int
+  maxAge        Int
+  percentOfAdult Int   @default(100)
+
+  experience Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+
+  @@index([experienceId])
+}
+
+model AvailabilitySlot {
+  id            String   @id @default(cuid())
+  experienceId  String
+  slotDate      DateTime
+  departureTime String
+  totalCapacity Int
+  reservedCount Int      @default(0)
+  isBlocked     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  experience Experience        @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  holds      ReservationHold[]
+
+  @@unique([experienceId, slotDate, departureTime])
+  @@index([experienceId, slotDate])
+}
+
+model ReservationHold {
+  id                 String   @id @default(cuid())
+  availabilitySlotId String
+  bookingId          String?
+  quantity           Int
+  expiresAt          DateTime
+  releasedAt         DateTime?
+  createdAt          DateTime @default(now())
+
+  slot    AvailabilitySlot @relation(fields: [availabilitySlotId], references: [id], onDelete: Cascade)
+  booking Booking?         @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@index([availabilitySlotId, expiresAt])
+}
+
+model Accommodation {
+  id            String        @id @default(cuid())
+  slug          String        @unique
+  name          String
+  destinationId String
+  supplierId    String?
+  style         String
+  description   String
+  featuredImage String?
+  status        PublishStatus @default(PUBLISHED)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  destination Destination @relation(fields: [destinationId], references: [id])
+  supplier    Supplier?   @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+
+  @@index([destinationId])
+}
+
+model SafariJourney {
+  id                   String        @id @default(cuid())
+  slug                 String        @unique
+  title                String
+  subtitle             String
+  durationDays         Int
+  durationNights       Int
+  travelStyle          String
+  suitableFor          String[]
+  startLocation        String
+  endLocation          String
+  overview             String
+  highlights           String[]
+  routeOverview        String
+  inclusions           String[]
+  exclusions           String[]
+  seasonalNotes        String
+  indicativePriceCents Int?
+  pricingNote          String
+  isIndicativeOnly     Boolean       @default(true)
+  bookingConditions    String
+  faqs                 Json          @default("[]")
+  motivations          String[]
+  featuredImage        String
+  galleryImages        String[]
+  relatedSlugs         String[]
+  seoTitle             String?
+  seoDescription       String?
+  status               PublishStatus @default(PUBLISHED)
+  isFeatured           Boolean       @default(false)
+  sortOrder            Int           @default(0)
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  destinations SafariJourneyDestination[]
+  days         ItineraryDay[]
+  reviews      Review[]
+
+  @@index([status, sortOrder])
+}
+
+model SafariJourneyDestination {
+  journeyId     String
+  destinationId String
+  sortOrder     Int    @default(0)
+
+  journey     SafariJourney @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  destination Destination   @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@id([journeyId, destinationId])
+}
+
+model ItineraryDay {
+  id                      String   @id @default(cuid())
+  journeyId               String
+  dayNumber               Int
+  title                   String
+  destinationName         String
+  editorialDescription    String
+  morningActivities       String
+  afternoonActivities     String
+  eveningActivities       String
+  accommodationNote       String
+  meals                   String
+  transport               String
+  estimatedTravelDuration String
+  imageUrl                String?
+  practicalNotes          String?
+
+  journey SafariJourney   @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  items   ItineraryItem[]
+
+  @@unique([journeyId, dayNumber])
+}
+
+model ItineraryItem {
+  id             String  @id @default(cuid())
+  itineraryDayId String
+  experienceId   String?
+  title          String
+  isOptional     Boolean @default(false)
+  sortOrder      Int     @default(0)
+
+  day        ItineraryDay @relation(fields: [itineraryDayId], references: [id], onDelete: Cascade)
+  experience Experience?  @relation(fields: [experienceId], references: [id], onDelete: SetNull)
+
+  @@index([itineraryDayId])
+}
+
+// ============================================================================
+// CRM, ENQUIRIES, QUOTATION STORYBOOKS & BOOKINGS
+// ============================================================================
+
+model Enquiry {
+  id                 String       @id @default(cuid())
+  referenceCode      String       @unique
+  customerId         String?
+  assignedUserId     String?
+  fullName           String
+  email              String
+  phone              String?
+  whatsapp           String?
+  contactChannel     String       @default("WEB")
+  leadSource         String       @default("WEBSITE")
+  stage              EnquiryStage @default(NEW_ENQUIRY)
+  motivation         String?
+  travellerType      String?
+  adultsCount        Int          @default(2)
+  childrenCount      Int          @default(0)
+  childAges          Int[]
+  accessibilityNeeds String?
+  travelDateMode     String       @default("FLEXIBLE")
+  preferredMonth     String?
+  startDate          DateTime?
+  endDate            DateTime?
+  durationDays       Int?
+  budgetTier         String?
+  preferredStyle     String?
+  selectedSlugs      String[]
+  message            String?
+  estimatedValueCents Int?
+  nextAction         String?
+  followUpDeadline   DateTime?
+  resumeTokenHash    String?      @unique
+  marketingConsent   Boolean      @default(false)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  customer     Customer?          @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  assignedUser User?              @relation("SpecialistEnquiries", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  quotations   Quotation[]
+  logs         CommunicationLog[]
+
+  @@index([stage, createdAt])
+  @@index([email])
+}
+
+model Quotation {
+  id               String          @id @default(cuid())
+  referenceCode    String          @unique
+  enquiryId        String?
+  customerId       String
+  assignedUserId   String?
+  title            String
+  travellerName    String
+  travelDateLabel  String
+  startDate        DateTime?
+  endDate          DateTime?
+  adultsCount      Int             @default(2)
+  childrenCount    Int             @default(0)
+  status           QuotationStatus @default(DRAFT)
+  accessTokenHash  String          @unique
+  tokenExpiresAt   DateTime
+  validUntil       DateTime
+  revisionNote     String?
+  acceptedVersion  Int?
+  acceptedAt       DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  enquiry      Enquiry?           @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
+  customer     Customer           @relation(fields: [customerId], references: [id])
+  assignedUser User?              @relation("SpecialistQuotations", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  versions     QuotationVersion[]
+  bookings     Booking[]
+  logs         CommunicationLog[]
+
+  @@index([status, createdAt])
+  @@index([customerId])
+}
+
+model QuotationVersion {
+  id                 String    @id @default(cuid())
+  quotationId        String
+  versionNumber      Int
+  welcomeMessage     String
+  routeSummary       String
+  dayByDaySnapshot   Json
+  accommodationNotes String
+  transportNotes     String
+  inclusions         String[]
+  exclusions         String[]
+  cancellationTerms  String
+  paymentSchedule    String
+  depositPercent     Int       @default(30)
+  subtotalCents      Int
+  feesCents          Int       @default(0)
+  discountCents      Int       @default(0)
+  totalCents         Int
+  currency           String    @default("USD")
+  isAcceptedSnapshot Boolean   @default(false)
+  acceptedAt         DateTime?
+  acceptedByName     String?
+  createdAt          DateTime  @default(now())
+
+  quotation Quotation       @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  items     QuotationItem[]
+
+  @@unique([quotationId, versionNumber])
+}
+
+model QuotationItem {
+  id                 String  @id @default(cuid())
+  quotationVersionId String
+  itemType           String
+  title              String
+  description        String?
+  quantity           Int     @default(1)
+  unitPriceCents     Int
+  totalCents         Int
+  supplierNetCents   Int?
+  sortOrder          Int     @default(0)
+
+  version QuotationVersion @relation(fields: [quotationVersionId], references: [id], onDelete: Cascade)
+
+  @@index([quotationVersionId])
+}
+
+model Booking {
+  id                  String        @id @default(cuid())
+  referenceCode       String        @unique
+  customerId          String
+  quotationId         String?
+  assignedUserId      String?
+  bookingMode         BookingMode   @default(ASSISTED)
+  bookingStatus       BookingStatus @default(ENQUIRY_RECEIVED)
+  paymentStatus       PaymentStatus @default(NOT_REQUESTED)
+  title               String
+  travelDateLabel     String
+  startDate           DateTime?
+  endDate             DateTime?
+  adultsCount         Int           @default(2)
+  childrenCount       Int           @default(0)
+  currency            String        @default("USD")
+  subtotalCents       Int
+  feesCents           Int           @default(0)
+  discountCents       Int           @default(0)
+  totalCents          Int
+  depositPercent      Int           @default(30)
+  depositRequiredCents Int
+  paidCents           Int           @default(0)
+  refundedCents       Int           @default(0)
+  balanceDueDate      DateTime?
+  cancellationTerms   String
+  itinerarySnapshot   Json          @default("[]")
+  pickupDetails       String?
+  supplierRef         String?
+  passportTokenHash   String        @unique
+  passportExpiresAt   DateTime
+  confirmedAt         DateTime?
+  cancelledAt         DateTime?
+  expiresAt           DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  customer        Customer           @relation(fields: [customerId], references: [id])
+  quotation       Quotation?         @relation(fields: [quotationId], references: [id], onDelete: SetNull)
+  assignedUser    User?              @relation("SpecialistBookings", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  travellers      Traveller[]
+  items           BookingItem[]
+  holds           ReservationHold[]
+  paymentAttempts PaymentAttempt[]
+  payments        Payment[]
+  refunds         Refund[]
+  invoices        Invoice[]
+  documents       TravelDocument[]
+  logs            CommunicationLog[]
+
+  @@index([bookingStatus, paymentStatus])
+  @@index([customerId])
+}
+
+model BookingItem {
+  id             String  @id @default(cuid())
+  bookingId      String
+  experienceId   String?
+  title          String
+  description    String?
+  quantity       Int     @default(1)
+  unitPriceCents Int
+  totalCents     Int
+  supplierStatus String  @default("PENDING")
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+}
+
+// ============================================================================
+// PAYMENTS, REFUNDS, RECEIPTS & TRAVEL DOCUMENTS
+// ============================================================================
+
+model PaymentAttempt {
+  id                String               @id @default(cuid())
+  bookingId         String
+  merchantReference String               @unique
+  idempotencyKey    String               @unique
+  provider          PaymentProvider
+  paymentType       String               @default("DEPOSIT")
+  amountCents       Int
+  currency          String               @default("USD")
+  status            PaymentAttemptStatus @default(INITIATED)
+  gatewayRef        String?
+  pollUrl           String?
+  redirectUrl       String?
+  instructions      String?
+  rawInitResponse   Json?
+  rawCallbackData   Json?
+  verifiedAt        DateTime?
+  expiresAt         DateTime?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  booking Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  payment Payment?
+
+  @@index([bookingId, status])
+}
+
+model Payment {
+  id               String          @id @default(cuid())
+  bookingId        String
+  paymentAttemptId String?         @unique
+  provider         PaymentProvider
+  providerRef      String
+  amountCents      Int
+  currency         String          @default("USD")
+  paymentType      String          @default("DEPOSIT")
+  receiptNumber    String          @unique
+  paidAt           DateTime        @default(now())
+  reconciledBy     String?
+  notes            String?
+  createdAt        DateTime        @default(now())
+
+  booking Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  attempt PaymentAttempt? @relation(fields: [paymentAttemptId], references: [id], onDelete: SetNull)
+  refunds Refund[]
+
+  @@index([bookingId])
+}
+
+model Refund {
+  id          String    @id @default(cuid())
+  bookingId   String
+  paymentId   String?
+  amountCents Int
+  currency    String    @default("USD")
+  reason      String
+  status      String    @default("PENDING")
+  providerRef String?
+  processedBy String?
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  booking Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@index([bookingId])
+}
+
+model Invoice {
+  id            String   @id @default(cuid())
+  bookingId     String
+  invoiceNumber String   @unique
+  kind          String   @default("RECEIPT")
+  amountCents   Int
+  currency      String   @default("USD")
+  issuedAt      DateTime @default(now())
+  lineItems     Json
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+}
+
+model TravelDocument {
+  id              String    @id @default(cuid())
+  bookingId       String
+  documentType    String
+  title           String
+  storagePath     String
+  mimeType        String?
+  retentionUntil  DateTime?
+  uploadedBy      String?
+  createdAt       DateTime  @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+}
+
+// ============================================================================
+// EDITORIAL, REVIEWS, SETTINGS, COMMUNICATIONS, AUDIT & ANALYTICS
+// ============================================================================
+
+model Review {
+  id             String        @id @default(cuid())
+  guestName      String
+  guestOrigin    String?
+  platformName   String
+  platformUrl    String?
+  rating         Int?
+  quote          String
+  experienceId   String?
+  journeyId      String?
+  isVerified     Boolean       @default(false)
+  status         PublishStatus @default(DRAFT)
+  publishedAt    DateTime?
+  createdAt      DateTime      @default(now())
+
+  experience Experience?    @relation(fields: [experienceId], references: [id], onDelete: SetNull)
+  journey    SafariJourney? @relation(fields: [journeyId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+}
+
+model JournalArticle {
+  id             String        @id @default(cuid())
+  slug           String        @unique
+  title          String
+  category       String
+  excerpt        String
+  content        String
+  featuredImage  String
+  destinationId  String?
+  authorId       String?
+  authorName     String
+  sourceNotes    String?
+  lastReviewedAt DateTime      @default(now())
+  seoTitle       String?
+  seoDescription String?
+  status         PublishStatus @default(PUBLISHED)
+  publishedAt    DateTime      @default(now())
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  destination Destination? @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+  author      User?        @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([status, category])
+}
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  url       String   @unique
+  altText   String
+  caption   String?
+  category  String?
+  createdAt DateTime @default(now())
+}
+
+model SiteSetting {
+  key         String   @id
+  value       Json
+  description String?
+  updatedAt   DateTime @updatedAt
+}
+
+model CommunicationLog {
+  id          String    @id @default(cuid())
+  channel     String
+  recipient   String
+  subject     String
+  templateKey String
+  bodyPreview String?
+  status      String    @default("LOGGED")
+  errorText   String?
+  retryCount  Int       @default(0)
+  enquiryId   String?
+  quotationId String?
+  bookingId   String?
+  createdAt   DateTime  @default(now())
+
+  enquiry   Enquiry?   @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
+  quotation Quotation? @relation(fields: [quotationId], references: [id], onDelete: SetNull)
+  booking   Booking?   @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+}
+
+model ContentRevision {
+  id         String   @id @default(cuid())
+  entityType String
+  entityId   String
+  snapshot   Json
+  changedBy  String?
+  note       String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [changedBy], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorEmail String?
+  action     String
+  entityType String
+  entityId   String
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([createdAt])
+}
+
+model AnalyticsEvent {
+  id           String   @id @default(cuid())
+  eventName    String
+  dedupeKey    String?  @unique
+  sessionToken String?
+  path         String?
+  properties   Json?
+  createdAt    DateTime @default(now())
+
+  @@index([eventName, createdAt])
+}
