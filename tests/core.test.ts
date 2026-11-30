@@ -19,6 +19,7 @@ import { recommendFromCompass } from "../lib/recommendations";
 import { hashToken, timingSafeTokenMatch } from "../lib/auth";
 import { generatePaynowHash, verifyPaynowHash } from "../lib/payments/paynow";
 import { sanitizeAnalyticsProperties } from "../lib/analytics";
+import { getAppUrl } from "../lib/brand";
 
 test("Monetary integer math avoids float drift and preserves deposit + balance", () => {
   const total = 180000; // $1,800.00
@@ -170,4 +171,28 @@ test("Security tokens, Paynow SHA-512 hash, and analytics PII scrubbing work pro
   assert.equal("email" in clean, false);
   assert.equal("fullName" in clean, false);
   assert.equal(clean.slug, "sunset-cruise");
+});
+
+test("getAppUrl safely normalizes domains, Vercel URLs, and invalid placeholders", () => {
+  const prevAppUrl = process.env.APP_URL;
+  const prevVercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const prevVercelUrl = process.env.VERCEL_URL;
+
+  try {
+    process.env.APP_URL = "roamingafricasafaries.vercel.app";
+    assert.equal(getAppUrl(), "https://roamingafricasafaries.vercel.app");
+
+    process.env.APP_URL = "not a valid url";
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = "";
+    process.env.VERCEL_URL = "preview-123.vercel.app";
+    assert.equal(getAppUrl(), "https://preview-123.vercel.app");
+
+    process.env.APP_URL = "";
+    process.env.VERCEL_URL = "";
+    assert.equal(getAppUrl(), "http://localhost:3000");
+  } finally {
+    process.env.APP_URL = prevAppUrl;
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = prevVercelProd;
+    process.env.VERCEL_URL = prevVercelUrl;
+  }
 });

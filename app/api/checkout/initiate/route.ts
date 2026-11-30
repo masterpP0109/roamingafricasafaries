@@ -15,6 +15,7 @@ import {
 } from "@/lib/auth";
 import { calculateExperiencePrice, PricingValidationError } from "@/lib/pricing";
 import { computeDepositAndBalance, computeRemainingBalance } from "@/lib/money";
+import { getAppUrl } from "@/lib/brand";
 import { getPaymentAdapter } from "@/lib/payments/registry";
 import { recordAnalyticsEvent } from "@/lib/analytics";
 
@@ -309,7 +310,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const appUrl = process.env.APP_URL || "http://localhost:3000";
+    const appUrl = getAppUrl();
     const merchantReference = `RAS-PAY-${Date.now().toString(36).toUpperCase()}-${Math.floor(
       100 + Math.random() * 900
     )}`;

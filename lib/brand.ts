@@ -16,3 +16,35 @@ export function buildWhatsAppUrl(message: string, useSecondary = false): string 
   const num = useSecondary ? BRAND.whatsappSecondaryE164 : BRAND.whatsappNumberE164;
   return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
 }
+
+function normalizeUrlCandidate(raw: string | undefined): URL | null {
+  if (!raw) return null;
+  const cleaned = raw.trim().replace(/^['"]|['"]$/g, "");
+  if (!cleaned || /\s/.test(cleaned)) return null;
+  const withScheme = /^https?:\/\//i.test(cleaned)
+    ? cleaned
+    : `https://${cleaned}`;
+  try {
+    return new URL(withScheme);
+  } catch {
+    return null;
+  }
+}
+
+export function getAppUrlObject(): URL {
+  const candidates = [
+    process.env.APP_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.VERCEL_URL,
+    "http://localhost:3000",
+  ];
+  for (const candidate of candidates) {
+    const parsed = normalizeUrlCandidate(candidate);
+    if (parsed) return parsed;
+  }
+  return new URL("http://localhost:3000");
+}
+
+export function getAppUrl(): string {
+  return getAppUrlObject().origin;
+}

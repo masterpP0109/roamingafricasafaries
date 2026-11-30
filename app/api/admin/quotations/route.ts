@@ -7,6 +7,7 @@ import {
   requireStaffRole,
 } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getAppUrl } from "@/lib/brand";
 import { logAndDispatchTransactionalEmail, renderBrandedEmailText } from "@/lib/communications";
 import { recordAnalyticsEvent } from "@/lib/analytics";
 
@@ -162,7 +163,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const appUrl = process.env.APP_URL || "http://localhost:3000";
+    const appUrl = getAppUrl();
     const storybookUrl = `${appUrl}/quote/${encodeURIComponent(
       quote.referenceCode
     )}?token=${encodeURIComponent(rawToken)}`;

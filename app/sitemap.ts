@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { getAppUrl } from "@/lib/brand";
 import {
   getPublishedDestinations,
   getPublishedExperiences,
@@ -7,7 +8,7 @@ import {
 } from "@/lib/data/public";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.APP_URL || "https://roamingafricansafaris.co.zw";
+  const baseUrl = getAppUrl();
 
   const [destinations, experiences, journeys, articles] = await Promise.all([
     getPublishedDestinations(),

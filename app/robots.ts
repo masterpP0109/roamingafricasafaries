@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
+import { getAppUrl } from "@/lib/brand";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.APP_URL || "https://roamingafricansafaris.co.zw";
+  const baseUrl = getAppUrl();
   return {
     rules: [
       {

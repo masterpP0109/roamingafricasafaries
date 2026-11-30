@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { generateHighEntropyToken, hashToken } from "@/lib/auth";
+import { getAppUrl } from "@/lib/brand";
 import {
   logAndDispatchTransactionalEmail,
   renderBrandedEmailText,
@@ -141,7 +142,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    const appUrl = process.env.APP_URL || "http://localhost:3000";
+    const appUrl = getAppUrl();
     return NextResponse.json(
       {
         ok: true,

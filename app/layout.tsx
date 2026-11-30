@@ -5,7 +5,7 @@ import "./globals.css";
 import { SavedProvider } from "@/components/saved/SavedProvider";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
-import { BRAND } from "@/lib/brand";
+import { BRAND, getAppUrlObject } from "@/lib/brand";
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
@@ -21,7 +21,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_URL || "http://localhost:3000"),
+  metadataBase: getAppUrlObject(),
   title: {
     default: `${BRAND.displayName} | Victoria Falls, Zambezi & Chobe`,
     template: `%s | ${BRAND.displayName}`,
