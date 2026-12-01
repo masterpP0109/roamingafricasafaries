@@ -4,6 +4,7 @@ import { BookingStatus, PaymentStatus, QuotationStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { generateHighEntropyToken, hashToken, timingSafeTokenMatch } from "@/lib/auth";
 import { computeDepositAndBalance } from "@/lib/money";
+import { resolveEffectiveDepositPercent } from "@/lib/pricing";
 import { logAndDispatchTransactionalEmail, renderBrandedEmailText } from "@/lib/communications";
 import { recordAnalyticsEvent } from "@/lib/analytics";
 
@@ -90,9 +91,13 @@ export async function POST(
       );
     }
 
+    const { effectiveDepositPercent } = resolveEffectiveDepositPercent(
+      latestVersion.depositPercent,
+      quotation.startDate
+    );
     const { depositCents } = computeDepositAndBalance(
       latestVersion.totalCents,
-      latestVersion.depositPercent
+      effectiveDepositPercent
     );
 
     const rawPassportToken = generateHighEntropyToken(24);
@@ -124,44 +129,61 @@ export async function POST(
         where: { quotationId: quotation.id },
       });
 
-      const booking =
-        existingBooking ??
-        (await tx.booking.create({
-          data: {
-            referenceCode: bookingRef,
-            customerId: quotation.customerId,
-            quotationId: quotation.id,
-            assignedUserId: quotation.assignedUserId,
-            bookingStatus: BookingStatus.QUOTE_ACCEPTED,
-            paymentStatus: PaymentStatus.AWAITING_PAYMENT,
-            title: quotation.title,
-            travelDateLabel: quotation.travelDateLabel,
-            startDate: quotation.startDate,
-            endDate: quotation.endDate,
-            adultsCount: quotation.adultsCount,
-            childrenCount: quotation.childrenCount,
-            currency: latestVersion.currency,
-            subtotalCents: latestVersion.subtotalCents,
-            feesCents: latestVersion.feesCents,
-            discountCents: latestVersion.discountCents,
-            totalCents: latestVersion.totalCents,
-            depositPercent: latestVersion.depositPercent,
-            depositRequiredCents: depositCents,
-            cancellationTerms: latestVersion.cancellationTerms,
-            itinerarySnapshot: latestVersion.dayByDaySnapshot as object,
-            passportTokenHash: hashToken(rawPassportToken),
-            passportExpiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
-            items: {
-              create: latestVersion.items.map((it) => ({
-                title: it.title,
-                description: it.description,
-                quantity: it.quantity,
-                unitPriceCents: it.unitPriceCents,
-                totalCents: it.totalCents,
-              })),
+      const booking = existingBooking
+        ? await tx.booking.update({
+            where: { id: existingBooking.id },
+            data: {
+              bookingStatus: BookingStatus.QUOTE_ACCEPTED,
+              paymentStatus:
+                existingBooking.paidCents > 0
+                  ? existingBooking.paymentStatus
+                  : PaymentStatus.AWAITING_PAYMENT,
+              subtotalCents: latestVersion.subtotalCents,
+              feesCents: latestVersion.feesCents,
+              discountCents: latestVersion.discountCents,
+              totalCents: latestVersion.totalCents,
+              depositPercent: effectiveDepositPercent,
+              depositRequiredCents: depositCents,
+              cancellationTerms: latestVersion.cancellationTerms,
+              itinerarySnapshot: latestVersion.dayByDaySnapshot as object,
             },
-          },
-        }));
+          })
+        : await tx.booking.create({
+            data: {
+              referenceCode: bookingRef,
+              customerId: quotation.customerId,
+              quotationId: quotation.id,
+              assignedUserId: quotation.assignedUserId,
+              bookingStatus: BookingStatus.QUOTE_ACCEPTED,
+              paymentStatus: PaymentStatus.AWAITING_PAYMENT,
+              title: quotation.title,
+              travelDateLabel: quotation.travelDateLabel,
+              startDate: quotation.startDate,
+              endDate: quotation.endDate,
+              adultsCount: quotation.adultsCount,
+              childrenCount: quotation.childrenCount,
+              currency: latestVersion.currency,
+              subtotalCents: latestVersion.subtotalCents,
+              feesCents: latestVersion.feesCents,
+              discountCents: latestVersion.discountCents,
+              totalCents: latestVersion.totalCents,
+              depositPercent: effectiveDepositPercent,
+              depositRequiredCents: depositCents,
+              cancellationTerms: latestVersion.cancellationTerms,
+              itinerarySnapshot: latestVersion.dayByDaySnapshot as object,
+              passportTokenHash: hashToken(rawPassportToken),
+              passportExpiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+              items: {
+                create: latestVersion.items.map((it) => ({
+                  title: it.title,
+                  description: it.description,
+                  quantity: it.quantity,
+                  unitPriceCents: it.unitPriceCents,
+                  totalCents: it.totalCents,
+                })),
+              },
+            },
+          });
 
       await tx.auditLog.create({
         data: {

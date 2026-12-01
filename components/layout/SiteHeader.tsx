@@ -8,6 +8,7 @@ import {
   Compass,
   Menu,
   Search,
+  ShoppingBag,
   UserCheck,
   X,
 } from "lucide-react";
@@ -23,7 +24,7 @@ const PRIMARY_NAV = [
 
 export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
   const pathname = usePathname();
-  const { items } = useSaved();
+  const { items, basketItems } = useSaved();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -93,6 +94,20 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
               >
                 <Search className="h-4 w-4" />
               </button>
+
+              <Link
+                href="/my-safari-basket"
+                aria-label={`My Safari Basket (${basketItems.length})`}
+                className="relative inline-flex h-9 items-center gap-1.5 border border-[#D0B78B] bg-white px-3 text-xs font-semibold text-[#23392B] transition-colors hover:border-[#23392B]"
+              >
+                <ShoppingBag className="h-3.5 w-3.5 text-[#967B52]" />
+                <span>Basket</span>
+                {basketItems.length > 0 && (
+                  <span className="ml-0.5 bg-[#23392B] px-1.5 py-0.5 text-[10px] text-[#F4F0E7]">
+                    {basketItems.length}
+                  </span>
+                )}
+              </Link>
 
               <Link
                 href="/saved-journeys"
@@ -185,6 +200,13 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
               </Link>
             ))}
             <div className="mt-2 grid grid-cols-2 gap-2">
+              <Link
+                href="/my-safari-basket"
+                onClick={() => setMobileOpen(false)}
+                className="border border-[#23392B] bg-white px-3 py-2 text-center text-xs font-semibold text-[#23392B]"
+              >
+                My Safari Basket ({basketItems.length})
+              </Link>
               <Link
                 href="/saved-journeys"
                 onClick={() => setMobileOpen(false)}

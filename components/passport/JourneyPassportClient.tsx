@@ -316,8 +316,36 @@ export function JourneyPassportClient() {
             <div className="border border-[#E3DACB] bg-[#FAF8F3] p-6">
               <h2 className="inline-flex items-center gap-2 font-editorial text-2xl font-semibold text-[#23392B]">
                 <CheckCircle2 className="h-5 w-5 text-[#23392B]" />
-                <span>Verified Payment History &amp; Receipts</span>
+                <span>Invoice Summary &amp; Verified Payment Receipts</span>
               </h2>
+              <div className="mt-4 border border-[#E3DACB] bg-white p-4 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3DACB] pb-2">
+                  <span className="font-semibold text-[#23392B]">
+                    Invoice Reference: INV-{b.referenceCode}
+                  </span>
+                  <span className="text-[#5A6058]">Currency: USD</span>
+                </div>
+                <div className="mt-2 space-y-1 text-[#5A6058]">
+                  <div className="flex justify-between">
+                    <span>Total Booking Value</span>
+                    <span className="font-semibold text-[#23392B]">
+                      {formatUsd(b.totalCents)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Verified Payments Received</span>
+                    <span className="font-semibold text-[#23392B]">
+                      {formatUsd(b.paidCents)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Outstanding Balance</span>
+                    <span className="font-semibold text-[#967B52]">
+                      {formatUsd(remaining)}
+                    </span>
+                  </div>
+                </div>
+              </div>
               {b.payments.length === 0 ? (
                 <p className="mt-3 text-sm text-[#5A6058]">
                   No verified payments recorded yet.

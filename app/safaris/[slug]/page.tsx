@@ -7,6 +7,7 @@ import { Check, MapPin, X } from "lucide-react";
 import { getJourneyBySlug, getPublishedJourneys } from "@/lib/data/public";
 import { formatUsd } from "@/lib/money";
 import { ItineraryAccordion } from "@/components/safaris/ItineraryAccordion";
+import { AddJourneyToBasketButton } from "@/components/safaris/AddJourneyToBasketButton";
 import { SaveButton } from "@/components/saved/SavedProvider";
 import { TrackView } from "@/components/analytics/TrackView";
 
@@ -218,6 +219,19 @@ async function JourneyDetailContent({
               </p>
 
               <div className="mt-6 space-y-3">
+                <AddJourneyToBasketButton
+                  journey={{
+                    slug: journey.slug,
+                    title: journey.title,
+                    destinationName:
+                      journey.destinations
+                        .map((d) => d.destination.name)
+                        .join(" · ") || "Victoria Falls",
+                    durationDays: journey.durationDays,
+                    indicativePriceCents: journey.indicativePriceCents,
+                    featuredImage: journey.featuredImage,
+                  }}
+                />
                 <Link
                   href={`/plan-my-safari?journey=${journey.slug}`}
                   className="block w-full bg-[#23392B] px-5 py-3.5 text-center text-xs font-semibold tracking-[0.16em] text-[#F4F0E7] uppercase hover:bg-[#18281E]"

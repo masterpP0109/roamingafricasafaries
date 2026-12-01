@@ -13,7 +13,9 @@ import {
 } from "../lib/state-machines";
 import {
   calculateExperiencePrice,
+  detectBasketConflicts,
   PricingValidationError,
+  resolveEffectiveDepositPercent,
 } from "../lib/pricing";
 import { recommendFromCompass } from "../lib/recommendations";
 import { hashToken, timingSafeTokenMatch } from "../lib/auth";
@@ -195,4 +197,64 @@ test("getAppUrl safely normalizes domains, Vercel URLs, and invalid placeholders
     process.env.VERCEL_PROJECT_PRODUCTION_URL = prevVercelProd;
     process.env.VERCEL_URL = prevVercelUrl;
   }
+});
+
+test("CMS AgeBand child pricing, 30-day deposit rule, and basket conflict detection work properly", () => {
+  const cruise = {
+    id: "exp-cruise",
+    title: "Sunset Cruise",
+    priceCents: 7000,
+    statutoryFeeCents: 0,
+    minAge: 0,
+    maxAge: null,
+    minGroupSize: 1,
+    maxCapacity: 20,
+    pricingModel: "PER_PERSON" as const,
+    ageBands: [{ label: "Child 4-11", minAge: 4, maxAge: 11, percentOfAdult: 60 }],
+  };
+
+  // Matched CMS age band (60% of $70 = $42) + >30 days (30% deposit)
+  const farDate = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
+  const farRes = calculateExperiencePrice(cruise, {
+    adultsCount: 1,
+    childrenCount: 1,
+    childAges: [8],
+    depositPercent: 30,
+    travelDate: farDate,
+  });
+  assert.equal(farRes.totalCents, 11200);
+  assert.equal(farRes.within30DaysOfTravel, false);
+  assert.equal(farRes.depositPercent, 30);
+
+  // Within 30 days -> full 100% settlement required
+  const nearDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const nearRule = resolveEffectiveDepositPercent(30, nearDate);
+  assert.equal(nearRule.within30Days, true);
+  assert.equal(nearRule.effectiveDepositPercent, 100);
+
+  // Conflict detection: morning overlap + underage rafting error
+  const conflicts = detectBasketConflicts([
+    {
+      id: "1",
+      slug: "guided-victoria-falls-tour",
+      title: "Guided Victoria Falls Tour",
+      preferredDate: "2027-02-15",
+      timeSlot: "MORNING",
+      durationHours: 2.5,
+      minAge: 0,
+      childAges: [8],
+    },
+    {
+      id: "2",
+      slug: "white-water-rafting",
+      title: "White Water Rafting",
+      preferredDate: "2027-02-15",
+      timeSlot: "MORNING",
+      durationHours: 7.5,
+      minAge: 15,
+      childAges: [8],
+    },
+  ]);
+  assert.equal(conflicts.some((c) => c.severity === "ERROR"), true);
+  assert.equal(conflicts.some((c) => c.severity === "WARNING"), true);
 });

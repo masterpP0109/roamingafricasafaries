@@ -14,6 +14,8 @@ const patchBookingSchema = z.object({
   bookingStatus: z.nativeEnum(BookingStatus).optional(),
   supplierRef: z.string().max(120).optional(),
   pickupDetails: z.string().max(600).optional(),
+  itemId: z.string().optional(),
+  itemSupplierStatus: z.enum(["PENDING", "CONFIRMED", "UNAVAILABLE"]).optional(),
 });
 
 export async function PATCH(
@@ -55,8 +57,16 @@ export async function PATCH(
     }
   }
 
+  if (parsed.data.itemId && parsed.data.itemSupplierStatus) {
+    await db.bookingItem.update({
+      where: { id: parsed.data.itemId },
+      data: { supplierStatus: parsed.data.itemSupplierStatus },
+    });
+  }
+
   const updated = await db.booking.update({
     where: { id },
+    include: { items: true },
     data: {
       ...(parsed.data.bookingStatus ? { bookingStatus: parsed.data.bookingStatus } : {}),
       ...(parsed.data.supplierRef !== undefined

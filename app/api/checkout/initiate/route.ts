@@ -13,7 +13,12 @@ import {
   hashToken,
   timingSafeTokenMatch,
 } from "@/lib/auth";
-import { calculateExperiencePrice, PricingValidationError } from "@/lib/pricing";
+import {
+  calculateExperiencePrice,
+  isWithin30DaysOfTravel,
+  PricingValidationError,
+  resolveEffectiveDepositPercent,
+} from "@/lib/pricing";
 import { computeDepositAndBalance, computeRemainingBalance } from "@/lib/money";
 import { getAppUrl } from "@/lib/brand";
 import { getPaymentAdapter } from "@/lib/payments/registry";
@@ -126,9 +131,13 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "Quotation has no version." }, { status: 409 });
       }
 
+      const { effectiveDepositPercent } = resolveEffectiveDepositPercent(
+        activeVersion.depositPercent,
+        quotation.startDate
+      );
       const { depositCents } = computeDepositAndBalance(
         activeVersion.totalCents,
-        activeVersion.depositPercent
+        effectiveDepositPercent
       );
 
       let booking = quotation.bookings[0];
@@ -148,6 +157,8 @@ export async function POST(request: NextRequest) {
             paymentStatus: PaymentStatus.AWAITING_PAYMENT,
             title: quotation.title,
             travelDateLabel: quotation.travelDateLabel,
+            startDate: quotation.startDate,
+            endDate: quotation.endDate,
             adultsCount: quotation.adultsCount,
             childrenCount: quotation.childrenCount,
             currency: activeVersion.currency,
@@ -155,7 +166,7 @@ export async function POST(request: NextRequest) {
             feesCents: activeVersion.feesCents,
             discountCents: activeVersion.discountCents,
             totalCents: activeVersion.totalCents,
-            depositPercent: activeVersion.depositPercent,
+            depositPercent: effectiveDepositPercent,
             depositRequiredCents: depositCents,
             cancellationTerms: activeVersion.cancellationTerms,
             itinerarySnapshot: activeVersion.dayByDaySnapshot as object,
@@ -185,7 +196,13 @@ export async function POST(request: NextRequest) {
       bookingId = booking.id;
       bookingReference = booking.referenceCode;
       description = booking.title;
-      if (d.paymentChoice === "FULL" || remaining <= booking.depositRequiredCents) {
+      const mustPayFull =
+        isWithin30DaysOfTravel(booking.startDate) ||
+        booking.depositPercent >= 100 ||
+        d.paymentChoice === "FULL" ||
+        remaining <= booking.depositRequiredCents;
+
+      if (mustPayFull) {
         amountCents = remaining;
         paymentType = booking.paidCents > 0 ? "BALANCE" : "FULL";
       } else {

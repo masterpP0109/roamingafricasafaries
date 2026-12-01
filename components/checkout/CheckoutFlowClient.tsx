@@ -19,6 +19,7 @@ type QuoteSummary = {
   travelDateLabel: string;
   adultsCount: number;
   childrenCount: number;
+  within30DaysOfTravel?: boolean;
   versions: Array<{
     versionNumber: number;
     subtotalCents: number;
@@ -86,6 +87,9 @@ export function CheckoutFlowClient() {
           } else {
             setQuote(qData.quotation);
             setFullName(qData.quotation.travellerName || "");
+            if (qData.quotation.within30DaysOfTravel) {
+              setPaymentChoice("FULL");
+            }
           }
         } else if (bookingRef && passportToken) {
           const pRes = await fetch("/api/passport", {
@@ -177,11 +181,14 @@ export function CheckoutFlowClient() {
   }
 
   const version = quote.versions[0];
-  const depositCents = Math.round(
-    (version.totalCents * version.depositPercent) / 100
-  );
+  const within30Days = Boolean(quote.within30DaysOfTravel || version.depositPercent >= 100);
+  const depositCents = within30Days
+    ? version.totalCents
+    : Math.round((version.totalCents * version.depositPercent) / 100);
+  const effectiveChoice = within30Days && !bookingRef ? "FULL" : paymentChoice;
   const dueTodayCents =
-    paymentChoice === "DEPOSIT" && !bookingRef ? depositCents : version.totalCents;
+    effectiveChoice === "DEPOSIT" && !bookingRef ? depositCents : version.totalCents;
+  const remainingAfterPaymentCents = Math.max(0, version.totalCents - dueTodayCents);
 
   async function submitCheckout() {
     setSubmitting(true);
@@ -354,21 +361,41 @@ export function CheckoutFlowClient() {
 
                 {!bookingRef && (
                   <div className="space-y-3">
-                    <p className="text-xs font-semibold tracking-wider text-[#23392B] uppercase">
-                      Choose Payment Option
-                    </p>
-                    <label className="flex cursor-pointer items-center justify-between border border-[#D0B78B] bg-white p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-semibold tracking-wider text-[#23392B] uppercase">
+                        How much would you like to pay?
+                      </p>
+                      {within30Days && (
+                        <span className="bg-amber-100 px-2.5 py-0.5 text-[10px] font-semibold text-amber-950 uppercase">
+                          Booking within 30 days of travel — full payment required
+                        </span>
+                      )}
+                    </div>
+                    <label
+                      className={`flex items-center justify-between border p-4 ${
+                        within30Days
+                          ? "cursor-not-allowed border-[#E3DACB] bg-[#F4F0E7] opacity-60"
+                          : "cursor-pointer border-[#D0B78B] bg-white"
+                      }`}
+                    >
                       <span className="flex items-center gap-3 text-sm">
                         <input
                           type="radio"
                           name="payChoice"
-                          checked={paymentChoice === "DEPOSIT"}
+                          disabled={within30Days}
+                          checked={effectiveChoice === "DEPOSIT"}
                           onChange={() => setPaymentChoice("DEPOSIT")}
                           className="accent-[#23392B]"
                         />
                         <span>
-                          <strong>Pay {version.depositPercent}% Deposit</strong> (
-                          {formatUsd(depositCents)} now, balance later)
+                          <strong>Pay {version.depositPercent}% deposit</strong>
+                          <span className="block text-xs text-[#5A6058]">
+                            {within30Days
+                              ? "Unavailable within 30 days of travel"
+                              : `Secure your safari with an initial payment; ${formatUsd(
+                                  Math.max(0, version.totalCents - depositCents)
+                                )} remaining`}
+                          </span>
                         </span>
                       </span>
                       <span className="font-semibold text-[#23392B]">
@@ -380,12 +407,15 @@ export function CheckoutFlowClient() {
                         <input
                           type="radio"
                           name="payChoice"
-                          checked={paymentChoice === "FULL"}
+                          checked={effectiveChoice === "FULL"}
                           onChange={() => setPaymentChoice("FULL")}
                           className="accent-[#23392B]"
                         />
                         <span>
-                          <strong>Pay in Full</strong>
+                          <strong>Pay in full</strong>
+                          <span className="block text-xs text-[#5A6058]">
+                            Settle the entire booking amount today
+                          </span>
                         </span>
                       </span>
                       <span className="font-semibold text-[#23392B]">
@@ -516,10 +546,14 @@ export function CheckoutFlowClient() {
                       <CheckCircle2 className="h-4 w-4 text-[#D0B78B]" />
                     )}
                     <span>
-                      Proceed ({formatUsd(dueTodayCents)})
+                      Continue to Secure Payment — {formatUsd(dueTodayCents)}
                     </span>
                   </button>
                 </div>
+                <p className="text-center text-[11px] text-[#5A6058]">
+                  Card details are entered directly on the payment provider&apos;s
+                  secure website.
+                </p>
               </div>
             )}
           </div>
@@ -551,13 +585,19 @@ export function CheckoutFlowClient() {
 
               <div className="mt-4 space-y-1.5 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-[#5A6058]">Total Journey Value</span>
+                  <span className="text-[#5A6058]">Total booking value</span>
                   <span className="font-semibold text-[#23392B]">
                     {formatUsd(version.totalCents)}
                   </span>
                 </div>
+                <div className="flex justify-between text-xs">
+                  <span className="text-[#5A6058]">Remaining balance after payment</span>
+                  <span className="font-medium text-[#222622]">
+                    {formatUsd(remainingAfterPaymentCents)}
+                  </span>
+                </div>
                 <div className="flex justify-between border-t border-[#E3DACB] pt-2 text-base font-semibold text-[#23392B]">
-                  <span>Amount Due Now</span>
+                  <span>Amount payable today</span>
                   <span className="font-editorial text-2xl">
                     {formatUsd(dueTodayCents)}
                   </span>

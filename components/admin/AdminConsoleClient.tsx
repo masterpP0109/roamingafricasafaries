@@ -26,6 +26,7 @@ type TabKey =
   | "SUPPLIERS"
   | "JOURNAL"
   | "REVIEWS"
+  | "NOTIFICATIONS"
   | "AUDIT";
 
 export function AdminConsoleClient({ user }: { user: StaffUser }) {
@@ -49,6 +50,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
   const [suppliers, setSuppliers] = useState<Array<Record<string, unknown>>>([]);
   const [articles, setArticles] = useState<Array<Record<string, unknown>>>([]);
   const [reviews, setReviews] = useState<Array<Record<string, unknown>>>([]);
+  const [commLogs, setCommLogs] = useState<Array<Record<string, unknown>>>([]);
   const [auditLogs, setAuditLogs] = useState<Array<Record<string, unknown>>>([]);
 
   // Quick Quotation Storybook modal state
@@ -75,6 +77,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
       SUPPLIERS: "/api/admin/suppliers",
       JOURNAL: "/api/admin/journal",
       REVIEWS: "/api/admin/reviews",
+      NOTIFICATIONS: "/api/admin/communications",
       AUDIT: "/api/admin/audit-logs",
     };
     return map[t];
@@ -92,6 +95,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
     else if (t === "SUPPLIERS") setSuppliers((data.suppliers as Array<Record<string, unknown>>) || []);
     else if (t === "JOURNAL") setArticles((data.articles as Array<Record<string, unknown>>) || []);
     else if (t === "REVIEWS") setReviews((data.reviews as Array<Record<string, unknown>>) || []);
+    else if (t === "NOTIFICATIONS") setCommLogs((data.logs as Array<Record<string, unknown>>) || []);
     else if (t === "AUDIT") setAuditLogs((data.logs as Array<Record<string, unknown>>) || []);
   };
 
@@ -123,6 +127,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
         else if (tab === "SUPPLIERS") setSuppliers((data.suppliers as Array<Record<string, unknown>>) || []);
         else if (tab === "JOURNAL") setArticles((data.articles as Array<Record<string, unknown>>) || []);
         else if (tab === "REVIEWS") setReviews((data.reviews as Array<Record<string, unknown>>) || []);
+        else if (tab === "NOTIFICATIONS") setCommLogs((data.logs as Array<Record<string, unknown>>) || []);
         else if (tab === "AUDIT") setAuditLogs((data.logs as Array<Record<string, unknown>>) || []);
       })
       .catch(() => {});
@@ -241,6 +246,57 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
     }
   }
 
+  async function updateBookingItemSupplier(
+    bookingId: string,
+    itemId: string,
+    itemSupplierStatus: "CONFIRMED" | "UNAVAILABLE"
+  ) {
+    const res = await fetch(`/api/admin/bookings/${bookingId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ itemId, itemSupplierStatus }),
+    });
+    if (res.ok) {
+      setNotice(`Item supplier status set to ${itemSupplierStatus}.`);
+      void loadTab("BOOKINGS");
+    }
+  }
+
+  async function issueStorybookFromBooking(booking: Record<string, unknown>) {
+    const customer = booking.customer as { fullName?: string; email?: string } | undefined;
+    const rawItems = (booking.items as Array<{ title: string; totalCents: number }>) || [];
+    if (!customer?.email || rawItems.length === 0) return;
+
+    const res = await fetch("/api/admin/quotations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        bookingId: String(booking.id),
+        customerEmail: customer.email,
+        travellerName: customer.fullName || "Guest",
+        title: String(booking.title),
+        travelDateLabel: String(booking.travelDateLabel || "Flexible Dates"),
+        adultsCount: Number(booking.adultsCount || 2),
+        childrenCount: Number(booking.childrenCount || 0),
+        welcomeMessage:
+          "We have verified supplier availability for your requested Victoria Falls experiences. Review your personalised Safari Storybook below to accept and proceed to payment.",
+        routeSummary: "Victoria Falls · Zambezi National Park · Chobe",
+        items: rawItems.map((it) => ({
+          title: it.title,
+          quantity: 1,
+          unitPriceCents: it.totalCents,
+        })),
+      }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setNotice(`Storybook issued for ${String(booking.referenceCode)}: ${data.storybookUrl}`);
+      void loadTab("BOOKINGS");
+    } else {
+      setNotice(data.error || "Unable to issue Storybook from booking.");
+    }
+  }
+
   const tabs: Array<{ key: TabKey; label: string; show: boolean }> = [
     { key: "DASHBOARD", label: "Overview", show: true },
     { key: "ENQUIRIES", label: "CRM & Enquiries", show: true },
@@ -253,6 +309,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
     { key: "SUPPLIERS", label: "Suppliers", show: user.role !== "EDITOR" },
     { key: "JOURNAL", label: "Travel Journal", show: isEditorOrAdmin },
     { key: "REVIEWS", label: "Reviews", show: isEditorOrAdmin },
+    { key: "NOTIFICATIONS", label: "Notifications", show: true },
     { key: "AUDIT", label: "Audit Logs", show: isFinanceOrAdmin },
   ];
 
@@ -327,36 +384,50 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
         )}
 
         {tab === "DASHBOARD" && (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="border border-[#E3DACB] bg-[#FAF8F3] p-5">
-              <p className="text-xs text-[#5A6058] uppercase">Experiences</p>
-              <p className="mt-1 font-editorial text-4xl font-semibold text-[#23392B]">
-                {String(stats.experienceCount ?? 0)}
-              </p>
-            </div>
-            <div className="border border-[#E3DACB] bg-[#FAF8F3] p-5">
-              <p className="text-xs text-[#5A6058] uppercase">Quotations</p>
-              <p className="mt-1 font-editorial text-4xl font-semibold text-[#23392B]">
-                {String(stats.quotationCount ?? 0)}
-              </p>
-            </div>
-            <div className="border border-[#E3DACB] bg-[#FAF8F3] p-5">
-              <p className="text-xs text-[#5A6058] uppercase">Bookings</p>
-              <p className="mt-1 font-editorial text-4xl font-semibold text-[#23392B]">
-                {String(stats.bookingCount ?? 0)}
-              </p>
-            </div>
-            {isFinanceOrAdmin && (
+          <div className="space-y-6">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               <div className="border border-[#E3DACB] bg-[#FAF8F3] p-5">
-                <p className="text-xs text-[#5A6058] uppercase">Verified Receipts</p>
+                <p className="text-xs text-[#5A6058] uppercase">Awaiting Confirmation</p>
                 <p className="mt-1 font-editorial text-4xl font-semibold text-[#23392B]">
-                  {formatUsd(Number(stats.verifiedRevenueCents ?? 0))}
+                  {String(stats.awaitingConfirmationCount ?? 0)}
                 </p>
-                <p className="mt-1 text-xs text-[#967B52]">
-                  Pending bank transfers: {String(stats.pendingBankReconciliations ?? 0)}
+                <p className="mt-1 text-xs text-[#5A6058]">
+                  Total bookings: {String(stats.bookingCount ?? 0)}
                 </p>
               </div>
-            )}
+              <div className="border border-[#E3DACB] bg-[#FAF8F3] p-5">
+                <p className="text-xs text-[#5A6058] uppercase">Quotations &amp; Catalogue</p>
+                <p className="mt-1 font-editorial text-4xl font-semibold text-[#23392B]">
+                  {String(stats.quotationCount ?? 0)}
+                </p>
+                <p className="mt-1 text-xs text-[#5A6058]">
+                  {String(stats.experienceCount ?? 0)} published experiences
+                </p>
+              </div>
+              {isFinanceOrAdmin && (
+                <>
+                  <div className="border border-[#E3DACB] bg-[#FAF8F3] p-5">
+                    <p className="text-xs text-[#5A6058] uppercase">Total Booking Value</p>
+                    <p className="mt-1 font-editorial text-4xl font-semibold text-[#23392B]">
+                      {formatUsd(Number(stats.totalBookingValueCents ?? 0))}
+                    </p>
+                    <p className="mt-1 text-xs text-[#5A6058]">
+                      Verified received:{" "}
+                      {formatUsd(Number(stats.verifiedRevenueCents ?? 0))}
+                    </p>
+                  </div>
+                  <div className="border border-[#E3DACB] bg-[#FAF8F3] p-5">
+                    <p className="text-xs text-[#5A6058] uppercase">Outstanding Balances</p>
+                    <p className="mt-1 font-editorial text-4xl font-semibold text-[#967B52]">
+                      {formatUsd(Number(stats.outstandingBalancesCents ?? 0))}
+                    </p>
+                    <p className="mt-1 text-xs text-[#967B52]">
+                      Pending bank transfers: {String(stats.pendingBankReconciliations ?? 0)}
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         )}
 
@@ -498,39 +569,94 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
         )}
 
         {tab === "BOOKINGS" && (
-          <div className="space-y-3">
-            {bookings.map((b) => (
-              <div
-                key={String(b.id)}
-                className="flex flex-wrap items-center justify-between gap-4 border border-[#E3DACB] bg-[#FAF8F3] p-5 text-sm"
-              >
-                <div>
-                  <p className="text-xs font-semibold text-[#967B52] uppercase">
-                    {String(b.referenceCode)} · Booking: {String(b.bookingStatus)} · Payment:{" "}
-                    {String(b.paymentStatus)}
-                  </p>
-                  <p className="font-editorial text-xl font-semibold text-[#23392B]">
-                    {String(b.title)}
-                  </p>
-                  <p className="text-xs text-[#5A6058]">
-                    Total {formatUsd(Number(b.totalCents))} · Paid{" "}
-                    {formatUsd(Number(b.paidCents))}
-                  </p>
+          <div className="space-y-4">
+            {bookings.map((b) => {
+              const items = (b.items as Array<{
+                id: string;
+                title: string;
+                totalCents: number;
+                supplierStatus: string;
+              }>) || [];
+              return (
+                <div
+                  key={String(b.id)}
+                  className="space-y-3 border border-[#E3DACB] bg-[#FAF8F3] p-5 text-sm"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <p className="text-xs font-semibold text-[#967B52] uppercase">
+                        {String(b.referenceCode)} · Booking: {String(b.bookingStatus)} · Payment:{" "}
+                        {String(b.paymentStatus)}
+                      </p>
+                      <p className="font-editorial text-xl font-semibold text-[#23392B]">
+                        {String(b.title)}
+                      </p>
+                      <p className="text-xs text-[#5A6058]">
+                        Total {formatUsd(Number(b.totalCents))} · Paid{" "}
+                        {formatUsd(Number(b.paidCents))}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {!b.quotationId && (
+                        <button
+                          type="button"
+                          onClick={() => issueStorybookFromBooking(b)}
+                          className="bg-[#23392B] px-3 py-1.5 text-[11px] font-semibold text-[#F4F0E7] uppercase"
+                        >
+                          Issue Storybook Quote
+                        </button>
+                      )}
+                      {["UNDER_REVIEW", "CONFIRMED", "COMPLETED", "CANCELLED"].map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => updateBookingStatus(String(b.id), st)}
+                          className="border border-[#D0B78B] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#23392B] hover:border-[#23392B]"
+                        >
+                          → {st}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {items.length > 0 && (
+                    <div className="space-y-1.5 border-t border-[#E3DACB] pt-3 text-xs">
+                      {items.map((it) => (
+                        <div
+                          key={it.id}
+                          className="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 border border-[#E3DACB]"
+                        >
+                          <span>
+                            {it.title} ({formatUsd(it.totalCents)}) — Supplier:{" "}
+                            <strong className="text-[#23392B]">{it.supplierStatus}</strong>
+                          </span>
+                          <div className="flex gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateBookingItemSupplier(String(b.id), it.id, "CONFIRMED")
+                              }
+                              className="border border-[#23392B] px-2 py-0.5 text-[10px] font-semibold text-[#23392B] uppercase"
+                            >
+                              Confirm Supplier
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateBookingItemSupplier(String(b.id), it.id, "UNAVAILABLE")
+                              }
+                              className="border border-amber-700 px-2 py-0.5 text-[10px] font-semibold text-amber-900 uppercase"
+                            >
+                              Mark Unavailable
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {["UNDER_REVIEW", "CONFIRMED", "COMPLETED", "CANCELLED"].map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      onClick={() => updateBookingStatus(String(b.id), st)}
-                      className="border border-[#D0B78B] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#23392B] hover:border-[#23392B]"
-                    >
-                      → {st}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
@@ -674,6 +800,25 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
                 </div>
               ))
             )}
+          </div>
+        )}
+
+        {tab === "NOTIFICATIONS" && (
+          <div className="space-y-2 text-xs">
+            {commLogs.map((log) => (
+              <div
+                key={String(log.id)}
+                className="border border-[#E3DACB] bg-[#FAF8F3] p-4"
+              >
+                <div className="flex flex-wrap justify-between gap-2">
+                  <span className="font-semibold text-[#23392B]">
+                    {String(log.templateKey)} → {String(log.recipient)}
+                  </span>
+                  <span className="text-[#967B52] uppercase">{String(log.status)}</span>
+                </div>
+                <p className="mt-1 font-medium text-[#222622]">{String(log.subject)}</p>
+              </div>
+            ))}
           </div>
         )}
 

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, FileCheck2, Lock, MessageSquare } from "lucide-react";
+import { CheckCircle2, FileCheck2, Lock, MessageSquare, Printer } from "lucide-react";
 import { formatUsd } from "@/lib/money";
 
 type StorybookData = {
@@ -15,6 +15,7 @@ type StorybookData = {
   childrenCount: number;
   status: string;
   validUntil: string;
+  within30DaysOfTravel?: boolean;
   assignedUser: { name: string; title: string | null; email: string } | null;
   versions: Array<{
     versionNumber: number;
@@ -317,10 +318,31 @@ export function SafariStorybookClient({ reference }: { reference: string }) {
                   {formatUsd(version.totalCents)}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-[#5A6058]">
-                Required deposit ({version.depositPercent}%):{" "}
-                {formatUsd(Math.round((version.totalCents * version.depositPercent) / 100))}
-              </p>
+              {quote.within30DaysOfTravel ? (
+                <p className="mt-1 text-xs font-medium text-[#967B52]">
+                  Within 30 days of travel: full settlement ({formatUsd(version.totalCents)})
+                  applies on acceptance.
+                </p>
+              ) : (
+                <p className="mt-1 text-xs text-[#5A6058]">
+                  Required deposit ({version.depositPercent}%):{" "}
+                  {formatUsd(Math.round((version.totalCents * version.depositPercent) / 100))}{" "}
+                  · Balance later:{" "}
+                  {formatUsd(
+                    version.totalCents -
+                      Math.round((version.totalCents * version.depositPercent) / 100)
+                  )}
+                </p>
+              )}
+
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="no-print mt-4 inline-flex w-full items-center justify-center gap-1.5 border border-[#D0B78B] bg-white px-4 py-2 text-xs font-semibold text-[#23392B] hover:border-[#23392B]"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>Download / Print PDF Quotation</span>
+              </button>
 
               {feedbackMsg && (
                 <div className="mt-4 border border-[#23392B] bg-white p-3 text-xs text-[#23392B]">

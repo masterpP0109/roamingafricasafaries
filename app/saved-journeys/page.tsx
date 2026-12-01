@@ -74,6 +74,12 @@ export default function SavedJourneysPage() {
                   Clear All
                 </button>
                 <Link
+                  href="/my-safari-basket"
+                  className="border border-[#23392B] bg-white px-5 py-2.5 text-xs font-semibold tracking-wider text-[#23392B] uppercase hover:bg-[#23392B] hover:text-[#F4F0E7]"
+                >
+                  Open My Safari Basket
+                </Link>
+                <Link
                   href={`/plan-my-safari?selected=${encodeURIComponent(savedSlugs)}`}
                   className="bg-[#23392B] px-6 py-2.5 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase hover:bg-[#18281E]"
                 >

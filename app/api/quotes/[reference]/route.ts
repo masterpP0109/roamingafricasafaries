@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { timingSafeTokenMatch } from "@/lib/auth";
 import { recordAnalyticsEvent } from "@/lib/analytics";
+import { isWithin30DaysOfTravel } from "@/lib/pricing";
 
 export async function GET(
   request: NextRequest,
@@ -69,5 +70,10 @@ export async function GET(
   const { accessTokenHash: _hidden, ...safeQuotation } = quotation;
   void _hidden;
 
-  return NextResponse.json({ quotation: safeQuotation });
+  return NextResponse.json({
+    quotation: {
+      ...safeQuotation,
+      within30DaysOfTravel: isWithin30DaysOfTravel(quotation.startDate),
+    },
+  });
 }

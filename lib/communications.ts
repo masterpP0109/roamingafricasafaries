@@ -6,13 +6,18 @@ export type TransactionalEmailInput = {
   subject: string;
   templateKey:
     | "ENQUIRY_ACKNOWLEDGEMENT"
+    | "REQUEST_ACKNOWLEDGEMENT"
     | "QUOTATION_DELIVERY"
+    | "QUOTATION_EXPIRY_REMINDER"
     | "QUOTATION_ACCEPTED"
     | "PAYMENT_REQUEST"
     | "PAYMENT_RECEIPT"
-    | "BOOKING_CONFIRMATION"
     | "BALANCE_REMINDER"
-    | "CANCELLATION_REFUND";
+    | "FULL_PAYMENT_CONFIRMATION"
+    | "PRE_ARRIVAL_BRIEFING"
+    | "BOOKING_CONFIRMATION"
+    | "CANCELLATION_REFUND"
+    | "POST_SAFARI_REVIEW";
   bodyPreview: string;
   enquiryId?: string;
   quotationId?: string;
@@ -49,7 +54,7 @@ export async function logAndDispatchTransactionalEmail(
 ) {
   const configured = isSmtpConfigured();
 
-  // When SMTP credentials are not configured in staging/local, record an honest PENDING_SMTP log
+  // When SMTP credentials are not configured in staging/local, record an honest LOGGED_AWAITING_SMTP log
   // rather than pretending external email delivery succeeded.
   const status = configured ? "QUEUED_FOR_SMTP" : "LOGGED_AWAITING_SMTP";
 

@@ -8,6 +8,7 @@ const calcSchema = z.object({
   adultsCount: z.number().int().min(0).max(50),
   childrenCount: z.number().int().min(0).max(50).default(0),
   childAges: z.array(z.number().int().min(0).max(17)).optional(),
+  travelDate: z.string().optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -33,6 +34,14 @@ export async function POST(request: NextRequest) {
         minGroupSize: true,
         maxCapacity: true,
         pricingModel: true,
+        ageBands: {
+          select: {
+            label: true,
+            minAge: true,
+            maxAge: true,
+            percentOfAdult: true,
+          },
+        },
       },
     });
 
@@ -54,6 +63,7 @@ export async function POST(request: NextRequest) {
       childrenCount: parsed.data.childrenCount,
       childAges: parsed.data.childAges,
       depositPercent,
+      travelDate: parsed.data.travelDate,
     });
 
     return NextResponse.json(calculation);

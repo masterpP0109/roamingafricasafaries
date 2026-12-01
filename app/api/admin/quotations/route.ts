@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { EnquiryStage, QuotationStatus, UserRole } from "@prisma/client";
+import { BookingStatus, EnquiryStage, QuotationStatus, UserRole } from "@prisma/client";
 import {
   generateHighEntropyToken,
   hashToken,
@@ -45,6 +45,7 @@ export async function GET() {
 
 const createQuoteSchema = z.object({
   enquiryId: z.string().optional(),
+  bookingId: z.string().optional(),
   customerEmail: z.string().email(),
   travellerName: z.string().min(2).max(120),
   title: z.string().min(3).max(160),
@@ -160,6 +161,18 @@ export async function POST(request: NextRequest) {
       await db.enquiry.update({
         where: { id: d.enquiryId },
         data: { stage: EnquiryStage.PROPOSAL_SENT },
+      });
+    }
+
+    if (d.bookingId) {
+      await db.booking.update({
+        where: { id: d.bookingId },
+        data: {
+          quotationId: quote.id,
+          bookingStatus: BookingStatus.QUOTE_SENT,
+          totalCents: subtotalCents,
+          subtotalCents,
+        },
       });
     }
 

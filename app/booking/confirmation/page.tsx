@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckCircle2, Clock } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock } from "lucide-react";
 import { db } from "@/lib/db";
 import { formatUsd } from "@/lib/money";
+import { PaymentStatusPoller } from "@/components/booking/PaymentStatusPoller";
 
 export const metadata: Metadata = {
   title: "Booking & Payment Status",
@@ -45,6 +46,7 @@ async function ConfirmationContent({
       paymentStatus: true,
       totalCents: true,
       paidCents: true,
+      quotation: { select: { referenceCode: true } },
       paymentAttempts: attempt
         ? {
             where: { merchantReference: attempt },
@@ -55,6 +57,7 @@ async function ConfirmationContent({
               status: true,
               amountCents: true,
               instructions: true,
+              payment: { select: { receiptNumber: true } },
             },
           }
         : {
@@ -66,6 +69,7 @@ async function ConfirmationContent({
               status: true,
               amountCents: true,
               instructions: true,
+              payment: { select: { receiptNumber: true } },
             },
           },
     },
@@ -85,7 +89,42 @@ async function ConfirmationContent({
   const isPaid =
     booking.paymentStatus === "DEPOSIT_RECEIVED" ||
     booking.paymentStatus === "FULLY_PAID" ||
-    booking.paymentStatus === "PARTIALLY_PAID";
+    booking.paymentStatus === "PARTIALLY_PAID" ||
+    latestAttempt?.status === "VERIFIED";
+
+  const isFailed =
+    latestAttempt?.status === "FAILED" || booking.paymentStatus === "FAILED";
+  const isExpired =
+    latestAttempt?.status === "EXPIRED" || booking.paymentStatus === "EXPIRED";
+  const isPendingHosted =
+    !isPaid &&
+    !isFailed &&
+    !isExpired &&
+    latestAttempt?.provider !== "BANK_TRANSFER" &&
+    latestAttempt?.status === "PENDING";
+
+  let heading = "Payment Reference Recorded — Awaiting Verification";
+  let subCopy =
+    "Booking status and payment status are tracked independently. A booking is never marked paid from a browser redirect alone.";
+
+  if (isPaid) {
+    heading = "Payment Verified";
+    subCopy = latestAttempt?.payment?.receiptNumber
+      ? `Receipt ${latestAttempt.payment.receiptNumber} recorded. View your Journey Passport for vouchers and itinerary details.`
+      : "Your payment has been independently verified on our server.";
+  } else if (isFailed) {
+    heading = "Payment Unsuccessful — Booking Preserved";
+    subCopy =
+      "No funds were confirmed by the gateway. Your booking remains preserved so you can retry payment or switch to Bank Transfer.";
+  } else if (isExpired) {
+    heading = "Payment Session Expired or Incomplete";
+    subCopy =
+      "Your payment session closed before settlement. Resume checkout below while your booking remains valid.";
+  } else if (isPendingHosted) {
+    heading = "Payment Verification in Progress";
+    subCopy =
+      "We are confirming the transaction directly with the payment gateway. Please wait a moment without paying again.";
+  }
 
   return (
     <div className="bg-[#F4F0E7] py-14">
@@ -94,6 +133,8 @@ async function ConfirmationContent({
           <div className="flex items-start gap-3">
             {isPaid ? (
               <CheckCircle2 className="mt-1 h-7 w-7 text-[#23392B]" />
+            ) : isFailed || isExpired ? (
+              <AlertCircle className="mt-1 h-7 w-7 text-amber-700" />
             ) : (
               <Clock className="mt-1 h-7 w-7 text-[#967B52]" />
             )}
@@ -102,16 +143,19 @@ async function ConfirmationContent({
                 Verified Server Record · {booking.referenceCode}
               </p>
               <h1 className="mt-1 font-editorial text-4xl font-semibold text-[#23392B]">
-                {isPaid
-                  ? "Payment Verified"
-                  : "Payment Reference Recorded — Awaiting Verification"}
+                {heading}
               </h1>
-              <p className="mt-2 text-sm text-[#5A6058]">
-                Booking status and payment status are tracked independently. A booking
-                is never marked paid from a browser redirect alone.
-              </p>
+              <p className="mt-2 text-sm text-[#5A6058]">{subCopy}</p>
             </div>
           </div>
+
+          {isPendingHosted && (
+            <PaymentStatusPoller
+              bookingRef={booking.referenceCode}
+              attemptRef={latestAttempt?.merchantReference}
+              initialAttemptStatus={latestAttempt?.status}
+            />
+          )}
 
           <div className="mt-8 grid gap-4 border-y border-[#E3DACB] py-5 sm:grid-cols-2">
             <div>
@@ -168,6 +212,16 @@ async function ConfirmationContent({
             >
               Open My Safari — Journey Passport
             </Link>
+            {(isFailed || isExpired) && passportToken && (
+              <Link
+                href={`/checkout?bookingRef=${encodeURIComponent(
+                  booking.referenceCode
+                )}&passportToken=${encodeURIComponent(passportToken)}`}
+                className="bg-[#967B52] px-6 py-3 text-xs font-semibold tracking-wider text-white uppercase"
+              >
+                Retry / Resume Payment
+              </Link>
+            )}
             <Link
               href="/experiences"
               className="border border-[#23392B] px-6 py-3 text-xs font-semibold tracking-wider text-[#23392B] uppercase"
