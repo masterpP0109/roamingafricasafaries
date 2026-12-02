@@ -47,9 +47,9 @@ export function PaymentStatusPoller({
   }, [bookingRef, attemptRef, statusLabel, polls, router]);
 
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-[#D0B78B] bg-white p-4 text-xs">
-      <span className="inline-flex items-center gap-2 text-[#222622]">
-        <Loader2 className="h-4 w-4 animate-spin text-[#967B52]" />
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-[#EA7D19] bg-white p-4 text-xs">
+      <span className="inline-flex items-center gap-2 text-[#231F1C]">
+        <Loader2 className="h-4 w-4 animate-spin text-[#B4520B]" />
         <span>
           Gateway verification in progress ({statusLabel}). Do not pay again while
           we check transaction settlement.
@@ -58,7 +58,7 @@ export function PaymentStatusPoller({
       <button
         type="button"
         onClick={() => router.refresh()}
-        className="inline-flex items-center gap-1 border border-[#23392B] px-3 py-1.5 font-semibold text-[#23392B] uppercase"
+        className="inline-flex items-center gap-1 border border-[#161412] px-3 py-1.5 font-semibold text-[#161412] uppercase"
       >
         <RefreshCw className="h-3.5 w-3.5" />
         <span>Check Status Now</span>

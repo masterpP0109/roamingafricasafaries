@@ -1,23 +1,44 @@
 @import "tailwindcss";
 
 :root {
-  --wild-forest: #23392B;
-  --wild-forest-deep: #18281E;
-  --savannah: #967B52;
-  --savannah-dark: #7A623F;
-  --golden-sand: #D0B78B;
-  --ivory: #F4F0E7;
-  --ivory-soft: #FAF8F3;
-  --charcoal: #222622;
-  --muted: #5A6058;
-  --border-sand: #E3DACB;
-  --background: #F4F0E7;
-  --foreground: #222622;
+  /* Official Roaming Africa Safaris Logo-Derived Tokens */
+  --brand-orange: #D96B16;
+  --brand-orange-vibrant: #EA7D19;
+  --brand-orange-dark: #B4520B;
+  --brand-obsidian: #161412;
+  --brand-obsidian-deep: #0F0D0C;
+  --brand-charcoal: #231F1C;
+  --brand-ivory: #FAF6EE;
+  --brand-canvas: #F3ECE0;
+  --brand-acorn: #7A542E;
+  --brand-sand-border: #E5DAC9;
+  --brand-muted: #59524C;
+
+  /* Semantic & Legacy Token Aliases (mapped cleanly to logo identity) */
+  --wild-forest: #161412;
+  --wild-forest-deep: #0F0D0C;
+  --savannah: #D96B16;
+  --savannah-dark: #B4520B;
+  --golden-sand: #EA7D19;
+  --ivory: #F3ECE0;
+  --ivory-soft: #FAF6EE;
+  --charcoal: #231F1C;
+  --muted: #59524C;
+  --border-sand: #E5DAC9;
+  --background: #F3ECE0;
+  --foreground: #231F1C;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-brand-orange: var(--brand-orange);
+  --color-brand-orange-vibrant: var(--brand-orange-vibrant);
+  --color-brand-orange-dark: var(--brand-orange-dark);
+  --color-brand-obsidian: var(--brand-obsidian);
+  --color-brand-ivory: var(--brand-ivory);
+  --color-brand-canvas: var(--brand-canvas);
+  --color-brand-acorn: var(--brand-acorn);
   --color-forest: var(--wild-forest);
   --color-forest-deep: var(--wild-forest-deep);
   --color-savannah: var(--savannah);
@@ -37,8 +58,8 @@ html {
 }
 
 body {
-  background-color: var(--ivory);
-  color: var(--charcoal);
+  background-color: var(--brand-canvas);
+  color: var(--brand-charcoal);
   font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
   line-height: 1.6;
   overflow-x: hidden;
@@ -54,7 +75,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--savannah);
+  outline: 2px solid var(--brand-orange);
   outline-offset: 2px;
 }
 

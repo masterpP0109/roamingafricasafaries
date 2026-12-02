@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AlertCircle, CheckCircle2, Clock } from "lucide-react";
 import { db } from "@/lib/db";
 import { formatUsd } from "@/lib/money";
+import { BrandMark } from "@/components/ui/BrandMark";
 import { PaymentStatusPoller } from "@/components/booking/PaymentStatusPoller";
 
 export const metadata: Metadata = {
@@ -21,15 +22,15 @@ async function ConfirmationContent({
   if (!ref) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 text-center">
-        <h1 className="font-editorial text-3xl font-semibold text-[#23392B]">
+        <h1 className="font-editorial text-3xl font-semibold text-[#161412]">
           Booking Status Lookup
         </h1>
-        <p className="mt-2 text-sm text-[#5A6058]">
+        <p className="mt-2 text-sm text-[#59524C]">
           Use your Journey Passport link to view verified booking and payment status.
         </p>
         <Link
           href="/my-safari"
-          className="mt-6 inline-block bg-[#23392B] px-6 py-3 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase"
+          className="mt-6 inline-block bg-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase"
         >
           Open My Safari
         </Link>
@@ -78,7 +79,7 @@ async function ConfirmationContent({
   if (!booking) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 text-center">
-        <h1 className="font-editorial text-3xl font-semibold text-[#23392B]">
+        <h1 className="font-editorial text-3xl font-semibold text-[#161412]">
           Booking Reference Not Found
         </h1>
       </div>
@@ -127,25 +128,28 @@ async function ConfirmationContent({
   }
 
   return (
-    <div className="bg-[#F4F0E7] py-14">
+    <div className="bg-[#F3ECE0] py-14">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-        <div className="border border-[#D0B78B] bg-[#FAF8F3] p-8">
+        <div className="border border-[#EA7D19] bg-[#FAF6EE] p-8">
+          <div className="mb-6 border-b border-[#E5DAC9] pb-4">
+            <BrandMark variant="dark" showSubline={false} size="sm" />
+          </div>
           <div className="flex items-start gap-3">
             {isPaid ? (
-              <CheckCircle2 className="mt-1 h-7 w-7 text-[#23392B]" />
+              <CheckCircle2 className="mt-1 h-7 w-7 text-[#161412]" />
             ) : isFailed || isExpired ? (
               <AlertCircle className="mt-1 h-7 w-7 text-amber-700" />
             ) : (
-              <Clock className="mt-1 h-7 w-7 text-[#967B52]" />
+              <Clock className="mt-1 h-7 w-7 text-[#B4520B]" />
             )}
             <div>
-              <p className="text-xs font-semibold tracking-[0.22em] text-[#967B52] uppercase">
+              <p className="text-xs font-semibold tracking-[0.22em] text-[#B4520B] uppercase">
                 Verified Server Record · {booking.referenceCode}
               </p>
-              <h1 className="mt-1 font-editorial text-4xl font-semibold text-[#23392B]">
+              <h1 className="mt-1 font-editorial text-4xl font-semibold text-[#161412]">
                 {heading}
               </h1>
-              <p className="mt-2 text-sm text-[#5A6058]">{subCopy}</p>
+              <p className="mt-2 text-sm text-[#59524C]">{subCopy}</p>
             </div>
           </div>
 
@@ -157,43 +161,43 @@ async function ConfirmationContent({
             />
           )}
 
-          <div className="mt-8 grid gap-4 border-y border-[#E3DACB] py-5 sm:grid-cols-2">
+          <div className="mt-8 grid gap-4 border-y border-[#E5DAC9] py-5 sm:grid-cols-2">
             <div>
-              <p className="text-[11px] font-semibold text-[#967B52] uppercase">
+              <p className="text-[11px] font-semibold text-[#B4520B] uppercase">
                 Booking Status
               </p>
-              <p className="mt-1 font-semibold text-[#23392B]">{booking.bookingStatus}</p>
+              <p className="mt-1 font-semibold text-[#161412]">{booking.bookingStatus}</p>
             </div>
             <div>
-              <p className="text-[11px] font-semibold text-[#967B52] uppercase">
+              <p className="text-[11px] font-semibold text-[#B4520B] uppercase">
                 Payment Status
               </p>
-              <p className="mt-1 font-semibold text-[#23392B]">{booking.paymentStatus}</p>
+              <p className="mt-1 font-semibold text-[#161412]">{booking.paymentStatus}</p>
             </div>
             <div>
-              <p className="text-[11px] font-semibold text-[#967B52] uppercase">
+              <p className="text-[11px] font-semibold text-[#B4520B] uppercase">
                 Total Value
               </p>
-              <p className="mt-1 font-semibold text-[#23392B]">
+              <p className="mt-1 font-semibold text-[#161412]">
                 {formatUsd(booking.totalCents)}
               </p>
             </div>
             <div>
-              <p className="text-[11px] font-semibold text-[#967B52] uppercase">
+              <p className="text-[11px] font-semibold text-[#B4520B] uppercase">
                 Verified Paid
               </p>
-              <p className="mt-1 font-semibold text-[#23392B]">
+              <p className="mt-1 font-semibold text-[#161412]">
                 {formatUsd(booking.paidCents)}
               </p>
             </div>
           </div>
 
           {latestAttempt?.instructions && (
-            <div className="mt-6 border border-[#E3DACB] bg-white p-5">
-              <p className="text-xs font-semibold tracking-wider text-[#23392B] uppercase">
+            <div className="mt-6 border border-[#E5DAC9] bg-white p-5">
+              <p className="text-xs font-semibold tracking-wider text-[#161412] uppercase">
                 Bank Transfer / EFT Settlement Instructions ({latestAttempt.merchantReference})
               </p>
-              <pre className="mt-3 whitespace-pre-wrap font-sans text-xs leading-relaxed text-[#222622]">
+              <pre className="mt-3 whitespace-pre-wrap font-sans text-xs leading-relaxed text-[#231F1C]">
                 {latestAttempt.instructions}
               </pre>
             </div>
@@ -208,7 +212,7 @@ async function ConfirmationContent({
                     )}&token=${encodeURIComponent(passportToken)}`
                   : `/my-safari?ref=${encodeURIComponent(booking.referenceCode)}`
               }
-              className="bg-[#23392B] px-6 py-3 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase"
+              className="bg-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase"
             >
               Open My Safari — Journey Passport
             </Link>
@@ -217,14 +221,14 @@ async function ConfirmationContent({
                 href={`/checkout?bookingRef=${encodeURIComponent(
                   booking.referenceCode
                 )}&passportToken=${encodeURIComponent(passportToken)}`}
-                className="bg-[#967B52] px-6 py-3 text-xs font-semibold tracking-wider text-white uppercase"
+                className="bg-[#B4520B] px-6 py-3 text-xs font-semibold tracking-wider text-white uppercase"
               >
                 Retry / Resume Payment
               </Link>
             )}
             <Link
               href="/experiences"
-              className="border border-[#23392B] px-6 py-3 text-xs font-semibold tracking-wider text-[#23392B] uppercase"
+              className="border border-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#161412] uppercase"
             >
               Explore Experiences
             </Link>

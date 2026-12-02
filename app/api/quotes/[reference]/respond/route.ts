@@ -5,7 +5,11 @@ import { db } from "@/lib/db";
 import { generateHighEntropyToken, hashToken, timingSafeTokenMatch } from "@/lib/auth";
 import { computeDepositAndBalance } from "@/lib/money";
 import { resolveEffectiveDepositPercent } from "@/lib/pricing";
-import { logAndDispatchTransactionalEmail, renderBrandedEmailText } from "@/lib/communications";
+import {
+  getAdminNotificationRecipient,
+  logAndDispatchTransactionalEmail,
+  renderBrandedEmailText,
+} from "@/lib/communications";
 import { recordAnalyticsEvent } from "@/lib/analytics";
 
 const respondSchema = z.discriminatedUnion("action", [
@@ -78,6 +82,22 @@ export async function POST(
           },
         }),
       ]);
+
+      await logAndDispatchTransactionalEmail({
+        recipient: getAdminNotificationRecipient(),
+        replyTo: quotation.customer.email,
+        subject: `[Quote Revision Requested] ${quotation.referenceCode} — ${quotation.travellerName}`,
+        templateKey: "QUOTATION_REVISION_REQUESTED",
+        bodyPreview: renderBrandedEmailText(
+          `Revision Requested (${quotation.referenceCode})`,
+          [
+            `Traveller: ${quotation.travellerName} (${quotation.customer.email})`,
+            `Quotation: ${quotation.title}`,
+            `Client Note:\n${parsed.data.note}`,
+          ].join("\n\n")
+        ),
+        quotationId: quotation.id,
+      });
 
       return NextResponse.json({ ok: true, status: QuotationStatus.REVISION_REQUESTED });
     }
@@ -209,6 +229,24 @@ export async function POST(
       bodyPreview: renderBrandedEmailText(
         `Quotation ${quotation.referenceCode} Accepted`,
         `You accepted Version ${latestVersion.versionNumber} for ${quotation.title}. Your booking reference is ${result.referenceCode}. Proceed to Checkout to complete your deposit or full payment.`
+      ),
+      quotationId: quotation.id,
+      bookingId: result.id,
+    });
+
+    await logAndDispatchTransactionalEmail({
+      recipient: getAdminNotificationRecipient(),
+      replyTo: quotation.customer.email,
+      subject: `[Quote Accepted] ${quotation.referenceCode} → ${result.referenceCode}`,
+      templateKey: "ADMIN_BOOKING_ALERT",
+      bodyPreview: renderBrandedEmailText(
+        `Quotation Accepted (${quotation.referenceCode})`,
+        [
+          `Accepted By: ${acceptData.acceptedByName} (${quotation.customer.email})`,
+          `Quotation: ${quotation.referenceCode} (Version ${latestVersion.versionNumber})`,
+          `Booking Reference: ${result.referenceCode}`,
+          `Total Value: ${latestVersion.currency} ${(latestVersion.totalCents / 100).toFixed(2)}`,
+        ].join("\n")
       ),
       quotationId: quotation.id,
       bookingId: result.id,

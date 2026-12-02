@@ -15,16 +15,16 @@ export default function ContactPage() {
   );
 
   return (
-    <div className="bg-[#F4F0E7]">
-      <section className="border-b border-[#E3DACB] bg-[#23392B] py-16 text-[#F4F0E7]">
+    <div className="bg-[#F3ECE0]">
+      <section className="border-b border-[#E5DAC9] bg-[#161412] py-16 text-[#F3ECE0]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold tracking-[0.26em] text-[#D0B78B] uppercase">
+          <p className="text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
             Direct Specialist Support
           </p>
           <h1 className="mt-2 font-editorial text-4xl font-semibold sm:text-6xl">
             Speak With Victoria Falls
           </h1>
-          <p className="mt-4 max-w-2xl text-base text-[#F4F0E7]/85">
+          <p className="mt-4 max-w-2xl text-base text-[#F3ECE0]/85">
             {BRAND.supportHours}
           </p>
         </div>
@@ -33,37 +33,37 @@ export default function ContactPage() {
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-5">
-            <div className="border border-[#E3DACB] bg-[#FAF8F3] p-6 space-y-4">
+            <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-6 space-y-4">
               <div className="flex items-start gap-3">
-                <MapPin className="mt-1 h-5 w-5 text-[#967B52]" />
+                <MapPin className="mt-1 h-5 w-5 text-[#B4520B]" />
                 <div>
-                  <p className="text-xs font-semibold tracking-wider text-[#967B52] uppercase">
+                  <p className="text-xs font-semibold tracking-wider text-[#B4520B] uppercase">
                     Location
                   </p>
-                  <p className="text-sm font-medium text-[#222622]">{BRAND.location}</p>
+                  <p className="text-sm font-medium text-[#231F1C]">{BRAND.location}</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <Mail className="mt-1 h-5 w-5 text-[#967B52]" />
+                <Mail className="mt-1 h-5 w-5 text-[#B4520B]" />
                 <div>
-                  <p className="text-xs font-semibold tracking-wider text-[#967B52] uppercase">
+                  <p className="text-xs font-semibold tracking-wider text-[#B4520B] uppercase">
                     Bookings Email
                   </p>
                   <a
                     href={`mailto:${BRAND.email}`}
-                    className="text-sm font-medium text-[#23392B] underline underline-offset-4"
+                    className="text-sm font-medium text-[#161412] underline underline-offset-4"
                   >
                     {BRAND.email}
                   </a>
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <Phone className="mt-1 h-5 w-5 text-[#967B52]" />
+                <Phone className="mt-1 h-5 w-5 text-[#B4520B]" />
                 <div>
-                  <p className="text-xs font-semibold tracking-wider text-[#967B52] uppercase">
+                  <p className="text-xs font-semibold tracking-wider text-[#B4520B] uppercase">
                     Telephone &amp; WhatsApp
                   </p>
-                  <p className="text-sm font-medium text-[#222622]">
+                  <p className="text-sm font-medium text-[#231F1C]">
                     {BRAND.phones.join(" · ")}
                   </p>
                 </div>
@@ -74,9 +74,9 @@ export default function ContactPage() {
               href={waUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 border border-[#23392B] bg-[#23392B] px-6 py-4 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase hover:bg-[#18281E]"
+              className="flex items-center justify-center gap-2 border border-[#161412] bg-[#161412] px-6 py-4 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase hover:bg-[#0F0D0C]"
             >
-              <MessageSquare className="h-4 w-4 text-[#D0B78B]" />
+              <MessageSquare className="h-4 w-4 text-[#EA7D19]" />
               <span>Open WhatsApp Chat</span>
             </a>
           </div>

@@ -13,16 +13,16 @@ export default async function OurGuidesPage() {
   const guides = await getPublicGuides();
 
   return (
-    <div className="bg-[#F4F0E7]">
-      <section className="border-b border-[#E3DACB] bg-[#23392B] py-16 text-[#F4F0E7]">
+    <div className="bg-[#F3ECE0]">
+      <section className="border-b border-[#E5DAC9] bg-[#161412] py-16 text-[#F3ECE0]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold tracking-[0.26em] text-[#D0B78B] uppercase">
+          <p className="text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
             Local Expertise
           </p>
           <h1 className="mt-2 font-editorial text-4xl font-semibold sm:text-6xl">
             Meet Your Safari Specialists
           </h1>
-          <p className="mt-4 max-w-2xl text-base text-[#F4F0E7]/85">
+          <p className="mt-4 max-w-2xl text-base text-[#F3ECE0]/85">
             Real people in Victoria Falls coordinating your flights, transfers, river
             cruises, and cross-border Chobe adventures.
           </p>
@@ -35,26 +35,26 @@ export default async function OurGuidesPage() {
             {guides.map((g) => (
               <article
                 key={g.id}
-                className="border border-[#E3DACB] bg-[#FAF8F3] p-6"
+                className="border border-[#E5DAC9] bg-[#FAF6EE] p-6"
               >
-                <h2 className="font-editorial text-3xl font-semibold text-[#23392B]">
+                <h2 className="font-editorial text-3xl font-semibold text-[#161412]">
                   {g.name}
                 </h2>
                 {g.title && (
-                  <p className="mt-1 text-xs font-semibold tracking-wider text-[#967B52] uppercase">
+                  <p className="mt-1 text-xs font-semibold tracking-wider text-[#B4520B] uppercase">
                     {g.title}
                   </p>
                 )}
-                {g.bio && <p className="mt-3 text-sm text-[#5A6058]">{g.bio}</p>}
+                {g.bio && <p className="mt-3 text-sm text-[#59524C]">{g.bio}</p>}
               </article>
             ))}
           </div>
         ) : (
-          <div className="border border-[#D0B78B] bg-[#FAF8F3] p-10">
-            <h2 className="font-editorial text-3xl font-semibold text-[#23392B]">
+          <div className="border border-[#EA7D19] bg-[#FAF6EE] p-10">
+            <h2 className="font-editorial text-3xl font-semibold text-[#161412]">
               Victoria Falls Operations &amp; Specialist Desk
             </h2>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#5A6058]">
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#59524C]">
               Individual guide portraits, license numbers, and personal biographies
               are published here only after staff consent and credential verification
               in our CMS—we never display fictional team members. Meanwhile, you can
@@ -65,13 +65,13 @@ export default async function OurGuidesPage() {
             <div className="mt-6 flex flex-wrap gap-4">
               <Link
                 href="/contact"
-                className="bg-[#23392B] px-6 py-3 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase"
+                className="bg-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase"
               >
                 Message Our Desk
               </Link>
               <Link
                 href="/plan-my-safari"
-                className="border border-[#23392B] px-6 py-3 text-xs font-semibold tracking-wider text-[#23392B] uppercase"
+                className="border border-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#161412] uppercase"
               >
                 Start Safari Planner
               </Link>

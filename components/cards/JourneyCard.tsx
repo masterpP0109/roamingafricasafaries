@@ -32,8 +32,8 @@ export function JourneyCard({
   isIndicativeOnly = true,
 }: JourneyCardProps) {
   return (
-    <article className="group flex flex-col border border-[#E3DACB] bg-[#FAF8F3] transition-colors hover:border-[#967B52]">
-      <div className="relative aspect-[16/10] overflow-hidden bg-[#23392B]/10">
+    <article className="group flex flex-col border border-[#E5DAC9] bg-[#FAF6EE] transition-colors hover:border-[#B4520B]">
+      <div className="relative aspect-[16/10] overflow-hidden bg-[#161412]/10">
         <Image
           src={featuredImage}
           alt={title}
@@ -42,7 +42,7 @@ export function JourneyCard({
           className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
         <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4">
-          <span className="bg-[#23392B]/90 px-3 py-1 text-[11px] font-semibold tracking-[0.16em] text-[#D0B78B] uppercase">
+          <span className="bg-[#161412]/90 px-3 py-1 text-[11px] font-semibold tracking-[0.16em] text-[#EA7D19] uppercase">
             {durationDays} Days · {durationNights} Nights
           </span>
           <SaveButton
@@ -60,49 +60,49 @@ export function JourneyCard({
       </div>
 
       <div className="flex flex-1 flex-col p-7">
-        <p className="text-xs font-medium tracking-[0.18em] text-[#967B52] uppercase">
+        <p className="text-xs font-medium tracking-[0.18em] text-[#B4520B] uppercase">
           {destinations.join(" · ")}
         </p>
 
-        <h3 className="mt-2 font-editorial text-3xl font-semibold text-[#23392B]">
-          <Link href={`/safaris/${slug}`} className="hover:text-[#967B52]">
+        <h3 className="mt-2 font-editorial text-3xl font-semibold text-[#161412]">
+          <Link href={`/safaris/${slug}`} className="hover:text-[#B4520B]">
             {title}
           </Link>
         </h3>
-        <p className="mt-2 text-sm text-[#5A6058]">{subtitle}</p>
+        <p className="mt-2 text-sm text-[#59524C]">{subtitle}</p>
 
-        <div className="mt-4 flex flex-wrap gap-4 text-xs text-[#5A6058]">
+        <div className="mt-4 flex flex-wrap gap-4 text-xs text-[#59524C]">
           <span className="inline-flex items-center gap-1.5">
-            <Compass className="h-3.5 w-3.5 text-[#967B52]" />
+            <Compass className="h-3.5 w-3.5 text-[#B4520B]" />
             {travelStyle}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5 text-[#967B52]" />
+            <Calendar className="h-3.5 w-3.5 text-[#B4520B]" />
             Year-round departures
           </span>
         </div>
 
-        <ul className="mt-5 space-y-1.5 border-t border-[#E3DACB] pt-4 text-sm text-[#222622]">
+        <ul className="mt-5 space-y-1.5 border-t border-[#E5DAC9] pt-4 text-sm text-[#231F1C]">
           {highlights.slice(0, 3).map((item) => (
             <li key={item} className="flex items-start gap-2">
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-[#967B52]" />
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-[#B4520B]" />
               <span>{item}</span>
             </li>
           ))}
         </ul>
 
-        <div className="mt-auto flex flex-wrap items-end justify-between gap-4 border-t border-[#E3DACB] pt-5">
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-4 border-t border-[#E5DAC9] pt-5">
           <div>
-            <p className="text-[11px] tracking-wider text-[#5A6058] uppercase">
+            <p className="text-[11px] tracking-wider text-[#59524C] uppercase">
               {isIndicativeOnly ? "Indicative activity baseline" : "From"}
             </p>
-            <p className="font-editorial text-2xl font-semibold text-[#23392B]">
+            <p className="font-editorial text-2xl font-semibold text-[#161412]">
               {formatUsd(indicativePriceCents)}
             </p>
           </div>
           <Link
             href={`/safaris/${slug}`}
-            className="bg-[#23392B] px-5 py-2.5 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase transition-colors hover:bg-[#18281E]"
+            className="bg-[#161412] px-5 py-2.5 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase transition-colors hover:bg-[#0F0D0C]"
           >
             Explore Journey
           </Link>

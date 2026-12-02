@@ -204,8 +204,8 @@ export function SaveButton({
       aria-label={saved ? `Remove ${item.title} from saved` : `Save ${item.title}`}
       className={`inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs font-medium tracking-wide transition-colors ${
         saved
-          ? "border-[#23392B] bg-[#23392B] text-[#F4F0E7]"
-          : "border-[#D0B78B]/70 bg-[#FAF8F3]/95 text-[#222622] hover:border-[#23392B]"
+          ? "border-[#161412] bg-[#161412] text-[#F3ECE0]"
+          : "border-[#EA7D19]/70 bg-[#FAF6EE]/95 text-[#231F1C] hover:border-[#161412]"
       }`}
     >
       {saved ? <Check className="h-3.5 w-3.5" /> : <Bookmark className="h-3.5 w-3.5" />}

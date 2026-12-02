@@ -1,8 +1,24 @@
+export const BRAND_COLORS = {
+  orange: "#D96B16",
+  orangeVibrant: "#EA7D19",
+  orangeDark: "#B4520B",
+  obsidian: "#161412",
+  obsidianDeep: "#0F0D0C",
+  charcoal: "#231F1C",
+  ivory: "#FAF6EE",
+  canvas: "#F3ECE0",
+  acorn: "#7A542E",
+  sandBorder: "#E5DAC9",
+  muted: "#59524C",
+} as const;
+
 export const BRAND = {
   displayName: "Roaming Africa Safaris",
   registeredTradingName: "Roaming African Safaris",
+  motto: "Roam Free. Discover Africa.",
   tagline: "From the first dream to the final footprint.",
   subTagline: "Air, Land & Water adventures crafted from Victoria Falls, Zimbabwe.",
+  logoPath: "/images/logo/roamingAfricaLogo.jpeg",
   websiteUrl: "https://roamingafricansafaris.co.zw",
   location: "Victoria Falls, Zimbabwe",
   email: "bookings@roamingafricansafaris.co.zw",

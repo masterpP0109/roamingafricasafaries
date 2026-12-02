@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { formatUsd } from "@/lib/money";
+import { BrandMark } from "@/components/ui/BrandMark";
 
 type PassportPayload = {
   booking: {
@@ -116,15 +117,18 @@ export function JourneyPassportClient() {
   if (!data) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16">
-        <div className="border border-[#D0B78B] bg-[#FAF8F3] p-8">
-          <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.22em] text-[#967B52] uppercase">
+        <div className="border border-[#EA7D19] bg-[#FAF6EE] p-8">
+          <div className="mb-5 border-b border-[#E5DAC9] pb-4">
+            <BrandMark variant="dark" showSubline={false} size="sm" />
+          </div>
+          <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.22em] text-[#B4520B] uppercase">
             <Lock className="h-4 w-4" />
             <span>My Safari — Journey Passport</span>
           </p>
-          <h1 className="mt-2 font-editorial text-4xl font-semibold text-[#23392B]">
+          <h1 className="mt-2 font-editorial text-4xl font-semibold text-[#161412]">
             Access Your Trip Companion
           </h1>
-          <p className="mt-2 text-sm text-[#5A6058]">
+          <p className="mt-2 text-sm text-[#59524C]">
             For your privacy, a booking reference number alone never discloses personal
             traveller details. Enter both your Booking Reference and your private
             Passport Access Token.
@@ -138,7 +142,7 @@ export function JourneyPassportClient() {
             className="mt-6 space-y-4"
           >
             <div>
-              <label className="block text-xs font-semibold text-[#23392B] uppercase">
+              <label className="block text-xs font-semibold text-[#161412] uppercase">
                 Booking Reference
               </label>
               <input
@@ -147,11 +151,11 @@ export function JourneyPassportClient() {
                 placeholder="e.g. RAS-B-DEMO01"
                 value={reference}
                 onChange={(e) => setReference(e.target.value)}
-                className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2.5 text-sm"
+                className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#23392B] uppercase">
+              <label className="block text-xs font-semibold text-[#161412] uppercase">
                 Private Passport Access Token
               </label>
               <input
@@ -160,14 +164,14 @@ export function JourneyPassportClient() {
                 placeholder="Paste your secure access token"
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
-                className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2.5 text-sm"
+                className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm"
               />
             </div>
             {error && <p className="text-sm text-red-700">{error}</p>}
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#23392B] px-6 py-3 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase disabled:opacity-50"
+              className="w-full bg-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase disabled:opacity-50"
             >
               {loading ? "Verifying..." : "Unlock Journey Passport"}
             </button>
@@ -183,24 +187,27 @@ export function JourneyPassportClient() {
     b.totalCents > 0 ? Math.min(100, Math.round((b.paidCents / b.totalCents) * 100)) : 0;
 
   return (
-    <div className="bg-[#F4F0E7] py-12">
+    <div className="bg-[#F3ECE0] py-12">
       <div className="mx-auto max-w-5xl space-y-8 px-4 sm:px-6 lg:px-8">
-        <div className="border border-[#D0B78B] bg-[#23392B] p-8 text-[#F4F0E7]">
+        <div className="border border-[#EA7D19] bg-[#161412] p-8 text-[#F3ECE0]">
+          <div className="mb-5 flex items-center justify-between border-b border-[#F3ECE0]/15 pb-4">
+            <BrandMark variant="light" showSubline={false} size="sm" />
+          </div>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold tracking-[0.24em] text-[#D0B78B] uppercase">
+              <p className="text-xs font-semibold tracking-[0.24em] text-[#EA7D19] uppercase">
                 Your Journey Passport · {b.referenceCode}
               </p>
               <h1 className="mt-2 font-editorial text-4xl font-semibold">{b.title}</h1>
-              <p className="mt-1 text-sm text-[#F4F0E7]/85">
+              <p className="mt-1 text-sm text-[#F3ECE0]/85">
                 {b.customer.fullName} · {b.travelDateLabel} · {b.adultsCount} adult(s)
               </p>
             </div>
             <div className="flex flex-col items-end gap-1.5 text-xs">
-              <span className="border border-[#D0B78B] px-3 py-1 font-semibold text-[#D0B78B] uppercase">
+              <span className="border border-[#EA7D19] px-3 py-1 font-semibold text-[#EA7D19] uppercase">
                 Booking: {b.bookingStatus}
               </span>
-              <span className="border border-[#F4F0E7]/30 px-3 py-1 font-semibold uppercase">
+              <span className="border border-[#F3ECE0]/30 px-3 py-1 font-semibold uppercase">
                 Payment: {b.paymentStatus}
               </span>
             </div>
@@ -208,39 +215,39 @@ export function JourneyPassportClient() {
         </div>
 
         {/* Financial progress */}
-        <div className="grid gap-6 border border-[#E3DACB] bg-[#FAF8F3] p-6 md:grid-cols-4">
+        <div className="grid gap-6 border border-[#E5DAC9] bg-[#FAF6EE] p-6 md:grid-cols-4">
           <div>
-            <p className="text-xs text-[#5A6058] uppercase">Journey Total</p>
-            <p className="font-editorial text-3xl font-semibold text-[#23392B]">
+            <p className="text-xs text-[#59524C] uppercase">Journey Total</p>
+            <p className="font-editorial text-3xl font-semibold text-[#161412]">
               {formatUsd(b.totalCents)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-[#5A6058] uppercase">Verified Paid</p>
-            <p className="font-editorial text-3xl font-semibold text-[#23392B]">
+            <p className="text-xs text-[#59524C] uppercase">Verified Paid</p>
+            <p className="font-editorial text-3xl font-semibold text-[#161412]">
               {formatUsd(b.paidCents)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-[#5A6058] uppercase">Outstanding Balance</p>
-            <p className="font-editorial text-3xl font-semibold text-[#967B52]">
+            <p className="text-xs text-[#59524C] uppercase">Outstanding Balance</p>
+            <p className="font-editorial text-3xl font-semibold text-[#B4520B]">
               {formatUsd(remaining)}
             </p>
           </div>
           <div className="flex flex-col justify-between">
-            <div className="flex justify-between text-xs font-semibold text-[#23392B]">
+            <div className="flex justify-between text-xs font-semibold text-[#161412]">
               <span>Payment Progress</span>
               <span>{progressPct}%</span>
             </div>
-            <div className="h-2 bg-[#E3DACB]">
-              <div className="h-2 bg-[#23392B]" style={{ width: `${progressPct}%` }} />
+            <div className="h-2 bg-[#E5DAC9]">
+              <div className="h-2 bg-[#161412]" style={{ width: `${progressPct}%` }} />
             </div>
             {remaining > 0 && (
               <Link
                 href={`/checkout?bookingRef=${encodeURIComponent(
                   b.referenceCode
                 )}&passportToken=${encodeURIComponent(token)}`}
-                className="mt-2 block bg-[#23392B] px-3 py-2 text-center text-[11px] font-semibold tracking-wider text-[#F4F0E7] uppercase"
+                className="mt-2 block bg-[#161412] px-3 py-2 text-center text-[11px] font-semibold tracking-wider text-[#F3ECE0] uppercase"
               >
                 Pay Remaining Balance
               </Link>
@@ -251,23 +258,23 @@ export function JourneyPassportClient() {
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-8">
             {/* Voucher & Services */}
-            <div className="border border-[#E3DACB] bg-[#FAF8F3] p-6">
+            <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-6">
               <div className="flex items-center justify-between">
-                <h2 className="inline-flex items-center gap-2 font-editorial text-2xl font-semibold text-[#23392B]">
-                  <FileText className="h-5 w-5 text-[#967B52]" />
+                <h2 className="inline-flex items-center gap-2 font-editorial text-2xl font-semibold text-[#161412]">
+                  <FileText className="h-5 w-5 text-[#B4520B]" />
                   <span>Confirmed Services &amp; Vouchers</span>
                 </h2>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="no-print inline-flex items-center gap-1.5 border border-[#D0B78B] bg-white px-3 py-1.5 text-xs font-semibold text-[#23392B]"
+                  className="no-print inline-flex items-center gap-1.5 border border-[#EA7D19] bg-white px-3 py-1.5 text-xs font-semibold text-[#161412]"
                 >
                   <Printer className="h-3.5 w-3.5" />
                   <span>Print Voucher / Receipts</span>
                 </button>
               </div>
               {b.pickupDetails && (
-                <p className="mt-3 border border-[#E3DACB] bg-white p-3 text-xs text-[#222622]">
+                <p className="mt-3 border border-[#E5DAC9] bg-white p-3 text-xs text-[#231F1C]">
                   <strong>Pickup &amp; Transfer Details:</strong> {b.pickupDetails}
                 </p>
               )}
@@ -275,15 +282,15 @@ export function JourneyPassportClient() {
                 {b.items.map((item) => (
                   <li
                     key={item.id}
-                    className="flex items-center justify-between border-b border-[#E3DACB] pb-2"
+                    className="flex items-center justify-between border-b border-[#E5DAC9] pb-2"
                   >
                     <span>
                       {item.title}{" "}
-                      <span className="text-xs text-[#5A6058]">
+                      <span className="text-xs text-[#59524C]">
                         ({item.supplierStatus})
                       </span>
                     </span>
-                    <span className="font-semibold text-[#23392B]">
+                    <span className="font-semibold text-[#161412]">
                       {formatUsd(item.totalCents)}
                     </span>
                   </li>
@@ -293,19 +300,19 @@ export function JourneyPassportClient() {
 
             {/* Itinerary Snapshot */}
             {Array.isArray(b.itinerarySnapshot) && b.itinerarySnapshot.length > 0 && (
-              <div className="border border-[#E3DACB] bg-[#FAF8F3] p-6">
-                <h2 className="inline-flex items-center gap-2 font-editorial text-2xl font-semibold text-[#23392B]">
-                  <Compass className="h-5 w-5 text-[#967B52]" />
+              <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-6">
+                <h2 className="inline-flex items-center gap-2 font-editorial text-2xl font-semibold text-[#161412]">
+                  <Compass className="h-5 w-5 text-[#B4520B]" />
                   <span>Itinerary Schedule</span>
                 </h2>
                 <div className="mt-4 space-y-3">
                   {b.itinerarySnapshot.map((d) => (
-                    <div key={d.day} className="border border-[#E3DACB] bg-white p-4 text-sm">
-                      <p className="text-xs font-semibold text-[#967B52] uppercase">
+                    <div key={d.day} className="border border-[#E5DAC9] bg-white p-4 text-sm">
+                      <p className="text-xs font-semibold text-[#B4520B] uppercase">
                         Day {d.day} {d.pickup ? `· Pickup ${d.pickup}` : ""}
                       </p>
-                      <p className="font-semibold text-[#23392B]">{d.title}</p>
-                      {d.notes && <p className="mt-1 text-xs text-[#5A6058]">{d.notes}</p>}
+                      <p className="font-semibold text-[#161412]">{d.title}</p>
+                      {d.notes && <p className="mt-1 text-xs text-[#59524C]">{d.notes}</p>}
                     </div>
                   ))}
                 </div>
@@ -313,41 +320,41 @@ export function JourneyPassportClient() {
             )}
 
             {/* Payment History & Receipts */}
-            <div className="border border-[#E3DACB] bg-[#FAF8F3] p-6">
-              <h2 className="inline-flex items-center gap-2 font-editorial text-2xl font-semibold text-[#23392B]">
-                <CheckCircle2 className="h-5 w-5 text-[#23392B]" />
+            <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-6">
+              <h2 className="inline-flex items-center gap-2 font-editorial text-2xl font-semibold text-[#161412]">
+                <CheckCircle2 className="h-5 w-5 text-[#161412]" />
                 <span>Invoice Summary &amp; Verified Payment Receipts</span>
               </h2>
-              <div className="mt-4 border border-[#E3DACB] bg-white p-4 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3DACB] pb-2">
-                  <span className="font-semibold text-[#23392B]">
+              <div className="mt-4 border border-[#E5DAC9] bg-white p-4 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DAC9] pb-2">
+                  <span className="font-semibold text-[#161412]">
                     Invoice Reference: INV-{b.referenceCode}
                   </span>
-                  <span className="text-[#5A6058]">Currency: USD</span>
+                  <span className="text-[#59524C]">Currency: USD</span>
                 </div>
-                <div className="mt-2 space-y-1 text-[#5A6058]">
+                <div className="mt-2 space-y-1 text-[#59524C]">
                   <div className="flex justify-between">
                     <span>Total Booking Value</span>
-                    <span className="font-semibold text-[#23392B]">
+                    <span className="font-semibold text-[#161412]">
                       {formatUsd(b.totalCents)}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span>Verified Payments Received</span>
-                    <span className="font-semibold text-[#23392B]">
+                    <span className="font-semibold text-[#161412]">
                       {formatUsd(b.paidCents)}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span>Outstanding Balance</span>
-                    <span className="font-semibold text-[#967B52]">
+                    <span className="font-semibold text-[#B4520B]">
                       {formatUsd(remaining)}
                     </span>
                   </div>
                 </div>
               </div>
               {b.payments.length === 0 ? (
-                <p className="mt-3 text-sm text-[#5A6058]">
+                <p className="mt-3 text-sm text-[#59524C]">
                   No verified payments recorded yet.
                 </p>
               ) : (
@@ -355,18 +362,18 @@ export function JourneyPassportClient() {
                   {b.payments.map((p) => (
                     <div
                       key={p.id}
-                      className="flex flex-wrap items-center justify-between gap-2 border border-[#E3DACB] bg-white p-3"
+                      className="flex flex-wrap items-center justify-between gap-2 border border-[#E5DAC9] bg-white p-3"
                     >
                       <div>
-                        <p className="font-semibold text-[#23392B]">
+                        <p className="font-semibold text-[#161412]">
                           Receipt {p.receiptNumber} · {p.paymentType}
                         </p>
-                        <p className="text-[#5A6058]">
+                        <p className="text-[#59524C]">
                           {p.provider} ·{" "}
                           {new Date(p.paidAt).toLocaleDateString("en-GB")}
                         </p>
                       </div>
-                      <span className="font-semibold text-[#23392B]">
+                      <span className="font-semibold text-[#161412]">
                         {formatUsd(p.amountCents)}
                       </span>
                     </div>
@@ -377,21 +384,21 @@ export function JourneyPassportClient() {
           </div>
 
           <aside className="space-y-6 lg:col-span-4">
-            <div className="border border-[#D0B78B] bg-[#FAF8F3] p-6 text-xs space-y-3">
-              <h3 className="inline-flex items-center gap-2 font-editorial text-xl font-semibold text-[#23392B]">
-                <ShieldCheck className="h-4 w-4 text-[#967B52]" />
+            <div className="border border-[#EA7D19] bg-[#FAF6EE] p-6 text-xs space-y-3">
+              <h3 className="inline-flex items-center gap-2 font-editorial text-xl font-semibold text-[#161412]">
+                <ShieldCheck className="h-4 w-4 text-[#B4520B]" />
                 <span>Travel Preparation &amp; Support</span>
               </h3>
-              <ul className="space-y-1.5 text-[#5A6058]">
+              <ul className="space-y-1.5 text-[#59524C]">
                 <li>• Carry original passport (mandatory for Chobe/Kazungula crossings).</li>
                 <li>• Bring crisp post-2013 USD notes for park gate fees if excluded.</li>
                 <li>• Neutral layers for dawn 4x4 game drives; rain protection Feb–May.</li>
               </ul>
-              <div className="border-t border-[#E3DACB] pt-3">
-                <p className="font-semibold text-[#23392B]">Victoria Falls Support Desk</p>
-                <p className="mt-1 text-[#5A6058]">{data.supportContacts.email}</p>
-                <p className="text-[#5A6058]">{data.supportContacts.phones.join(" · ")}</p>
-                <p className="text-[#5A6058]">{data.supportContacts.hours}</p>
+              <div className="border-t border-[#E5DAC9] pt-3">
+                <p className="font-semibold text-[#161412]">Victoria Falls Support Desk</p>
+                <p className="mt-1 text-[#59524C]">{data.supportContacts.email}</p>
+                <p className="text-[#59524C]">{data.supportContacts.phones.join(" · ")}</p>
+                <p className="text-[#59524C]">{data.supportContacts.hours}</p>
               </div>
             </div>
           </aside>

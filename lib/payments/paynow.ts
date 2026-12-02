@@ -141,4 +141,23 @@ export class PaynowAdapter implements PaymentGatewayAdapter {
       rawStatus: payload.status,
     };
   }
+
+  async verifyTransaction(params: {
+    gatewayRef: string;
+    merchantReference: string;
+    pollUrl?: string;
+  }): Promise<PaymentCallbackVerification> {
+    const pollTarget = params.pollUrl || params.gatewayRef;
+    if (!pollTarget || !/^https?:\/\//i.test(pollTarget)) {
+      return {
+        valid: false,
+        paid: false,
+        reason: "Missing Paynow pollUrl for server-side verification.",
+      };
+    }
+    const res = await fetch(pollTarget, { method: "POST" });
+    const text = await res.text();
+    const parsed = Object.fromEntries(new URLSearchParams(text));
+    return this.verifyCallback(parsed);
+  }
 }

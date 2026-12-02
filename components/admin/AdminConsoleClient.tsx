@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogOut, Plus, RefreshCw } from "lucide-react";
 import { formatUsd } from "@/lib/money";
+import { BrandMark } from "@/components/ui/BrandMark";
+import { PaymentRequestsPanel } from "@/components/admin/PaymentRequestsPanel";
+import { AccommodationsAdminPanel } from "@/components/admin/AccommodationsAdminPanel";
+import { GalleryAdminPanel } from "@/components/admin/GalleryAdminPanel";
 
 type StaffUser = {
   id: string;
@@ -16,13 +20,16 @@ type StaffUser = {
 
 type TabKey =
   | "DASHBOARD"
+  | "PAYMENT_LINKS"
   | "ENQUIRIES"
   | "QUOTATIONS"
   | "BOOKINGS"
   | "PAYMENTS"
+  | "ACCOMMODATIONS"
   | "EXPERIENCES"
   | "DESTINATIONS"
   | "JOURNEYS"
+  | "GALLERY"
   | "SUPPLIERS"
   | "JOURNAL"
   | "REVIEWS"
@@ -51,6 +58,15 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
   const [articles, setArticles] = useState<Array<Record<string, unknown>>>([]);
   const [reviews, setReviews] = useState<Array<Record<string, unknown>>>([]);
   const [commLogs, setCommLogs] = useState<Array<Record<string, unknown>>>([]);
+  const [smtpInfo, setSmtpInfo] = useState<{
+    configured: boolean;
+    host: string;
+    port: number;
+    secure: boolean;
+    from: string;
+  } | null>(null);
+  const [testEmailRecipient, setTestEmailRecipient] = useState(user.email);
+  const [emailActionBusy, setEmailActionBusy] = useState(false);
   const [auditLogs, setAuditLogs] = useState<Array<Record<string, unknown>>>([]);
 
   // Quick Quotation Storybook modal state
@@ -67,13 +83,16 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
   const endpointForTab = (t: TabKey) => {
     const map: Record<TabKey, string> = {
       DASHBOARD: "/api/admin/dashboard",
+      PAYMENT_LINKS: "/api/admin/payment-requests",
       ENQUIRIES: "/api/admin/enquiries",
       QUOTATIONS: "/api/admin/quotations",
       BOOKINGS: "/api/admin/bookings",
       PAYMENTS: "/api/admin/payments",
+      ACCOMMODATIONS: "/api/admin/accommodations",
       EXPERIENCES: "/api/admin/experiences",
       DESTINATIONS: "/api/admin/destinations",
       JOURNEYS: "/api/admin/journeys",
+      GALLERY: "/api/admin/gallery",
       SUPPLIERS: "/api/admin/suppliers",
       JOURNAL: "/api/admin/journal",
       REVIEWS: "/api/admin/reviews",
@@ -95,11 +114,17 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
     else if (t === "SUPPLIERS") setSuppliers((data.suppliers as Array<Record<string, unknown>>) || []);
     else if (t === "JOURNAL") setArticles((data.articles as Array<Record<string, unknown>>) || []);
     else if (t === "REVIEWS") setReviews((data.reviews as Array<Record<string, unknown>>) || []);
-    else if (t === "NOTIFICATIONS") setCommLogs((data.logs as Array<Record<string, unknown>>) || []);
+    else if (t === "NOTIFICATIONS") {
+      setCommLogs((data.logs as Array<Record<string, unknown>>) || []);
+      if (data.smtp) setSmtpInfo(data.smtp as typeof smtpInfo);
+    }
     else if (t === "AUDIT") setAuditLogs((data.logs as Array<Record<string, unknown>>) || []);
   };
 
   async function loadTab(t: TabKey) {
+    if (t === "PAYMENT_LINKS" || t === "ACCOMMODATIONS" || t === "GALLERY") {
+      return;
+    }
     setBusy(true);
     setNotice(null);
     try {
@@ -111,6 +136,21 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
   }
 
   useEffect(() => {
+    if (tab === "ACCOMMODATIONS") {
+      fetch("/api/admin/destinations")
+        .then(async (r) => (r.ok ? ((await r.json()) as Record<string, unknown>) : null))
+        .then((d) => {
+          if (d?.destinations) setDestinations(d.destinations as Array<Record<string, unknown>>);
+        })
+        .catch(() => {});
+    }
+    if (
+      tab === "PAYMENT_LINKS" ||
+      tab === "ACCOMMODATIONS" ||
+      tab === "GALLERY"
+    ) {
+      return;
+    }
     let active = true;
     fetch(endpointForTab(tab))
       .then(async (r) => (r.ok ? ((await r.json()) as Record<string, unknown>) : null))
@@ -127,7 +167,10 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
         else if (tab === "SUPPLIERS") setSuppliers((data.suppliers as Array<Record<string, unknown>>) || []);
         else if (tab === "JOURNAL") setArticles((data.articles as Array<Record<string, unknown>>) || []);
         else if (tab === "REVIEWS") setReviews((data.reviews as Array<Record<string, unknown>>) || []);
-        else if (tab === "NOTIFICATIONS") setCommLogs((data.logs as Array<Record<string, unknown>>) || []);
+        else if (tab === "NOTIFICATIONS") {
+          setCommLogs((data.logs as Array<Record<string, unknown>>) || []);
+          if (data.smtp) setSmtpInfo(data.smtp as typeof smtpInfo);
+        }
         else if (tab === "AUDIT") setAuditLogs((data.logs as Array<Record<string, unknown>>) || []);
       })
       .catch(() => {});
@@ -140,6 +183,93 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/admin/login");
     router.refresh();
+  }
+
+  async function handleVerifySmtp() {
+    setEmailActionBusy(true);
+    setNotice(null);
+    try {
+      const r = await fetch("/api/admin/communications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "VERIFY_SMTP" }),
+      });
+      const d = (await r.json()) as {
+        ok?: boolean;
+        host?: string;
+        port?: number;
+        secure?: boolean;
+        error?: string;
+      };
+      if (d.ok) {
+        setNotice(
+          `SMTP connection verified (${d.host}:${d.port}, TLS=${d.secure ? "on" : "off"}).`
+        );
+      } else {
+        setNotice(`SMTP verification failed: ${d.error || "Unknown error"}`);
+      }
+    } finally {
+      setEmailActionBusy(false);
+    }
+  }
+
+  async function handleSendTestEmail(e: React.FormEvent) {
+    e.preventDefault();
+    if (!testEmailRecipient.trim()) return;
+    setEmailActionBusy(true);
+    setNotice(null);
+    try {
+      const r = await fetch("/api/admin/communications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "SEND_TEST",
+          recipient: testEmailRecipient.trim(),
+        }),
+      });
+      const d = (await r.json()) as {
+        ok?: boolean;
+        error?: string;
+        log?: { status?: string; errorText?: string | null };
+      };
+      if (d.ok) {
+        setNotice(`Test email sent to ${testEmailRecipient.trim()}.`);
+      } else {
+        setNotice(
+          `Test email failed: ${d.log?.errorText || d.error || "Check SMTP logs below."}`
+        );
+      }
+      await loadTab("NOTIFICATIONS");
+    } finally {
+      setEmailActionBusy(false);
+    }
+  }
+
+  async function handleRetryEmail(logId: string) {
+    setEmailActionBusy(true);
+    setNotice(null);
+    try {
+      const r = await fetch("/api/admin/communications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "RETRY", logId }),
+      });
+      const d = (await r.json()) as {
+        ok?: boolean;
+        error?: string;
+        log?: { errorText?: string | null };
+      };
+      if (d.ok) {
+        setNotice("Email re-dispatched successfully.");
+      } else {
+        setNotice(
+          `Email retry failed: ${d.log?.errorText || d.error || "Unknown SMTP error"}`
+        );
+      }
+      await loadTab("NOTIFICATIONS");
+    } finally {
+      setEmailActionBusy(false);
+    }
   }
 
   async function updateEnquiryStage(id: string, stage: string) {
@@ -299,13 +429,20 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
 
   const tabs: Array<{ key: TabKey; label: string; show: boolean }> = [
     { key: "DASHBOARD", label: "Overview", show: true },
+    {
+      key: "PAYMENT_LINKS",
+      label: "Payment Links",
+      show: isFinanceOrAdmin || user.role === "SPECIALIST",
+    },
     { key: "ENQUIRIES", label: "CRM & Enquiries", show: true },
     { key: "QUOTATIONS", label: "Storybooks", show: true },
     { key: "BOOKINGS", label: "Bookings", show: true },
-    { key: "PAYMENTS", label: "Payments & Refunds", show: isFinanceOrAdmin },
+    { key: "PAYMENTS", label: "Booking Payments", show: isFinanceOrAdmin },
+    { key: "ACCOMMODATIONS", label: "Accommodations", show: true },
     { key: "EXPERIENCES", label: "Experiences", show: true },
     { key: "DESTINATIONS", label: "Destinations", show: true },
-    { key: "JOURNEYS", label: "Journeys", show: true },
+    { key: "JOURNEYS", label: "Packages", show: true },
+    { key: "GALLERY", label: "Gallery", show: true },
     { key: "SUPPLIERS", label: "Suppliers", show: user.role !== "EDITOR" },
     { key: "JOURNAL", label: "Travel Journal", show: isEditorOrAdmin },
     { key: "REVIEWS", label: "Reviews", show: isEditorOrAdmin },
@@ -316,31 +453,34 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
   const stats = (dashboard?.stats || {}) as Record<string, unknown>;
 
   return (
-    <div className="min-h-screen bg-[#F4F0E7] text-[#222622]">
-      <header className="border-b border-[#D0B78B] bg-[#23392B] px-6 py-4 text-[#F4F0E7]">
+    <div className="min-h-screen bg-[#F3ECE0] text-[#231F1C]">
+      <header className="border-b border-[#EA7D19]/40 bg-[#161412] px-6 py-4 text-[#F3ECE0]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-[11px] font-semibold tracking-[0.22em] text-[#D0B78B] uppercase">
-              Roaming Africa Safaris · Operations CMS
-            </p>
-            <h1 className="font-editorial text-2xl font-semibold">
-              {user.name}{" "}
-              <span className="ml-2 border border-[#D0B78B]/60 px-2 py-0.5 font-sans text-[10px] tracking-wider text-[#D0B78B] uppercase">
-                {user.role}
-              </span>
-            </h1>
+          <div className="flex items-center gap-4">
+            <BrandMark variant="dark" size="sm" showSubline={false} />
+            <div className="border-l border-[#FAF6EE]/20 pl-4">
+              <p className="text-[11px] font-semibold tracking-[0.22em] text-[#EA7D19] uppercase">
+                Operations CMS
+              </p>
+              <h1 className="font-editorial text-xl font-semibold">
+                {user.name}{" "}
+                <span className="ml-2 border border-[#EA7D19]/60 px-2 py-0.5 font-sans text-[10px] tracking-wider text-[#EA7D19] uppercase">
+                  {user.role}
+                </span>
+              </h1>
+            </div>
           </div>
           <div className="flex items-center gap-3 text-xs">
             <Link
               href="/"
-              className="border border-[#D0B78B]/50 px-3 py-1.5 hover:bg-[#18281E]"
+              className="border border-[#EA7D19]/50 px-3 py-1.5 hover:bg-[#0F0D0C]"
             >
               View Public Site
             </Link>
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 bg-[#D0B78B] px-3 py-1.5 font-semibold text-[#18281E]"
+              className="inline-flex items-center gap-1.5 bg-[#EA7D19] px-3 py-1.5 font-semibold text-[#0F0D0C]"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span>Sign Out</span>
@@ -350,7 +490,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
       </header>
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mb-6 flex flex-wrap gap-2 border-b border-[#E3DACB] pb-4">
+        <div className="mb-6 flex flex-wrap gap-2 border-b border-[#E5DAC9] pb-4">
           {tabs
             .filter((t) => t.show)
             .map((t) => (
@@ -360,8 +500,8 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
                 onClick={() => setTab(t.key)}
                 className={`px-3.5 py-2 text-xs font-semibold tracking-wider uppercase ${
                   tab === t.key
-                    ? "bg-[#23392B] text-[#F4F0E7]"
-                    : "border border-[#E3DACB] bg-[#FAF8F3] text-[#23392B] hover:border-[#23392B]"
+                    ? "bg-[#161412] text-[#F3ECE0]"
+                    : "border border-[#E5DAC9] bg-[#FAF6EE] text-[#161412] hover:border-[#161412]"
                 }`}
               >
                 {t.label}
@@ -370,7 +510,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
           <button
             type="button"
             onClick={() => loadTab(tab)}
-            className="ml-auto inline-flex items-center gap-1 border border-[#D0B78B] bg-white px-3 py-2 text-xs font-semibold text-[#23392B]"
+            className="ml-auto inline-flex items-center gap-1 border border-[#EA7D19] bg-white px-3 py-2 text-xs font-semibold text-[#161412]"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
             <span>Refresh</span>
@@ -378,7 +518,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
         </div>
 
         {notice && (
-          <div className="mb-6 border border-[#23392B] bg-white p-4 text-xs font-medium text-[#23392B]">
+          <div className="mb-6 border border-[#161412] bg-white p-4 text-xs font-medium text-[#161412]">
             {notice}
           </div>
         )}
@@ -386,42 +526,57 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
         {tab === "DASHBOARD" && (
           <div className="space-y-6">
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="border border-[#E3DACB] bg-[#FAF8F3] p-5">
-                <p className="text-xs text-[#5A6058] uppercase">Awaiting Confirmation</p>
-                <p className="mt-1 font-editorial text-4xl font-semibold text-[#23392B]">
+              <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-5">
+                <p className="text-xs text-[#59524C] uppercase">Awaiting Confirmation</p>
+                <p className="mt-1 font-editorial text-4xl font-semibold text-[#161412]">
                   {String(stats.awaitingConfirmationCount ?? 0)}
                 </p>
-                <p className="mt-1 text-xs text-[#5A6058]">
+                <p className="mt-1 text-xs text-[#59524C]">
                   Total bookings: {String(stats.bookingCount ?? 0)}
                 </p>
               </div>
-              <div className="border border-[#E3DACB] bg-[#FAF8F3] p-5">
-                <p className="text-xs text-[#5A6058] uppercase">Quotations &amp; Catalogue</p>
-                <p className="mt-1 font-editorial text-4xl font-semibold text-[#23392B]">
+              <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-5">
+                <p className="text-xs text-[#59524C] uppercase">Quotations &amp; Catalogue</p>
+                <p className="mt-1 font-editorial text-4xl font-semibold text-[#161412]">
                   {String(stats.quotationCount ?? 0)}
                 </p>
-                <p className="mt-1 text-xs text-[#5A6058]">
-                  {String(stats.experienceCount ?? 0)} published experiences
+                <p className="mt-1 text-xs text-[#59524C]">
+                  {String(stats.experienceCount ?? 0)} experiences ·{" "}
+                  {String(stats.accommodationCount ?? 0)} properties ·{" "}
+                  {String(stats.galleryCount ?? 0)} gallery photos
                 </p>
+              </div>
+              <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-5">
+                <p className="text-xs text-[#59524C] uppercase">Custom Payment Links</p>
+                <p className="mt-1 font-editorial text-4xl font-semibold text-[#D96B16]">
+                  {String(stats.paymentRequestCount ?? 0)}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setTab("PAYMENT_LINKS")}
+                  className="mt-1 text-xs font-semibold text-[#161412] underline underline-offset-4"
+                >
+                  Open Payment Links Desk →
+                </button>
               </div>
               {isFinanceOrAdmin && (
                 <>
-                  <div className="border border-[#E3DACB] bg-[#FAF8F3] p-5">
-                    <p className="text-xs text-[#5A6058] uppercase">Total Booking Value</p>
-                    <p className="mt-1 font-editorial text-4xl font-semibold text-[#23392B]">
+                  <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-5">
+                    <p className="text-xs text-[#59524C] uppercase">Total Booking Value</p>
+                    <p className="mt-1 font-editorial text-4xl font-semibold text-[#161412]">
                       {formatUsd(Number(stats.totalBookingValueCents ?? 0))}
                     </p>
-                    <p className="mt-1 text-xs text-[#5A6058]">
+                    <p className="mt-1 text-xs text-[#59524C]">
                       Verified received:{" "}
                       {formatUsd(Number(stats.verifiedRevenueCents ?? 0))}
                     </p>
                   </div>
-                  <div className="border border-[#E3DACB] bg-[#FAF8F3] p-5">
-                    <p className="text-xs text-[#5A6058] uppercase">Outstanding Balances</p>
-                    <p className="mt-1 font-editorial text-4xl font-semibold text-[#967B52]">
+                  <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-5">
+                    <p className="text-xs text-[#59524C] uppercase">Outstanding Balances</p>
+                    <p className="mt-1 font-editorial text-4xl font-semibold text-[#B4520B]">
                       {formatUsd(Number(stats.outstandingBalancesCents ?? 0))}
                     </p>
-                    <p className="mt-1 text-xs text-[#967B52]">
+                    <p className="mt-1 text-xs text-[#B4520B]">
                       Pending bank transfers: {String(stats.pendingBankReconciliations ?? 0)}
                     </p>
                   </div>
@@ -431,22 +586,38 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
           </div>
         )}
 
+        {tab === "PAYMENT_LINKS" && (
+          <PaymentRequestsPanel canFinance={isFinanceOrAdmin} />
+        )}
+
+        {tab === "ACCOMMODATIONS" && (
+          <AccommodationsAdminPanel
+            canEdit={isEditorOrAdmin}
+            destinations={destinations.map((d) => ({
+              id: String(d.id),
+              name: String(d.name),
+            }))}
+          />
+        )}
+
+        {tab === "GALLERY" && <GalleryAdminPanel canEdit={isEditorOrAdmin} />}
+
         {tab === "ENQUIRIES" && (
           <div className="space-y-4">
             {enquiries.map((enq) => (
               <div
                 key={String(enq.id)}
-                className="flex flex-wrap items-center justify-between gap-4 border border-[#E3DACB] bg-[#FAF8F3] p-5 text-sm"
+                className="flex flex-wrap items-center justify-between gap-4 border border-[#E5DAC9] bg-[#FAF6EE] p-5 text-sm"
               >
                 <div>
-                  <p className="text-xs font-semibold text-[#967B52] uppercase">
+                  <p className="text-xs font-semibold text-[#B4520B] uppercase">
                     {String(enq.referenceCode)} · {String(enq.contactChannel)} · Stage:{" "}
                     {String(enq.stage)}
                   </p>
-                  <h3 className="font-editorial text-xl font-semibold text-[#23392B]">
+                  <h3 className="font-editorial text-xl font-semibold text-[#161412]">
                     {String(enq.fullName)} ({String(enq.email)})
                   </h3>
-                  <p className="text-xs text-[#5A6058]">
+                  <p className="text-xs text-[#59524C]">
                     {String(enq.adultsCount)} adults · {String(enq.childrenCount)} children ·{" "}
                     {String(enq.message || "No notes")}
                   </p>
@@ -455,7 +626,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
                   <select
                     value={String(enq.stage)}
                     onChange={(e) => updateEnquiryStage(String(enq.id), e.target.value)}
-                    className="border border-[#D0B78B] bg-white px-2.5 py-1.5 text-xs"
+                    className="border border-[#EA7D19] bg-white px-2.5 py-1.5 text-xs"
                   >
                     {[
                       "NEW_ENQUIRY",
@@ -478,7 +649,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
                       setQuoteFormEnquiry(enq);
                       setQTitle(`Victoria Falls Proposal — ${String(enq.fullName)}`);
                     }}
-                    className="inline-flex items-center gap-1 bg-[#23392B] px-3 py-1.5 text-xs font-semibold text-[#F4F0E7]"
+                    className="inline-flex items-center gap-1 bg-[#161412] px-3 py-1.5 text-xs font-semibold text-[#F3ECE0]"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Create Storybook</span>
@@ -490,9 +661,9 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
             {quoteFormEnquiry && (
               <form
                 onSubmit={createQuoteFromEnquiry}
-                className="space-y-3 border border-[#23392B] bg-white p-6"
+                className="space-y-3 border border-[#161412] bg-white p-6"
               >
-                <h3 className="font-editorial text-2xl font-semibold text-[#23392B]">
+                <h3 className="font-editorial text-2xl font-semibold text-[#161412]">
                   Generate Safari Storybook for {String(quoteFormEnquiry.fullName)}
                 </h3>
                 <input
@@ -500,14 +671,14 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
                   value={qTitle}
                   onChange={(e) => setQTitle(e.target.value)}
                   placeholder="Storybook title"
-                  className="w-full border border-[#D0B78B] px-3 py-2 text-sm"
+                  className="w-full border border-[#EA7D19] px-3 py-2 text-sm"
                 />
                 <textarea
                   required
                   rows={2}
                   value={qWelcome}
                   onChange={(e) => setQWelcome(e.target.value)}
-                  className="w-full border border-[#D0B78B] px-3 py-2 text-sm"
+                  className="w-full border border-[#EA7D19] px-3 py-2 text-sm"
                 />
                 <div>
                   <label className="text-xs font-semibold uppercase">
@@ -517,20 +688,20 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
                     type="number"
                     value={qUnitCents}
                     onChange={(e) => setQUnitCents(e.target.value)}
-                    className="ml-3 border border-[#D0B78B] px-3 py-1.5 text-sm"
+                    className="ml-3 border border-[#EA7D19] px-3 py-1.5 text-sm"
                   />
                 </div>
                 <div className="flex gap-3">
                   <button
                     type="submit"
-                    className="bg-[#23392B] px-5 py-2 text-xs font-semibold text-[#F4F0E7] uppercase"
+                    className="bg-[#161412] px-5 py-2 text-xs font-semibold text-[#F3ECE0] uppercase"
                   >
                     Issue Storybook Link
                   </button>
                   <button
                     type="button"
                     onClick={() => setQuoteFormEnquiry(null)}
-                    className="border border-[#E3DACB] px-4 py-2 text-xs"
+                    className="border border-[#E5DAC9] px-4 py-2 text-xs"
                   >
                     Cancel
                   </button>
@@ -545,20 +716,20 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
             {quotations.map((q) => (
               <div
                 key={String(q.id)}
-                className="flex flex-wrap items-center justify-between gap-4 border border-[#E3DACB] bg-[#FAF8F3] p-5 text-sm"
+                className="flex flex-wrap items-center justify-between gap-4 border border-[#E5DAC9] bg-[#FAF6EE] p-5 text-sm"
               >
                 <div>
-                  <p className="text-xs font-semibold text-[#967B52] uppercase">
+                  <p className="text-xs font-semibold text-[#B4520B] uppercase">
                     {String(q.referenceCode)} · {String(q.status)}
                   </p>
-                  <p className="font-editorial text-xl font-semibold text-[#23392B]">
+                  <p className="font-editorial text-xl font-semibold text-[#161412]">
                     {String(q.title)}
                   </p>
-                  <p className="text-xs text-[#5A6058]">
+                  <p className="text-xs text-[#59524C]">
                     Traveller: {String(q.travellerName)} · {String(q.travelDateLabel)}
                   </p>
                 </div>
-                <span className="text-xs font-semibold text-[#23392B]">
+                <span className="text-xs font-semibold text-[#161412]">
                   {Array.isArray(q.versions) && q.versions[0]
                     ? formatUsd(Number((q.versions[0] as { totalCents: number }).totalCents))
                     : ""}
@@ -580,18 +751,18 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
               return (
                 <div
                   key={String(b.id)}
-                  className="space-y-3 border border-[#E3DACB] bg-[#FAF8F3] p-5 text-sm"
+                  className="space-y-3 border border-[#E5DAC9] bg-[#FAF6EE] p-5 text-sm"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                      <p className="text-xs font-semibold text-[#967B52] uppercase">
+                      <p className="text-xs font-semibold text-[#B4520B] uppercase">
                         {String(b.referenceCode)} · Booking: {String(b.bookingStatus)} · Payment:{" "}
                         {String(b.paymentStatus)}
                       </p>
-                      <p className="font-editorial text-xl font-semibold text-[#23392B]">
+                      <p className="font-editorial text-xl font-semibold text-[#161412]">
                         {String(b.title)}
                       </p>
-                      <p className="text-xs text-[#5A6058]">
+                      <p className="text-xs text-[#59524C]">
                         Total {formatUsd(Number(b.totalCents))} · Paid{" "}
                         {formatUsd(Number(b.paidCents))}
                       </p>
@@ -601,7 +772,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
                         <button
                           type="button"
                           onClick={() => issueStorybookFromBooking(b)}
-                          className="bg-[#23392B] px-3 py-1.5 text-[11px] font-semibold text-[#F4F0E7] uppercase"
+                          className="bg-[#161412] px-3 py-1.5 text-[11px] font-semibold text-[#F3ECE0] uppercase"
                         >
                           Issue Storybook Quote
                         </button>
@@ -611,7 +782,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
                           key={st}
                           type="button"
                           onClick={() => updateBookingStatus(String(b.id), st)}
-                          className="border border-[#D0B78B] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#23392B] hover:border-[#23392B]"
+                          className="border border-[#EA7D19] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#161412] hover:border-[#161412]"
                         >
                           → {st}
                         </button>
@@ -620,15 +791,15 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
                   </div>
 
                   {items.length > 0 && (
-                    <div className="space-y-1.5 border-t border-[#E3DACB] pt-3 text-xs">
+                    <div className="space-y-1.5 border-t border-[#E5DAC9] pt-3 text-xs">
                       {items.map((it) => (
                         <div
                           key={it.id}
-                          className="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 border border-[#E3DACB]"
+                          className="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 border border-[#E5DAC9]"
                         >
                           <span>
                             {it.title} ({formatUsd(it.totalCents)}) — Supplier:{" "}
-                            <strong className="text-[#23392B]">{it.supplierStatus}</strong>
+                            <strong className="text-[#161412]">{it.supplierStatus}</strong>
                           </span>
                           <div className="flex gap-1.5">
                             <button
@@ -636,7 +807,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
                               onClick={() =>
                                 updateBookingItemSupplier(String(b.id), it.id, "CONFIRMED")
                               }
-                              className="border border-[#23392B] px-2 py-0.5 text-[10px] font-semibold text-[#23392B] uppercase"
+                              className="border border-[#161412] px-2 py-0.5 text-[10px] font-semibold text-[#161412] uppercase"
                             >
                               Confirm Supplier
                             </button>
@@ -663,20 +834,20 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
         {tab === "PAYMENTS" && paymentsData && (
           <div className="space-y-6">
             <div>
-              <h2 className="font-editorial text-2xl font-semibold text-[#23392B]">
+              <h2 className="font-editorial text-2xl font-semibold text-[#161412]">
                 Payment Attempts &amp; Bank Transfer Reconciliation
               </h2>
               <div className="mt-3 space-y-2">
                 {paymentsData.attempts.map((a) => (
                   <div
                     key={String(a.id)}
-                    className="flex flex-wrap items-center justify-between gap-4 border border-[#E3DACB] bg-[#FAF8F3] p-4 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-4 border border-[#E5DAC9] bg-[#FAF6EE] p-4 text-xs"
                   >
                     <div>
-                      <p className="font-semibold text-[#23392B]">
+                      <p className="font-semibold text-[#161412]">
                         {String(a.merchantReference)} · {String(a.provider)} · {String(a.status)}
                       </p>
-                      <p className="text-[#5A6058]">
+                      <p className="text-[#59524C]">
                         Amount: {formatUsd(Number(a.amountCents))}
                       </p>
                     </div>
@@ -684,7 +855,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
                       <button
                         type="button"
                         onClick={() => reconcileBankAttempt(String(a.id))}
-                        className="bg-[#23392B] px-3 py-1.5 font-semibold text-[#F4F0E7] uppercase"
+                        className="bg-[#161412] px-3 py-1.5 font-semibold text-[#F3ECE0] uppercase"
                       >
                         Reconcile &amp; Issue Receipt
                       </button>
@@ -701,31 +872,58 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
             {experiences.map((exp) => (
               <div
                 key={String(exp.id)}
-                className="flex flex-wrap items-center justify-between gap-4 border border-[#E3DACB] bg-[#FAF8F3] p-4 text-sm"
+                className="flex flex-wrap items-center justify-between gap-4 border border-[#E5DAC9] bg-[#FAF6EE] p-4 text-sm"
               >
                 <div>
-                  <p className="text-xs font-semibold text-[#967B52] uppercase">
-                    {String(exp.category)} · {String(exp.bookingMode)} · {String(exp.status)}
+                  <p className="text-xs font-semibold text-[#B4520B] uppercase">
+                    {String(exp.category)} · {String(exp.bookingMode)} · {String(exp.status)} ·{" "}
+                    {String(exp.verificationStatus || "NEEDS_OPERATOR_CONFIRMATION")}
                   </p>
-                  <p className="font-semibold text-[#23392B]">{String(exp.title)}</p>
+                  <p className="font-semibold text-[#161412]">{String(exp.title)}</p>
+                  {Boolean(exp.operatorName) && (
+                    <p className="text-xs text-[#59524C]">
+                      Operator: {String(exp.operatorName)}
+                    </p>
+                  )}
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-semibold text-[#23392B]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-[#161412]">
                     {formatUsd(exp.priceCents as number | null)}
                   </span>
                   {isEditorOrAdmin && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateExperiencePrice(
-                          String(exp.id),
-                          exp.priceCents as number | null
-                        )
-                      }
-                      className="border border-[#23392B] px-3 py-1 text-xs font-semibold uppercase"
-                    >
-                      Edit USD Rate
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateExperiencePrice(
+                            String(exp.id),
+                            exp.priceCents as number | null
+                          )
+                        }
+                        className="border border-[#161412] px-3 py-1 text-xs font-semibold uppercase"
+                      >
+                        Edit USD Rate
+                      </button>
+                      {String(exp.verificationStatus) !== "VERIFIED" && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const r = await fetch(`/api/admin/experiences/${String(exp.id)}`, {
+                              method: "PATCH",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ verificationStatus: "VERIFIED" }),
+                            });
+                            if (r.ok) {
+                              setNotice("Experience marked VERIFIED.");
+                              void loadTab("EXPERIENCES");
+                            }
+                          }}
+                          className="border border-[#D96B16] px-3 py-1 text-xs font-semibold text-[#B4520B] uppercase"
+                        >
+                          Mark Verified
+                        </button>
+                      )}
+                    </>
                   )}
                 </div>
               </div>
@@ -736,11 +934,11 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
         {tab === "DESTINATIONS" && (
           <div className="space-y-3">
             {destinations.map((d) => (
-              <div key={String(d.id)} className="border border-[#E3DACB] bg-[#FAF8F3] p-4">
-                <p className="font-editorial text-2xl font-semibold text-[#23392B]">
+              <div key={String(d.id)} className="border border-[#E5DAC9] bg-[#FAF6EE] p-4">
+                <p className="font-editorial text-2xl font-semibold text-[#161412]">
                   {String(d.name)} ({String(d.country)})
                 </p>
-                <p className="text-xs text-[#5A6058]">{String(d.shortDescription)}</p>
+                <p className="text-xs text-[#59524C]">{String(d.shortDescription)}</p>
               </div>
             ))}
           </div>
@@ -749,11 +947,58 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
         {tab === "JOURNEYS" && (
           <div className="space-y-3">
             {journeys.map((j) => (
-              <div key={String(j.id)} className="border border-[#E3DACB] bg-[#FAF8F3] p-4">
-                <p className="font-editorial text-2xl font-semibold text-[#23392B]">
-                  {String(j.title)} ({String(j.durationDays)} days)
-                </p>
-                <p className="text-xs text-[#5A6058]">{String(j.pricingNote)}</p>
+              <div
+                key={String(j.id)}
+                className="flex flex-wrap items-center justify-between gap-4 border border-[#E5DAC9] bg-[#FAF6EE] p-4"
+              >
+                <div>
+                  <p className="text-xs font-semibold text-[#B4520B] uppercase">
+                    {String(j.status)} · {String(j.durationDays)} days /{" "}
+                    {String(j.durationNights)} nights
+                  </p>
+                  <p className="font-editorial text-2xl font-semibold text-[#161412]">
+                    {String(j.title)}
+                  </p>
+                  <p className="text-xs text-[#59524C]">{String(j.pricingNote)}</p>
+                </div>
+                {isEditorOrAdmin && (
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const next =
+                          String(j.status) === "PUBLISHED" ? "DRAFT" : "PUBLISHED";
+                        const r = await fetch(`/api/admin/journeys/${String(j.id)}`, {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ status: next }),
+                        });
+                        if (r.ok) {
+                          setNotice(`Package updated to ${next}.`);
+                          void loadTab("JOURNEYS");
+                        }
+                      }}
+                      className="border border-[#161412] bg-white px-3 py-1.5 font-semibold uppercase"
+                    >
+                      {String(j.status) === "PUBLISHED" ? "Unpublish" : "Publish"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const r = await fetch(`/api/admin/journeys/${String(j.id)}`, {
+                          method: "POST",
+                        });
+                        if (r.ok) {
+                          setNotice("Package duplicated as draft.");
+                          void loadTab("JOURNEYS");
+                        }
+                      }}
+                      className="bg-[#161412] px-3 py-1.5 font-semibold text-[#FAF6EE] uppercase"
+                    >
+                      Duplicate
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -762,9 +1007,9 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
         {tab === "SUPPLIERS" && (
           <div className="space-y-3">
             {suppliers.map((s) => (
-              <div key={String(s.id)} className="border border-[#E3DACB] bg-[#FAF8F3] p-4 text-sm">
-                <p className="font-semibold text-[#23392B]">{String(s.name)}</p>
-                <p className="text-xs text-[#5A6058]">
+              <div key={String(s.id)} className="border border-[#E5DAC9] bg-[#FAF6EE] p-4 text-sm">
+                <p className="font-semibold text-[#161412]">{String(s.name)}</p>
+                <p className="text-xs text-[#59524C]">
                   Status: {String(s.verificationStatus)} · {String(s.internalNotes || "")}
                 </p>
               </div>
@@ -775,9 +1020,9 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
         {tab === "JOURNAL" && (
           <div className="space-y-3">
             {articles.map((a) => (
-              <div key={String(a.id)} className="border border-[#E3DACB] bg-[#FAF8F3] p-4">
-                <p className="text-xs text-[#967B52] uppercase">{String(a.category)}</p>
-                <p className="font-editorial text-2xl font-semibold text-[#23392B]">
+              <div key={String(a.id)} className="border border-[#E5DAC9] bg-[#FAF6EE] p-4">
+                <p className="text-xs text-[#B4520B] uppercase">{String(a.category)}</p>
+                <p className="font-editorial text-2xl font-semibold text-[#161412]">
                   {String(a.title)}
                 </p>
               </div>
@@ -788,15 +1033,15 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
         {tab === "REVIEWS" && (
           <div className="space-y-3">
             {reviews.length === 0 ? (
-              <p className="border border-[#E3DACB] bg-[#FAF8F3] p-6 text-sm text-[#5A6058]">
+              <p className="border border-[#E5DAC9] bg-[#FAF6EE] p-6 text-sm text-[#59524C]">
                 No verified reviews stored yet. Add verified reviews with source links via{" "}
                 <code>POST /api/admin/reviews</code>.
               </p>
             ) : (
               reviews.map((r) => (
-                <div key={String(r.id)} className="border border-[#E3DACB] bg-[#FAF8F3] p-4 text-sm">
+                <div key={String(r.id)} className="border border-[#E5DAC9] bg-[#FAF6EE] p-4 text-sm">
                   <p className="font-semibold">{String(r.guestName)}</p>
-                  <p className="text-xs text-[#5A6058]">{String(r.quote)}</p>
+                  <p className="text-xs text-[#59524C]">{String(r.quote)}</p>
                 </div>
               ))
             )}
@@ -804,21 +1049,105 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
         )}
 
         {tab === "NOTIFICATIONS" && (
-          <div className="space-y-2 text-xs">
-            {commLogs.map((log) => (
-              <div
-                key={String(log.id)}
-                className="border border-[#E3DACB] bg-[#FAF8F3] p-4"
-              >
-                <div className="flex flex-wrap justify-between gap-2">
-                  <span className="font-semibold text-[#23392B]">
-                    {String(log.templateKey)} → {String(log.recipient)}
-                  </span>
-                  <span className="text-[#967B52] uppercase">{String(log.status)}</span>
+          <div className="space-y-4 text-xs">
+            <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p className="font-semibold text-[#161412] uppercase tracking-wider">
+                    SMTP Transactional Email Status
+                  </p>
+                  <p className="mt-1 text-[#59524C]">
+                    {smtpInfo?.configured
+                      ? `Configured: ${smtpInfo.host}:${smtpInfo.port} (TLS=${smtpInfo.secure ? "on" : "off"}) · From: ${smtpInfo.from}`
+                      : "SMTP credentials are not configured in environment variables."}
+                  </p>
                 </div>
-                <p className="mt-1 font-medium text-[#222622]">{String(log.subject)}</p>
+                <button
+                  type="button"
+                  disabled={emailActionBusy}
+                  onClick={() => void handleVerifySmtp()}
+                  className="border border-[#161412] bg-white px-3 py-2 font-semibold text-[#161412] uppercase hover:border-[#D96B16] disabled:opacity-50"
+                >
+                  {emailActionBusy ? "Working..." : "Verify SMTP"}
+                </button>
               </div>
-            ))}
+              <form
+                onSubmit={(e) => void handleSendTestEmail(e)}
+                className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#E5DAC9] pt-3"
+              >
+                <input
+                  type="email"
+                  required
+                  value={testEmailRecipient}
+                  onChange={(e) => setTestEmailRecipient(e.target.value)}
+                  placeholder="Recipient email for test"
+                  className="min-w-[240px] flex-1 border border-[#E5DAC9] bg-white px-3 py-2 text-xs text-[#161412]"
+                />
+                <button
+                  type="submit"
+                  disabled={emailActionBusy}
+                  className="bg-[#D96B16] px-4 py-2 font-semibold text-white uppercase hover:bg-[#B4520B] disabled:opacity-50"
+                >
+                  Send Test Email
+                </button>
+              </form>
+            </div>
+
+            <div className="space-y-2">
+              {commLogs.map((log) => {
+                const status = String(log.status);
+                const canRetry =
+                  status === "FAILED" || status === "QUEUED_FOR_SMTP";
+                return (
+                  <div
+                    key={String(log.id)}
+                    className="border border-[#E5DAC9] bg-[#FAF6EE] p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-[#161412]">
+                        {String(log.templateKey)} → {String(log.recipient)}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[#59524C]">
+                          {log.createdAt
+                            ? new Date(String(log.createdAt)).toLocaleString()
+                            : ""}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 font-semibold uppercase ${
+                            status === "SENT"
+                              ? "bg-emerald-900/10 text-emerald-900"
+                              : status === "FAILED"
+                                ? "bg-red-100 text-red-800"
+                                : "bg-[#EA7D19]/15 text-[#B4520B]"
+                          }`}
+                        >
+                          {status}
+                        </span>
+                        {canRetry && (
+                          <button
+                            type="button"
+                            disabled={emailActionBusy}
+                            onClick={() => void handleRetryEmail(String(log.id))}
+                            className="border border-[#161412] bg-white px-2 py-0.5 font-semibold text-[#161412] uppercase hover:border-[#D96B16] disabled:opacity-50"
+                          >
+                            Retry Send
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <p className="mt-1 font-medium text-[#231F1C]">
+                      {String(log.subject)}
+                    </p>
+                    {Boolean(log.errorText) && (
+                      <p className="mt-1 text-red-700">
+                        Error: {String(log.errorText)}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 
@@ -827,13 +1156,13 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
             {auditLogs.map((log) => (
               <div
                 key={String(log.id)}
-                className="flex flex-wrap justify-between border border-[#E3DACB] bg-[#FAF8F3] p-3"
+                className="flex flex-wrap justify-between border border-[#E5DAC9] bg-[#FAF6EE] p-3"
               >
                 <span>
                   <strong>{String(log.action)}</strong> · {String(log.entityType)} (
                   {String(log.entityId)})
                 </span>
-                <span className="text-[#5A6058]">
+                <span className="text-[#59524C]">
                   {String(log.actorEmail || "system")} ·{" "}
                   {new Date(String(log.createdAt)).toLocaleString()}
                 </span>

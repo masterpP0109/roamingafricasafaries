@@ -83,25 +83,25 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <div className="border border-[#D0B78B] bg-[#FAF8F3] p-6 sm:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E3DACB] pb-5">
+    <div className="border border-[#EA7D19] bg-[#FAF6EE] p-6 sm:p-8">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5DAC9] pb-5">
         <div>
-          <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.22em] text-[#967B52] uppercase">
+          <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.22em] text-[#B4520B] uppercase">
             <Compass className="h-4 w-4" />
             <span>The Roaming Compass</span>
           </p>
-          <h3 className="mt-1 font-editorial text-2xl font-semibold text-[#23392B] sm:text-3xl">
+          <h3 className="mt-1 font-editorial text-2xl font-semibold text-[#161412] sm:text-3xl">
             Follow your sense of adventure
           </h3>
           {!compact && (
-            <p className="mt-1 text-sm text-[#5A6058]">
+            <p className="mt-1 text-sm text-[#59524C]">
               Deterministic recommendations respecting age minimums, accessibility, and budget.
             </p>
           )}
         </div>
         <Link
           href="/plan-my-safari"
-          className="text-xs font-semibold tracking-wider text-[#23392B] underline decoration-[#967B52] underline-offset-4 uppercase hover:text-[#967B52]"
+          className="text-xs font-semibold tracking-wider text-[#161412] underline decoration-[#B4520B] underline-offset-4 uppercase hover:text-[#B4520B]"
         >
           Open Full Safari Planner →
         </Link>
@@ -111,7 +111,7 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
         <div>
           <label
             htmlFor="compass-motivation"
-            className="block text-xs font-semibold tracking-wider text-[#23392B] uppercase"
+            className="block text-xs font-semibold tracking-wider text-[#161412] uppercase"
           >
             Travel Motivation
           </label>
@@ -119,7 +119,7 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
             id="compass-motivation"
             value={motivation}
             onChange={(e) => setMotivation(e.target.value)}
-            className="mt-2 w-full border border-[#D0B78B] bg-white px-3 py-2.5 text-sm text-[#222622]"
+            className="mt-2 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm text-[#231F1C]"
           >
             {MOTIVATIONS.map((m) => (
               <option key={m.id} value={m.id}>
@@ -132,7 +132,7 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
         <div>
           <label
             htmlFor="compass-intensity"
-            className="block text-xs font-semibold tracking-wider text-[#23392B] uppercase"
+            className="block text-xs font-semibold tracking-wider text-[#161412] uppercase"
           >
             Pace &amp; Intensity
           </label>
@@ -144,7 +144,7 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
                 e.target.value as "ANY" | "RELAXED" | "MODERATE" | "ADVENTUROUS"
               )
             }
-            className="mt-2 w-full border border-[#D0B78B] bg-white px-3 py-2.5 text-sm text-[#222622]"
+            className="mt-2 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm text-[#231F1C]"
           >
             <option value="ANY">Any pace</option>
             <option value="RELAXED">Relaxed &amp; Scenic</option>
@@ -156,7 +156,7 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
         <div>
           <label
             htmlFor="compass-budget"
-            className="block text-xs font-semibold tracking-wider text-[#23392B] uppercase"
+            className="block text-xs font-semibold tracking-wider text-[#161412] uppercase"
           >
             Max Per Activity (USD)
           </label>
@@ -168,24 +168,24 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
             placeholder="No limit"
             value={maxBudgetDollars}
             onChange={(e) => setMaxBudgetDollars(e.target.value)}
-            className="mt-2 w-full border border-[#D0B78B] bg-white px-3 py-2 text-sm text-[#222622]"
+            className="mt-2 w-full border border-[#EA7D19] bg-white px-3 py-2 text-sm text-[#231F1C]"
           />
         </div>
 
         <div className="flex flex-col justify-between gap-2">
-          <label className="inline-flex items-center gap-2 text-sm text-[#222622]">
+          <label className="inline-flex items-center gap-2 text-sm text-[#231F1C]">
             <input
               type="checkbox"
               checked={familyWithChildren}
               onChange={(e) => setFamilyWithChildren(e.target.checked)}
-              className="h-4 w-4 accent-[#23392B]"
+              className="h-4 w-4 accent-[#161412]"
             />
             <span>Travelling with children</span>
           </label>
 
           {familyWithChildren && (
             <div className="flex items-center gap-2">
-              <label htmlFor="compass-age" className="text-xs text-[#5A6058]">
+              <label htmlFor="compass-age" className="text-xs text-[#59524C]">
                 Youngest age:
               </label>
               <input
@@ -195,17 +195,17 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
                 max="17"
                 value={youngestChildAge}
                 onChange={(e) => setYoungestChildAge(e.target.value)}
-                className="w-20 border border-[#D0B78B] bg-white px-2 py-1 text-sm"
+                className="w-20 border border-[#EA7D19] bg-white px-2 py-1 text-sm"
               />
             </div>
           )}
 
-          <label className="inline-flex items-center gap-2 text-sm text-[#222622]">
+          <label className="inline-flex items-center gap-2 text-sm text-[#231F1C]">
             <input
               type="checkbox"
               checked={requiresAccessible}
               onChange={(e) => setRequiresAccessible(e.target.checked)}
-              className="h-4 w-4 accent-[#23392B]"
+              className="h-4 w-4 accent-[#161412]"
             />
             <span>Step-free / accessible priority</span>
           </label>
@@ -217,12 +217,12 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
           type="button"
           onClick={runCompass}
           disabled={loading}
-          className="inline-flex items-center gap-2 bg-[#23392B] px-6 py-3 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase transition-colors hover:bg-[#18281E] disabled:opacity-60"
+          className="inline-flex items-center gap-2 bg-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase transition-colors hover:bg-[#0F0D0C] disabled:opacity-60"
         >
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <Sparkles className="h-4 w-4 text-[#D0B78B]" />
+            <Sparkles className="h-4 w-4 text-[#EA7D19]" />
           )}
           <span>Reveal Matching Experiences</span>
         </button>
@@ -230,13 +230,13 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
       </div>
 
       {result && (
-        <div className="mt-8 border-t border-[#E3DACB] pt-6">
+        <div className="mt-8 border-t border-[#E5DAC9] pt-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="font-editorial text-xl font-semibold text-[#23392B]">
+            <h4 className="font-editorial text-xl font-semibold text-[#161412]">
               Recommended for You ({result.experiences.length})
             </h4>
             {result.excludedCount > 0 && (
-              <p className="text-xs text-[#5A6058]">
+              <p className="text-xs text-[#59524C]">
                 {result.excludedCount} unsuitable item(s) automatically filtered by age,
                 accessibility, or budget rules.
               </p>
@@ -244,7 +244,7 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
           </div>
 
           {result.experiences.length === 0 ? (
-            <p className="mt-4 text-sm text-[#5A6058]">
+            <p className="mt-4 text-sm text-[#59524C]">
               No individual experiences matched every strict filter. Try relaxing your maximum
               per-activity budget or speak with our specialists for a tailored plan.
             </p>
@@ -254,22 +254,22 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
                 <Link
                   key={item.slug}
                   href={`/experiences/${item.slug}`}
-                  className="flex flex-col justify-between border border-[#E3DACB] bg-white p-4 transition-colors hover:border-[#23392B]"
+                  className="flex flex-col justify-between border border-[#E5DAC9] bg-white p-4 transition-colors hover:border-[#161412]"
                 >
                   <div>
-                    <p className="text-[10px] font-semibold tracking-[0.2em] text-[#967B52] uppercase">
+                    <p className="text-[10px] font-semibold tracking-[0.2em] text-[#B4520B] uppercase">
                       {item.category} · {item.destinationName}
                     </p>
-                    <h5 className="mt-1 font-editorial text-xl font-semibold text-[#23392B]">
+                    <h5 className="mt-1 font-editorial text-xl font-semibold text-[#161412]">
                       {item.title}
                     </h5>
-                    <p className="mt-1 text-xs text-[#5A6058]">{matchReasons[0]}</p>
+                    <p className="mt-1 text-xs text-[#59524C]">{matchReasons[0]}</p>
                   </div>
-                  <div className="mt-4 flex items-center justify-between border-t border-[#E3DACB] pt-3 text-xs">
-                    <span className="font-semibold text-[#23392B]">
+                  <div className="mt-4 flex items-center justify-between border-t border-[#E5DAC9] pt-3 text-xs">
+                    <span className="font-semibold text-[#161412]">
                       {formatUsd(item.priceCents)}
                     </span>
-                    <span className="text-[#967B52] uppercase">Explore →</span>
+                    <span className="text-[#B4520B] uppercase">Explore →</span>
                   </div>
                 </Link>
               ))}

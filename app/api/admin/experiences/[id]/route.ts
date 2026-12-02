@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
-import { BookingMode, PublishStatus, UserRole } from "@prisma/client";
+import {
+  BookingMode,
+  PublishStatus,
+  UserRole,
+  VerificationStatus,
+} from "@prisma/client";
 import { canAccessFinance, requireStaffRole } from "@/lib/auth";
 import { db } from "@/lib/db";
 
@@ -16,6 +21,14 @@ const patchExpSchema = z.object({
   minAge: z.number().int().min(0).optional(),
   familySuitable: z.boolean().optional(),
   accessibleFriendly: z.boolean().optional(),
+  featuredImage: z.string().trim().optional(),
+  galleryImages: z.array(z.string()).optional(),
+  operatorName: z.string().trim().max(160).nullable().optional(),
+  sourceUrl: z.string().trim().max(300).nullable().optional(),
+  verificationStatus: z.nativeEnum(VerificationStatus).optional(),
+  internalNotes: z.string().trim().max(1000).nullable().optional(),
+  seoTitle: z.string().trim().max(160).nullable().optional(),
+  seoDescription: z.string().trim().max(320).nullable().optional(),
 });
 
 export async function PATCH(
@@ -41,7 +54,13 @@ export async function PATCH(
 
   const updated = await db.experience.update({
     where: { id },
-    data,
+    data: {
+      ...data,
+      ...(data.verificationStatus === VerificationStatus.VERIFIED
+        ? { verifiedAt: new Date() }
+        : {}),
+      ...(data.priceCents !== undefined ? { pricingVerifiedAt: new Date() } : {}),
+    },
   });
 
   await db.$transaction([

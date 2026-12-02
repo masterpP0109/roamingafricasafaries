@@ -14,6 +14,7 @@ export default function robots(): MetadataRoute.Robots {
           "/quote",
           "/my-safari",
           "/booking",
+          "/pay",
           "/api",
         ],
       },

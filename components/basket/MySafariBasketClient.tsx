@@ -157,31 +157,31 @@ export function MySafariBasketClient() {
   if (basketItems.length === 0) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-16">
-        <div className="border border-[#E3DACB] bg-[#FAF8F3] p-12 text-center">
-          <ShoppingBag className="mx-auto h-9 w-9 text-[#967B52]" />
-          <h2 className="mt-3 font-editorial text-3xl font-semibold text-[#23392B]">
+        <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-12 text-center">
+          <ShoppingBag className="mx-auto h-9 w-9 text-[#B4520B]" />
+          <h2 className="mt-3 font-editorial text-3xl font-semibold text-[#161412]">
             Your Safari Basket is currently empty
           </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-[#5A6058]">
+          <p className="mx-auto mt-2 max-w-md text-sm text-[#59524C]">
             Explore individual Victoria Falls experiences, curated safari packages,
             or launch the Personalised Safari Planner.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link
               href="/experiences"
-              className="bg-[#23392B] px-6 py-3 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase"
+              className="bg-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase"
             >
               Explore Experiences
             </Link>
             <Link
               href="/safaris"
-              className="border border-[#23392B] px-6 py-3 text-xs font-semibold tracking-wider text-[#23392B] uppercase"
+              className="border border-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#161412] uppercase"
             >
               Browse Safari Packages
             </Link>
             <Link
               href="/plan-my-safari"
-              className="border border-[#D0B78B] bg-white px-6 py-3 text-xs font-semibold tracking-wider text-[#23392B] uppercase"
+              className="border border-[#EA7D19] bg-white px-6 py-3 text-xs font-semibold tracking-wider text-[#161412] uppercase"
             >
               Plan My Safari
             </Link>
@@ -194,14 +194,14 @@ export function MySafariBasketClient() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
       {/* Progress indicator */}
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[#E3DACB] pb-4">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[#E5DAC9] pb-4">
         <div>
-          <p className="text-xs font-semibold tracking-[0.22em] text-[#967B52] uppercase">
+          <p className="text-xs font-semibold tracking-[0.22em] text-[#B4520B] uppercase">
             {step === "BASKET"
               ? "Step 1 of 4 · My Safari Basket"
               : "Step 2 of 4 · Booking Request"}
           </p>
-          <h2 className="font-editorial text-3xl font-semibold text-[#23392B]">
+          <h2 className="font-editorial text-3xl font-semibold text-[#161412]">
             {step === "BASKET"
               ? `My Safari (${basketItems.length} ${
                   basketItems.length === 1 ? "item" : "items"
@@ -214,12 +214,12 @@ export function MySafariBasketClient() {
           <button
             type="button"
             onClick={handleShareBasket}
-            className="inline-flex items-center gap-1.5 border border-[#D0B78B] bg-white px-3.5 py-2 text-xs font-semibold text-[#23392B] hover:border-[#23392B]"
+            className="inline-flex items-center gap-1.5 border border-[#EA7D19] bg-white px-3.5 py-2 text-xs font-semibold text-[#161412] hover:border-[#161412]"
           >
             {shareCopied ? (
-              <Check className="h-3.5 w-3.5 text-[#23392B]" />
+              <Check className="h-3.5 w-3.5 text-[#161412]" />
             ) : (
-              <Share2 className="h-3.5 w-3.5 text-[#967B52]" />
+              <Share2 className="h-3.5 w-3.5 text-[#B4520B]" />
             )}
             <span>{shareCopied ? "Share Link Copied" : "Share Planned Safari"}</span>
           </button>
@@ -254,10 +254,10 @@ export function MySafariBasketClient() {
                 return (
                   <article
                     key={item.id}
-                    className="border border-[#E3DACB] bg-[#FAF8F3] p-5"
+                    className="border border-[#E5DAC9] bg-[#FAF6EE] p-5"
                   >
                     <div className="flex flex-col gap-4 sm:flex-row">
-                      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-[#23392B]/10 sm:w-40">
+                      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-[#161412]/10 sm:w-40">
                         <Image
                           src={item.image}
                           alt={item.title}
@@ -270,10 +270,10 @@ export function MySafariBasketClient() {
                       <div className="flex flex-1 flex-col justify-between">
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
-                            <p className="text-[10px] font-semibold tracking-[0.2em] text-[#967B52] uppercase">
+                            <p className="text-[10px] font-semibold tracking-[0.2em] text-[#B4520B] uppercase">
                               {item.category} · {item.destinationName}
                             </p>
-                            <h3 className="mt-1 font-editorial text-2xl font-semibold text-[#23392B]">
+                            <h3 className="mt-1 font-editorial text-2xl font-semibold text-[#161412]">
                               <Link
                                 href={
                                   item.type === "experience"
@@ -285,8 +285,8 @@ export function MySafariBasketClient() {
                                 {item.title}
                               </Link>
                             </h3>
-                            <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-[#5A6058]">
-                              <Calendar className="h-3.5 w-3.5 text-[#967B52]" />
+                            <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-[#59524C]">
+                              <Calendar className="h-3.5 w-3.5 text-[#B4520B]" />
                               <span>
                                 {item.preferredDate || "Flexible date"} ·{" "}
                                 {item.timeSlot.replace("_", " ")} ·{" "}
@@ -299,31 +299,31 @@ export function MySafariBasketClient() {
                           </div>
 
                           <div className="text-right">
-                            <p className="font-editorial text-2xl font-semibold text-[#23392B]">
+                            <p className="font-editorial text-2xl font-semibold text-[#161412]">
                               {formatUsd(item.estimatedSubtotalCents)}
                             </p>
                             {item.unitPriceCents && (
-                              <p className="text-[11px] text-[#5A6058]">
+                              <p className="text-[11px] text-[#59524C]">
                                 from {formatUsd(item.unitPriceCents)} / adult
                               </p>
                             )}
                           </div>
                         </div>
 
-                        <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-[#E3DACB] pt-3 text-xs">
+                        <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-[#E5DAC9] pt-3 text-xs">
                           <button
                             type="button"
                             onClick={() =>
                               setEditingId(isEditing ? null : item.id)
                             }
-                            className="font-semibold text-[#23392B] underline underline-offset-4"
+                            className="font-semibold text-[#161412] underline underline-offset-4"
                           >
                             {isEditing ? "Done Editing" : "Edit Date / Travellers"}
                           </button>
                           <button
                             type="button"
                             onClick={() => removeFromBasket(item.id)}
-                            className="inline-flex items-center gap-1 text-[#5A6058] hover:text-red-700"
+                            className="inline-flex items-center gap-1 text-[#59524C] hover:text-red-700"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             <span>Remove</span>
@@ -333,7 +333,7 @@ export function MySafariBasketClient() {
                     </div>
 
                     {isEditing && (
-                      <div className="mt-4 grid gap-3 border-t border-[#E3DACB] bg-white p-4 sm:grid-cols-4">
+                      <div className="mt-4 grid gap-3 border-t border-[#E5DAC9] bg-white p-4 sm:grid-cols-4">
                         <div>
                           <label className="block text-[11px] font-semibold uppercase">
                             Date
@@ -346,7 +346,7 @@ export function MySafariBasketClient() {
                                 preferredDate: e.target.value,
                               })
                             }
-                            className="mt-1 w-full border border-[#D0B78B] px-2.5 py-1.5 text-xs"
+                            className="mt-1 w-full border border-[#EA7D19] px-2.5 py-1.5 text-xs"
                           />
                         </div>
                         <div>
@@ -360,7 +360,7 @@ export function MySafariBasketClient() {
                                 timeSlot: e.target.value as TimeSlotPreference,
                               })
                             }
-                            className="mt-1 w-full border border-[#D0B78B] px-2.5 py-1.5 text-xs"
+                            className="mt-1 w-full border border-[#EA7D19] px-2.5 py-1.5 text-xs"
                           >
                             <option value="FLEXIBLE">Flexible</option>
                             <option value="MORNING">Morning</option>
@@ -387,7 +387,7 @@ export function MySafariBasketClient() {
                                   unit * (nextAdults + item.childrenCount),
                               });
                             }}
-                            className="mt-1 w-full border border-[#D0B78B] px-2.5 py-1.5 text-xs"
+                            className="mt-1 w-full border border-[#EA7D19] px-2.5 py-1.5 text-xs"
                           />
                         </div>
                         <div>
@@ -408,7 +408,7 @@ export function MySafariBasketClient() {
                                   unit * (item.adultsCount + nextChildren),
                               });
                             }}
-                            className="mt-1 w-full border border-[#D0B78B] px-2.5 py-1.5 text-xs"
+                            className="mt-1 w-full border border-[#EA7D19] px-2.5 py-1.5 text-xs"
                           />
                         </div>
                       </div>
@@ -420,7 +420,7 @@ export function MySafariBasketClient() {
               <div className="pt-2">
                 <Link
                   href="/experiences"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#23392B] uppercase underline underline-offset-4"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#161412] uppercase underline underline-offset-4"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   <span>Continue exploring experiences</span>
@@ -431,9 +431,9 @@ export function MySafariBasketClient() {
             <form
               id="traveller-request-form"
               onSubmit={submitBookingRequest}
-              className="space-y-5 border border-[#E3DACB] bg-[#FAF8F3] p-6 sm:p-8"
+              className="space-y-5 border border-[#E5DAC9] bg-[#FAF6EE] p-6 sm:p-8"
             >
-              <p className="text-sm text-[#5A6058]">
+              <p className="text-sm text-[#59524C]">
                 Our Victoria Falls team will verify supplier availability for every
                 activity before you make a payment. No account required; passport
                 numbers are only requested later if required for cross-border Chobe
@@ -442,7 +442,7 @@ export function MySafariBasketClient() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-[#23392B] uppercase">
+                  <label className="block text-xs font-semibold text-[#161412] uppercase">
                     First Name *
                   </label>
                   <input
@@ -450,11 +450,11 @@ export function MySafariBasketClient() {
                     type="text"
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
-                    className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2.5 text-sm"
+                    className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#23392B] uppercase">
+                  <label className="block text-xs font-semibold text-[#161412] uppercase">
                     Last Name *
                   </label>
                   <input
@@ -462,14 +462,14 @@ export function MySafariBasketClient() {
                     type="text"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
-                    className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2.5 text-sm"
+                    className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm"
                   />
                 </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-[#23392B] uppercase">
+                  <label className="block text-xs font-semibold text-[#161412] uppercase">
                     Email Address *
                   </label>
                   <input
@@ -477,11 +477,11 @@ export function MySafariBasketClient() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2.5 text-sm"
+                    className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#23392B] uppercase">
+                  <label className="block text-xs font-semibold text-[#161412] uppercase">
                     WhatsApp / Phone Number *
                   </label>
                   <input
@@ -490,25 +490,25 @@ export function MySafariBasketClient() {
                     placeholder="+263 ..."
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2.5 text-sm"
+                    className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm"
                   />
                 </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-[#23392B] uppercase">
+                  <label className="block text-xs font-semibold text-[#161412] uppercase">
                     Country of Residence
                   </label>
                   <input
                     type="text"
                     value={country}
                     onChange={(e) => setCountry(e.target.value)}
-                    className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2.5 text-sm"
+                    className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#23392B] uppercase">
+                  <label className="block text-xs font-semibold text-[#161412] uppercase">
                     Accommodation / Pickup Location
                   </label>
                   <input
@@ -517,14 +517,14 @@ export function MySafariBasketClient() {
                     placeholder="Hotel or lodge in Victoria Falls"
                     value={accommodationNotBooked ? "" : accommodationLocation}
                     onChange={(e) => setAccommodationLocation(e.target.value)}
-                    className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2.5 text-sm disabled:bg-gray-100"
+                    className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm disabled:bg-gray-100"
                   />
-                  <label className="mt-2 inline-flex items-center gap-2 text-xs text-[#5A6058]">
+                  <label className="mt-2 inline-flex items-center gap-2 text-xs text-[#59524C]">
                     <input
                       type="checkbox"
                       checked={accommodationNotBooked}
                       onChange={(e) => setAccommodationNotBooked(e.target.checked)}
-                      className="h-3.5 w-3.5 accent-[#23392B]"
+                      className="h-3.5 w-3.5 accent-[#161412]"
                     />
                     <span>My accommodation has not yet been booked.</span>
                   </label>
@@ -532,7 +532,7 @@ export function MySafariBasketClient() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#23392B] uppercase">
+                <label className="block text-xs font-semibold text-[#161412] uppercase">
                   Special Requirements (Optional)
                 </label>
                 <textarea
@@ -540,7 +540,7 @@ export function MySafariBasketClient() {
                   value={specialRequirements}
                   onChange={(e) => setSpecialRequirements(e.target.value)}
                   placeholder="Dietary notes, mobility needs, flight times, or lodge suggestions..."
-                  className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2 text-sm"
+                  className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2 text-sm"
                 />
               </div>
 
@@ -554,14 +554,14 @@ export function MySafariBasketClient() {
                 <button
                   type="button"
                   onClick={() => setStep("BASKET")}
-                  className="border border-[#23392B] px-5 py-2.5 text-xs font-semibold uppercase"
+                  className="border border-[#161412] px-5 py-2.5 text-xs font-semibold uppercase"
                 >
                   ← Back to Basket
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || hasBlockingConflict}
-                  className="inline-flex items-center gap-2 bg-[#23392B] px-7 py-3.5 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase hover:bg-[#18281E] disabled:opacity-50"
+                  className="inline-flex items-center gap-2 bg-[#161412] px-7 py-3.5 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase hover:bg-[#0F0D0C] disabled:opacity-50"
                 >
                   {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                   <span>Request Availability</span>
@@ -573,17 +573,17 @@ export function MySafariBasketClient() {
 
         {/* Persistent Basket Summary */}
         <aside className="lg:col-span-4">
-          <div className="border border-[#D0B78B] bg-[#FAF8F3] p-6 lg:sticky lg:top-24">
-            <p className="text-xs font-semibold tracking-[0.2em] text-[#967B52] uppercase">
+          <div className="border border-[#EA7D19] bg-[#FAF6EE] p-6 lg:sticky lg:top-24">
+            <p className="text-xs font-semibold tracking-[0.2em] text-[#B4520B] uppercase">
               My Safari Summary
             </p>
-            <div className="mt-4 space-y-2.5 border-b border-[#E3DACB] pb-4 text-xs">
+            <div className="mt-4 space-y-2.5 border-b border-[#E5DAC9] pb-4 text-xs">
               {basketItems.map((it) => (
                 <div key={it.id} className="flex justify-between gap-2">
-                  <span className="text-[#222622]">
+                  <span className="text-[#231F1C]">
                     {it.title} ({it.adultsCount + it.childrenCount})
                   </span>
-                  <span className="font-semibold text-[#23392B]">
+                  <span className="font-semibold text-[#161412]">
                     {formatUsd(it.estimatedSubtotalCents)}
                   </span>
                 </div>
@@ -592,12 +592,12 @@ export function MySafariBasketClient() {
 
             <div className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between">
-                <span className="text-[#5A6058]">Activity subtotal</span>
-                <span className="font-editorial text-2xl font-semibold text-[#23392B]">
+                <span className="text-[#59524C]">Activity subtotal</span>
+                <span className="font-editorial text-2xl font-semibold text-[#161412]">
                   {formatUsd(subtotalCents)}
                 </span>
               </div>
-              <div className="flex justify-between text-xs text-[#5A6058]">
+              <div className="flex justify-between text-xs text-[#59524C]">
                 <span>Additional statutory fees</span>
                 <span>To be confirmed</span>
               </div>
@@ -609,11 +609,11 @@ export function MySafariBasketClient() {
                   type="button"
                   disabled={hasBlockingConflict}
                   onClick={() => setStep("TRAVELLER")}
-                  className="w-full bg-[#23392B] px-5 py-3.5 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase hover:bg-[#18281E] disabled:opacity-50"
+                  className="w-full bg-[#161412] px-5 py-3.5 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase hover:bg-[#0F0D0C] disabled:opacity-50"
                 >
                   Continue to Traveller Details →
                 </button>
-                <p className="text-center text-[11px] text-[#5A6058]">
+                <p className="text-center text-[11px] text-[#59524C]">
                   No payment required until availability is verified in your Safari
                   Storybook.
                 </p>

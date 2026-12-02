@@ -46,12 +46,12 @@ export function ContactFormClient() {
 
   if (referenceCode) {
     return (
-      <div className="border border-[#23392B] bg-[#FAF8F3] p-8">
-        <p className="inline-flex items-center gap-2 font-editorial text-2xl font-semibold text-[#23392B]">
+      <div className="border border-[#161412] bg-[#FAF6EE] p-8">
+        <p className="inline-flex items-center gap-2 font-editorial text-2xl font-semibold text-[#161412]">
           <CheckCircle2 className="h-5 w-5" />
           Message Received ({referenceCode})
         </p>
-        <p className="mt-2 text-sm text-[#5A6058]">
+        <p className="mt-2 text-sm text-[#59524C]">
           Thank you, {fullName}. Our Victoria Falls desk has logged your enquiry and
           will reply to <strong>{email}</strong>.
         </p>
@@ -62,14 +62,14 @@ export function ContactFormClient() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 border border-[#E3DACB] bg-[#FAF8F3] p-6 sm:p-8"
+      className="space-y-4 border border-[#E5DAC9] bg-[#FAF6EE] p-6 sm:p-8"
     >
-      <h2 className="font-editorial text-3xl font-semibold text-[#23392B]">
+      <h2 className="font-editorial text-3xl font-semibold text-[#161412]">
         Send a Message to Victoria Falls
       </h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="block text-xs font-semibold text-[#23392B] uppercase">
+          <label className="block text-xs font-semibold text-[#161412] uppercase">
             Full Name *
           </label>
           <input
@@ -77,11 +77,11 @@ export function ContactFormClient() {
             type="text"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2.5 text-sm"
+            className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm"
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-[#23392B] uppercase">
+          <label className="block text-xs font-semibold text-[#161412] uppercase">
             Email Address *
           </label>
           <input
@@ -89,13 +89,13 @@ export function ContactFormClient() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2.5 text-sm"
+            className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm"
           />
         </div>
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-[#23392B] uppercase">
+        <label className="block text-xs font-semibold text-[#161412] uppercase">
           Phone or WhatsApp
         </label>
         <input
@@ -103,12 +103,12 @@ export function ContactFormClient() {
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           placeholder="+263 ..."
-          className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2.5 text-sm"
+          className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm"
         />
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-[#23392B] uppercase">
+        <label className="block text-xs font-semibold text-[#161412] uppercase">
           How Can We Help? *
         </label>
         <textarea
@@ -117,16 +117,16 @@ export function ContactFormClient() {
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Tell us your travel dates, preferred activities, or questions..."
-          className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2.5 text-sm"
+          className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm"
         />
       </div>
 
-      <label className="flex items-start gap-2 text-xs text-[#5A6058]">
+      <label className="flex items-start gap-2 text-xs text-[#59524C]">
         <input
           type="checkbox"
           checked={consent}
           onChange={(e) => setConsent(e.target.checked)}
-          className="mt-0.5 h-4 w-4 accent-[#23392B]"
+          className="mt-0.5 h-4 w-4 accent-[#161412]"
         />
         <span>
           I agree to receive occasional seasonal travel updates (transactional replies
@@ -139,7 +139,7 @@ export function ContactFormClient() {
       <button
         type="submit"
         disabled={submitting}
-        className="inline-flex items-center gap-2 bg-[#23392B] px-6 py-3 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase hover:bg-[#18281E] disabled:opacity-60"
+        className="inline-flex items-center gap-2 bg-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase hover:bg-[#0F0D0C] disabled:opacity-60"
       >
         {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
         <span>Send Enquiry</span>

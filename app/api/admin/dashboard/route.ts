@@ -15,6 +15,9 @@ export async function GET() {
     quotationCount,
     experienceCount,
     destinationCount,
+    accommodationCount,
+    galleryCount,
+    paymentRequestCount,
     awaitingConfirmationCount,
     bookingTotals,
     paymentTotals,
@@ -26,6 +29,9 @@ export async function GET() {
     db.quotation.count(),
     db.experience.count(),
     db.destination.count(),
+    db.accommodation.count(),
+    db.mediaAsset.count(),
+    db.paymentRequest.count(),
     db.booking.count({
       where: {
         bookingStatus: {
@@ -69,6 +75,9 @@ export async function GET() {
       quotationCount,
       experienceCount,
       destinationCount,
+      accommodationCount,
+      galleryCount,
+      paymentRequestCount,
       awaitingConfirmationCount,
       totalBookingValueCents,
       outstandingBalancesCents,

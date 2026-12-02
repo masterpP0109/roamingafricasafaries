@@ -64,7 +64,7 @@ export function BookingRequestStatusClient({ reference }: { reference: string })
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-20 text-center text-sm text-[#5A6058]">
+      <div className="mx-auto max-w-3xl px-4 py-20 text-center text-sm text-[#59524C]">
         Loading availability verification status...
       </div>
     );
@@ -73,12 +73,12 @@ export function BookingRequestStatusClient({ reference }: { reference: string })
   if (error || !booking) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20">
-        <div className="border border-[#D0B78B] bg-[#FAF8F3] p-8 text-center">
-          <Lock className="mx-auto h-8 w-8 text-[#967B52]" />
-          <h1 className="mt-3 font-editorial text-3xl font-semibold text-[#23392B]">
+        <div className="border border-[#EA7D19] bg-[#FAF6EE] p-8 text-center">
+          <Lock className="mx-auto h-8 w-8 text-[#B4520B]" />
+          <h1 className="mt-3 font-editorial text-3xl font-semibold text-[#161412]">
             Private Availability Tracker
           </h1>
-          <p className="mt-2 text-sm text-[#5A6058]">{error}</p>
+          <p className="mt-2 text-sm text-[#59524C]">{error}</p>
         </div>
       </div>
     );
@@ -90,16 +90,16 @@ export function BookingRequestStatusClient({ reference }: { reference: string })
   );
 
   return (
-    <div className="bg-[#F4F0E7] py-14">
+    <div className="bg-[#F3ECE0] py-14">
       <div className="mx-auto max-w-4xl space-y-8 px-4 sm:px-6 lg:px-8">
-        <div className="border border-[#D0B78B] bg-[#FAF8F3] p-8">
-          <p className="text-xs font-semibold tracking-[0.22em] text-[#967B52] uppercase">
+        <div className="border border-[#EA7D19] bg-[#FAF6EE] p-8">
+          <p className="text-xs font-semibold tracking-[0.22em] text-[#B4520B] uppercase">
             Reference: {booking.referenceCode}
           </p>
-          <h1 className="mt-2 font-editorial text-4xl font-semibold text-[#23392B]">
+          <h1 className="mt-2 font-editorial text-4xl font-semibold text-[#161412]">
             Your safari request has been received
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-[#5A6058]">
+          <p className="mt-2 text-sm leading-relaxed text-[#59524C]">
             Thank you for planning your adventure with Roaming Africa Safaris,{" "}
             <strong>{booking.customer.fullName}</strong>. Our Victoria Falls team is
             checking supplier availability for your selected experiences. Once verified,
@@ -109,27 +109,27 @@ export function BookingRequestStatusClient({ reference }: { reference: string })
 
           {/* 3-Step Verification Progress */}
           <div className="mt-8 grid gap-4 sm:grid-cols-3">
-            <div className="border border-[#23392B] bg-white p-4">
-              <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#23392B] uppercase">
+            <div className="border border-[#161412] bg-white p-4">
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#161412] uppercase">
                 <CheckCircle2 className="h-4 w-4" />
                 <span>Request Received</span>
               </p>
-              <p className="mt-1 text-xs text-[#5A6058]">Logged in Victoria Falls CMS</p>
+              <p className="mt-1 text-xs text-[#59524C]">Logged in Victoria Falls CMS</p>
             </div>
-            <div className="border border-[#967B52] bg-white p-4">
-              <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#967B52] uppercase">
+            <div className="border border-[#B4520B] bg-white p-4">
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B4520B] uppercase">
                 <Clock className="h-4 w-4" />
                 <span>Supplier Availability</span>
               </p>
-              <p className="mt-1 text-xs text-[#5A6058]">
+              <p className="mt-1 text-xs text-[#59524C]">
                 {hasQuote ? "Verified" : "Under review"}
               </p>
             </div>
-            <div className="border border-[#E3DACB] bg-white p-4">
-              <p className="text-xs font-semibold text-[#5A6058] uppercase">
+            <div className="border border-[#E5DAC9] bg-white p-4">
+              <p className="text-xs font-semibold text-[#59524C] uppercase">
                 Quotation &amp; Payment
               </p>
-              <p className="mt-1 text-xs text-[#5A6058]">
+              <p className="mt-1 text-xs text-[#59524C]">
                 {hasQuote
                   ? `Storybook ${booking.quotation?.referenceCode} (${booking.quotation?.status})`
                   : "Pending availability confirmation"}
@@ -137,38 +137,38 @@ export function BookingRequestStatusClient({ reference }: { reference: string })
             </div>
           </div>
 
-          <div className="mt-8 border-t border-[#E3DACB] pt-6">
-            <h2 className="font-editorial text-2xl font-semibold text-[#23392B]">
+          <div className="mt-8 border-t border-[#E5DAC9] pt-6">
+            <h2 className="font-editorial text-2xl font-semibold text-[#161412]">
               Requested Experiences ({booking.items.length})
             </h2>
             <div className="mt-3 space-y-2.5 text-sm">
               {booking.items.map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-2 border border-[#E3DACB] bg-white p-4"
+                  className="flex flex-wrap items-center justify-between gap-2 border border-[#E5DAC9] bg-white p-4"
                 >
                   <div>
-                    <p className="font-semibold text-[#23392B]">{item.title}</p>
+                    <p className="font-semibold text-[#161412]">{item.title}</p>
                     {item.description && (
-                      <p className="text-xs text-[#5A6058]">{item.description}</p>
+                      <p className="text-xs text-[#59524C]">{item.description}</p>
                     )}
                   </div>
                   <div className="text-right">
-                    <p className="font-semibold text-[#23392B]">
+                    <p className="font-semibold text-[#161412]">
                       {formatUsd(item.totalCents)}
                     </p>
-                    <p className="text-[11px] text-[#967B52] uppercase">
+                    <p className="text-[11px] text-[#B4520B] uppercase">
                       Supplier: {item.supplierStatus}
                     </p>
                   </div>
                 </div>
               ))}
             </div>
-            <div className="mt-4 flex justify-between border-t border-[#E3DACB] pt-4 text-sm">
-              <span className="text-[#5A6058]">
+            <div className="mt-4 flex justify-between border-t border-[#E5DAC9] pt-4 text-sm">
+              <span className="text-[#59524C]">
                 Estimated Activity Subtotal (statutory fees confirmed on Storybook)
               </span>
-              <span className="font-editorial text-2xl font-semibold text-[#23392B]">
+              <span className="font-editorial text-2xl font-semibold text-[#161412]">
                 {formatUsd(booking.totalCents)}
               </span>
             </div>
@@ -179,14 +179,14 @@ export function BookingRequestStatusClient({ reference }: { reference: string })
               href={waUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 bg-[#23392B] px-5 py-3 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase"
+              className="inline-flex items-center gap-2 bg-[#161412] px-5 py-3 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase"
             >
-              <MessageSquare className="h-4 w-4 text-[#D0B78B]" />
+              <MessageSquare className="h-4 w-4 text-[#EA7D19]" />
               <span>Message Specialist on WhatsApp</span>
             </a>
             <Link
               href="/experiences"
-              className="border border-[#23392B] px-5 py-3 text-xs font-semibold tracking-wider text-[#23392B] uppercase"
+              className="border border-[#161412] px-5 py-3 text-xs font-semibold tracking-wider text-[#161412] uppercase"
             >
               Explore More Experiences
             </Link>

@@ -40,3 +40,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+.neon
+
+# unrelated non-web archives / office docs accidentally placed in public/images
+public/images/**/*.pptx
+public/images/**/*.docx
+public/images/**/*.xlsx
+public/images/**/*.zip

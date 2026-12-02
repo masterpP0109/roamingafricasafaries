@@ -9,13 +9,13 @@ export const metadata: Metadata = {
 export default function BookingTermsPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
-      <p className="text-xs font-semibold tracking-[0.24em] text-[#967B52] uppercase">
+      <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
         Commercial Transparency
       </p>
-      <h1 className="mt-2 font-editorial text-4xl font-semibold text-[#23392B]">
+      <h1 className="mt-2 font-editorial text-4xl font-semibold text-[#161412]">
         Booking Terms &amp; Conditions
       </h1>
-      <div className="mt-6 space-y-4 text-sm leading-relaxed text-[#222622]">
+      <div className="mt-6 space-y-4 text-sm leading-relaxed text-[#231F1C]">
         <p>
           <strong>1. Assisted &amp; Instant Bookings:</strong> Unless explicitly marked
           as Instant Booking with verified slot capacity, activity requests and

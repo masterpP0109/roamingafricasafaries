@@ -7,7 +7,7 @@ const CHAPTERS = [
     title: "Before the wilderness stirs",
     copy: "Begin with freshly brewed coffee overlooking rising mist as Zambezi birdlife wakes and guides prepare the open-sided 4x4 for first light.",
     image: "/images/day-sunrise-coffee.jpg",
-    alt: "Morning pour-over coffee overlooking misty African savannah at sunrise",
+    alt: "Sunlit riverfront safari lodge veranda framed by Zambezi trees in the morning",
   },
   {
     time: "07:00",
@@ -15,7 +15,7 @@ const CHAPTERS = [
     title: "Follow nature's rhythm",
     copy: "Trace fresh elephant tracks down riverine woodland roads in Zambezi National Park or soar above the thundering curtain of Victoria Falls.",
     image: "/images/day-game-drive.jpg",
-    alt: "Open-sided 4x4 safari vehicle along a red-earth Zambezi bush track",
+    alt: "Open-sided 4x4 safari vehicle observing a young elephant drinking at a bush waterhole",
   },
   {
     time: "13:00",
@@ -23,7 +23,7 @@ const CHAPTERS = [
     title: "A moment of stillness",
     copy: "Return from the morning heat to shaded timber decks, quiet river views, and unhurried conversation before afternoon adventures begin.",
     image: "/images/day-lodge-stillness.jpg",
-    alt: "Shaded timber and canvas safari verandah overlooking a quiet African river",
+    alt: "Shaded thatched safari lodge balcony overlooking a tranquil wildlife waterhole at sunset",
   },
   {
     time: "17:00",
@@ -31,22 +31,22 @@ const CHAPTERS = [
     title: "End somewhere extraordinary",
     copy: "Drift across the calm upper Zambezi as amber light settles over the palms, hippos surface nearby, and another African day draws softly to a close.",
     image: "/images/day-golden-hour.jpg",
-    alt: "Private Zambezi riverside sundowner setup at golden sunset",
+    alt: "Couple enjoying a candlelit Zambezi sunset river cruise at golden hour",
   },
 ];
 
 export function DayInTheWild() {
   return (
-    <section className="bg-[#23392B] py-20 text-[#F4F0E7]">
+    <section className="bg-[#161412] py-20 text-[#F3ECE0]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-[0.26em] text-[#D0B78B] uppercase">
+          <p className="text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
             Signature Story
           </p>
           <h2 className="mt-2 font-editorial text-4xl font-semibold sm:text-5xl">
             A Day in the Wild
           </h2>
-          <p className="mt-3 text-base text-[#F4F0E7]/80">
+          <p className="mt-3 text-base text-[#F3ECE0]/80">
             How an unhurried Victoria Falls and Zambezi day unfolds from dawn coffee
             to golden-hour sundowners.
           </p>
@@ -56,7 +56,7 @@ export function DayInTheWild() {
           {CHAPTERS.map((chapter) => (
             <article
               key={chapter.time}
-              className="flex flex-col border border-[#D0B78B]/25 bg-[#18281E]"
+              className="flex flex-col border border-[#EA7D19]/25 bg-[#0F0D0C]"
             >
               <div className="relative aspect-[4/3] overflow-hidden">
                 <Image
@@ -68,13 +68,13 @@ export function DayInTheWild() {
                 />
               </div>
               <div className="flex flex-1 flex-col p-5">
-                <p className="text-xs font-semibold tracking-[0.2em] text-[#D0B78B] uppercase">
+                <p className="text-xs font-semibold tracking-[0.2em] text-[#EA7D19] uppercase">
                   {chapter.time} — {chapter.label}
                 </p>
                 <h3 className="mt-2 font-editorial text-2xl font-semibold text-white">
                   {chapter.title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#F4F0E7]/80">
+                <p className="mt-2 text-sm leading-relaxed text-[#F3ECE0]/80">
                   {chapter.copy}
                 </p>
               </div>

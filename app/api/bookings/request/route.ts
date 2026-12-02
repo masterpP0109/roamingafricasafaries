@@ -21,6 +21,7 @@ import {
 import { computeDepositAndBalance } from "@/lib/money";
 import { getAppUrl, buildWhatsAppUrl } from "@/lib/brand";
 import {
+  getAdminNotificationRecipient,
   logAndDispatchTransactionalEmail,
   renderBrandedEmailText,
 } from "@/lib/communications";
@@ -425,6 +426,32 @@ export async function POST(request: NextRequest) {
       bodyPreview: renderBrandedEmailText(
         `Request Received — ${created.booking.referenceCode}`,
         `Thank you for planning with Roaming Africa Safaris. Our Victoria Falls desk is verifying operator availability for your ${resolvedItems.length} selected item(s). Track progress here: ${appUrl}${statusUrl}`
+      ),
+      enquiryId: created.enquiry.id,
+      bookingId: created.booking.id,
+    });
+
+    await logAndDispatchTransactionalEmail({
+      recipient: getAdminNotificationRecipient(),
+      replyTo: customer.email,
+      subject: `[New Booking Request] ${created.booking.referenceCode} — ${fullName}`,
+      templateKey: "ADMIN_BOOKING_ALERT",
+      bodyPreview: renderBrandedEmailText(
+        `New Booking Request (${created.booking.referenceCode})`,
+        [
+          `Guest: ${fullName} (${customer.email} · ${traveller.phone})`,
+          `Travel Date: ${travelDateLabel}`,
+          `Pickup / Lodge: ${pickupText}`,
+          `Estimated Subtotal: USD ${(subtotalCents / 100).toFixed(2)}`,
+          `Items (${resolvedItems.length}):\n${resolvedItems
+            .map((it) => `- ${it.title}: ${it.description}`)
+            .join("\n")}`,
+          traveller.specialRequirements
+            ? `Special Requirements: ${traveller.specialRequirements}`
+            : null,
+        ]
+          .filter(Boolean)
+          .join("\n\n")
       ),
       enquiryId: created.enquiry.id,
       bookingId: created.booking.id,

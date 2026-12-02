@@ -13,16 +13,16 @@ export default async function DestinationsPage() {
   const destinations = await getPublishedDestinations();
 
   return (
-    <div className="bg-[#F4F0E7]">
-      <section className="border-b border-[#E3DACB] bg-[#23392B] py-16 text-[#F4F0E7]">
+    <div className="bg-[#F3ECE0]">
+      <section className="border-b border-[#E5DAC9] bg-[#161412] py-16 text-[#F3ECE0]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold tracking-[0.26em] text-[#D0B78B] uppercase">
+          <p className="text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
             Verified Region Guides
           </p>
           <h1 className="mt-2 font-editorial text-4xl font-semibold sm:text-6xl">
             Destinations
           </h1>
-          <p className="mt-4 max-w-2xl text-base text-[#F4F0E7]/85">
+          <p className="mt-4 max-w-2xl text-base text-[#F3ECE0]/85">
             Our operations centre on Victoria Falls, Zambezi National Park, and
             cross-border Chobe National Park in Botswana—regions our local desk
             coordinates daily.
@@ -46,24 +46,24 @@ export default async function DestinationsPage() {
           ))}
         </div>
 
-        <div className="mt-16 border border-[#D0B78B] bg-[#FAF8F3] p-8 text-center">
-          <h2 className="font-editorial text-3xl font-semibold text-[#23392B]">
+        <div className="mt-16 border border-[#EA7D19] bg-[#FAF6EE] p-8 text-center">
+          <h2 className="font-editorial text-3xl font-semibold text-[#161412]">
             Not sure how to combine Victoria Falls, Zambezi &amp; Chobe?
           </h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm text-[#5A6058]">
+          <p className="mx-auto mt-2 max-w-xl text-sm text-[#59524C]">
             Use our Personalised Safari Planner to match travel dates, border
             timings, and your preferred pace.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-4">
             <Link
               href="/plan-my-safari"
-              className="bg-[#23392B] px-6 py-3 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase hover:bg-[#18281E]"
+              className="bg-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase hover:bg-[#0F0D0C]"
             >
               Plan My Safari
             </Link>
             <Link
               href="/safaris"
-              className="border border-[#23392B] px-6 py-3 text-xs font-semibold tracking-wider text-[#23392B] uppercase hover:bg-[#23392B] hover:text-[#F4F0E7]"
+              className="border border-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#161412] uppercase hover:bg-[#161412] hover:text-[#F3ECE0]"
             >
               Explore Curated Journeys
             </Link>

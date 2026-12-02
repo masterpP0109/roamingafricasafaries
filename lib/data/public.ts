@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 
 export async function getPublishedDestinations() {
   "use cache";
-  cacheLife("hours");
+  cacheLife("minutes");
   cacheTag("destinations");
 
   return db.destination.findMany({
@@ -27,7 +27,7 @@ export async function getPublishedDestinations() {
 
 export async function getDestinationBySlug(slug: string) {
   "use cache";
-  cacheLife("hours");
+  cacheLife("minutes");
   cacheTag("destinations", `destination-${slug}`);
 
   return db.destination.findFirst({
@@ -53,6 +53,23 @@ export async function getDestinationBySlug(slug: string) {
           minAge: true,
           shortDescription: true,
           featuredImage: true,
+        },
+      },
+      accommodations: {
+        where: { status: PublishStatus.PUBLISHED },
+        orderBy: { sortOrder: "asc" },
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          style: true,
+          tagline: true,
+          locationLabel: true,
+          starRatingLabel: true,
+          description: true,
+          featuredImage: true,
+          amenities: true,
+          _count: { select: { rooms: true } },
         },
       },
       journeyLinks: {
@@ -82,7 +99,7 @@ export async function getDestinationBySlug(slug: string) {
 
 export async function getPublishedExperiences() {
   "use cache";
-  cacheLife("hours");
+  cacheLife("minutes");
   cacheTag("experiences");
 
   // Explicitly select only public-safe columns (never supplierNetCents or internalNotes)
@@ -126,7 +143,7 @@ export async function getPublishedExperiences() {
 
 export async function getExperienceBySlug(slug: string) {
   "use cache";
-  cacheLife("hours");
+  cacheLife("minutes");
   cacheTag("experiences", `experience-${slug}`);
 
   return db.experience.findFirst({
@@ -166,8 +183,14 @@ export async function getExperienceBySlug(slug: string) {
       motivations: true,
       featuredImage: true,
       galleryImages: true,
+      operatorName: true,
+      sourceUrl: true,
+      verificationStatus: true,
       seoTitle: true,
       seoDescription: true,
+      ogTitle: true,
+      ogDescription: true,
+      ogImage: true,
       destination: {
         select: {
           id: true,
@@ -195,7 +218,7 @@ export async function getExperienceBySlug(slug: string) {
 
 export async function getPublishedJourneys() {
   "use cache";
-  cacheLife("hours");
+  cacheLife("minutes");
   cacheTag("journeys");
 
   return db.safariJourney.findMany({
@@ -247,7 +270,7 @@ export async function getPublishedJourneys() {
 
 export async function getJourneyBySlug(slug: string) {
   "use cache";
-  cacheLife("hours");
+  cacheLife("minutes");
   cacheTag("journeys", `journey-${slug}`);
 
   return db.safariJourney.findFirst({
@@ -289,7 +312,7 @@ export async function getJourneyBySlug(slug: string) {
 
 export async function getPublishedJournalArticles() {
   "use cache";
-  cacheLife("hours");
+  cacheLife("minutes");
   cacheTag("journal");
 
   return db.journalArticle.findMany({
@@ -314,7 +337,7 @@ export async function getPublishedJournalArticles() {
 
 export async function getJournalArticleBySlug(slug: string) {
   "use cache";
-  cacheLife("hours");
+  cacheLife("minutes");
   cacheTag("journal", `journal-${slug}`);
 
   return db.journalArticle.findFirst({
@@ -329,7 +352,7 @@ export async function getJournalArticleBySlug(slug: string) {
 
 export async function getPublishedVerifiedReviews() {
   "use cache";
-  cacheLife("hours");
+  cacheLife("minutes");
   cacheTag("reviews");
 
   return db.review.findMany({
@@ -341,7 +364,7 @@ export async function getPublishedVerifiedReviews() {
 
 export async function getPublicGuides() {
   "use cache";
-  cacheLife("hours");
+  cacheLife("minutes");
   cacheTag("guides");
 
   return db.user.findMany({
@@ -352,6 +375,118 @@ export async function getPublicGuides() {
       title: true,
       bio: true,
       avatarUrl: true,
+    },
+  });
+}
+
+export async function getPublishedAccommodations() {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("accommodations");
+
+  return db.accommodation.findMany({
+    where: { status: PublishStatus.PUBLISHED },
+    orderBy: { sortOrder: "asc" },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      style: true,
+      tagline: true,
+      locationLabel: true,
+      starRatingLabel: true,
+      description: true,
+      priceGuideNote: true,
+      amenities: true,
+      featuredImage: true,
+      isFeatured: true,
+      destination: {
+        select: { id: true, slug: true, name: true, country: true },
+      },
+      _count: { select: { rooms: true } },
+    },
+  });
+}
+
+export async function getAccommodationBySlug(slug: string) {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("accommodations", `accommodation-${slug}`);
+
+  return db.accommodation.findFirst({
+    where: { slug, status: PublishStatus.PUBLISHED },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      style: true,
+      tagline: true,
+      locationLabel: true,
+      starRatingLabel: true,
+      description: true,
+      priceGuideNote: true,
+      facilities: true,
+      diningSummary: true,
+      amenities: true,
+      nearbyAttractions: true,
+      checkInOutPolicy: true,
+      cancellationPolicy: true,
+      featuredImage: true,
+      galleryImages: true,
+      operatorName: true,
+      sourceUrl: true,
+      verificationStatus: true,
+      seoTitle: true,
+      seoDescription: true,
+      ogTitle: true,
+      ogDescription: true,
+      ogImage: true,
+      destination: {
+        select: { id: true, slug: true, name: true, country: true },
+      },
+      rooms: {
+        where: { isAvailable: true },
+        orderBy: { sortOrder: "asc" },
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          categoryLabel: true,
+          description: true,
+          bedConfiguration: true,
+          maxOccupancy: true,
+          occupancyNote: true,
+          roomSizeNote: true,
+          amenities: true,
+          featuredImage: true,
+          galleryImages: true,
+          indicativePriceNote: true,
+        },
+      },
+    },
+  });
+}
+
+export async function getPublishedGalleryAssets() {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("gallery");
+
+  return db.mediaAsset.findMany({
+    where: { isPublished: true },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+    select: {
+      id: true,
+      url: true,
+      title: true,
+      altText: true,
+      caption: true,
+      category: true,
+      mediaType: true,
+      destinationSlug: true,
+      experienceSlug: true,
+      accommodationSlug: true,
+      isFeatured: true,
     },
   });
 }

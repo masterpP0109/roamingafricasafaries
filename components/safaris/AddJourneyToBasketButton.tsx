@@ -44,7 +44,7 @@ export function AddJourneyToBasketButton({
     <button
       type="button"
       onClick={handleAdd}
-      className="inline-flex w-full items-center justify-center gap-2 bg-[#967B52] px-5 py-3.5 text-xs font-semibold tracking-[0.16em] text-white uppercase transition-colors hover:bg-[#7A623F]"
+      className="inline-flex w-full items-center justify-center gap-2 bg-[#B4520B] px-5 py-3.5 text-xs font-semibold tracking-[0.16em] text-white uppercase transition-colors hover:bg-[#7A623F]"
     >
       <ShoppingBag className="h-4 w-4" />
       <span>Customise &amp; Book Package</span>

@@ -189,17 +189,17 @@ export function ExperienceBookingPanel({
 
   return (
     <>
-      <aside className="border border-[#D0B78B] bg-[#FAF8F3] p-6 lg:sticky lg:top-24">
-        <div className="flex items-start justify-between gap-2 border-b border-[#E3DACB] pb-4">
+      <aside className="border border-[#EA7D19] bg-[#FAF6EE] p-6 lg:sticky lg:top-24">
+        <div className="flex items-start justify-between gap-2 border-b border-[#E5DAC9] pb-4">
           <div>
-            <p className="text-[11px] font-semibold tracking-[0.2em] text-[#967B52] uppercase">
+            <p className="text-[11px] font-semibold tracking-[0.2em] text-[#B4520B] uppercase">
               {experience.bookingMode === "INSTANT"
                 ? "Instant Booking Eligible"
                 : "Specialist-Confirmed Availability"}
             </p>
-            <p className="mt-1 font-editorial text-3xl font-semibold text-[#23392B]">
+            <p className="mt-1 font-editorial text-3xl font-semibold text-[#161412]">
               {formatUsd(experience.priceCents)}
-              <span className="font-sans text-xs font-normal text-[#5A6058]">
+              <span className="font-sans text-xs font-normal text-[#59524C]">
                 {" "}
                 / adult
               </span>
@@ -221,24 +221,24 @@ export function ExperienceBookingPanel({
         <div className="mt-5 space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#23392B] uppercase">
+              <label className="block text-xs font-semibold text-[#161412] uppercase">
                 Preferred Date
               </label>
               <input
                 type="date"
                 value={preferredDate}
                 onChange={(e) => setPreferredDate(e.target.value)}
-                className="mt-1 w-full border border-[#D0B78B] bg-white px-2.5 py-2 text-sm"
+                className="mt-1 w-full border border-[#EA7D19] bg-white px-2.5 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#23392B] uppercase">
+              <label className="block text-xs font-semibold text-[#161412] uppercase">
                 Departure Window
               </label>
               <select
                 value={timeSlot}
                 onChange={(e) => setTimeSlot(e.target.value as TimeSlotPreference)}
-                className="mt-1 w-full border border-[#D0B78B] bg-white px-2.5 py-2 text-sm"
+                className="mt-1 w-full border border-[#EA7D19] bg-white px-2.5 py-2 text-sm"
               >
                 <option value="FLEXIBLE">Flexible</option>
                 <option value="MORNING">Morning</option>
@@ -251,7 +251,7 @@ export function ExperienceBookingPanel({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#23392B] uppercase">
+              <label className="block text-xs font-semibold text-[#161412] uppercase">
                 Adults
               </label>
               <input
@@ -260,11 +260,11 @@ export function ExperienceBookingPanel({
                 max={experience.maxCapacity}
                 value={adults}
                 onChange={(e) => setAdults(Math.max(1, Number(e.target.value)))}
-                className="mt-1 w-full border border-[#D0B78B] bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full border border-[#EA7D19] bg-white px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#23392B] uppercase">
+              <label className="block text-xs font-semibold text-[#161412] uppercase">
                 Children
               </label>
               <input
@@ -273,14 +273,14 @@ export function ExperienceBookingPanel({
                 max={20}
                 value={children}
                 onChange={(e) => setChildren(Math.max(0, Number(e.target.value)))}
-                className="mt-1 w-full border border-[#D0B78B] bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full border border-[#EA7D19] bg-white px-3 py-2 text-sm"
               />
             </div>
           </div>
 
           {children > 0 && (
             <div>
-              <label className="block text-xs font-semibold text-[#23392B] uppercase">
+              <label className="block text-xs font-semibold text-[#161412] uppercase">
                 Children&apos;s Ages (comma-separated)
               </label>
               <input
@@ -288,7 +288,7 @@ export function ExperienceBookingPanel({
                 placeholder={`e.g. 10, 14 (min age ${experience.minAge})`}
                 value={childAgesStr}
                 onChange={(e) => setChildAgesStr(e.target.value)}
-                className="mt-1 w-full border border-[#D0B78B] bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full border border-[#EA7D19] bg-white px-3 py-2 text-sm"
               />
             </div>
           )}
@@ -299,14 +299,14 @@ export function ExperienceBookingPanel({
             </div>
           ) : (
             quoteCalc && (
-              <div className="border border-[#E3DACB] bg-white p-4 text-sm">
+              <div className="border border-[#E5DAC9] bg-white p-4 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-[#5A6058]">Estimated Activity Subtotal</span>
-                  <span className="font-semibold text-[#23392B]">
+                  <span className="text-[#59524C]">Estimated Activity Subtotal</span>
+                  <span className="font-semibold text-[#161412]">
                     {formatUsd(quoteCalc.totalCents)}
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] text-[#5A6058]">
+                <p className="mt-1 text-[11px] text-[#59524C]">
                   Park fees and final availability to be confirmed.{" "}
                   {quoteCalc.within30DaysOfTravel
                     ? "Within 30 days of travel: full settlement applies on confirmation."
@@ -323,25 +323,25 @@ export function ExperienceBookingPanel({
             type="button"
             disabled={Boolean(calcError)}
             onClick={handleAddToBasket}
-            className="inline-flex w-full items-center justify-center gap-2 bg-[#23392B] px-5 py-3.5 text-xs font-semibold tracking-[0.16em] text-[#F4F0E7] uppercase hover:bg-[#18281E] disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center gap-2 bg-[#161412] px-5 py-3.5 text-xs font-semibold tracking-[0.16em] text-[#F3ECE0] uppercase hover:bg-[#0F0D0C] disabled:opacity-50"
           >
-            <ShoppingBag className="h-4 w-4 text-[#D0B78B]" />
+            <ShoppingBag className="h-4 w-4 text-[#EA7D19]" />
             <span>Add to My Safari</span>
           </button>
-          <p className="text-center text-[11px] text-[#5A6058]">
+          <p className="text-center text-[11px] text-[#59524C]">
             No payment required at this stage.
           </p>
 
           {addedFeedback && (
-            <div className="border border-[#23392B] bg-white p-3.5 text-xs">
-              <p className="font-semibold text-[#23392B]">
+            <div className="border border-[#161412] bg-white p-3.5 text-xs">
+              <p className="font-semibold text-[#161412]">
                 Added to My Safari Basket ({basketItems.length} item
                 {basketItems.length === 1 ? "" : "s"})
               </p>
               <div className="mt-2 flex gap-2">
                 <Link
                   href="/my-safari-basket"
-                  className="bg-[#23392B] px-3 py-1.5 font-semibold text-[#F4F0E7] uppercase"
+                  className="bg-[#161412] px-3 py-1.5 font-semibold text-[#F3ECE0] uppercase"
                 >
                   Open Basket &amp; Request →
                 </Link>
@@ -350,12 +350,12 @@ export function ExperienceBookingPanel({
           )}
 
           {submittedRef ? (
-            <div className="border border-[#23392B] bg-[#23392B]/5 p-4 text-sm">
-              <p className="inline-flex items-center gap-2 font-semibold text-[#23392B]">
+            <div className="border border-[#161412] bg-[#161412]/5 p-4 text-sm">
+              <p className="inline-flex items-center gap-2 font-semibold text-[#161412]">
                 <CheckCircle2 className="h-4 w-4" />
                 Availability Request Received
               </p>
-              <p className="mt-1 text-xs text-[#5A6058]">
+              <p className="mt-1 text-xs text-[#59524C]">
                 Reference: <strong>{submittedRef}</strong>. Our Victoria Falls desk will
                 confirm operator slots and send your Safari Storybook quotation.
               </p>
@@ -367,7 +367,7 @@ export function ExperienceBookingPanel({
                   type="button"
                   disabled={Boolean(calcError)}
                   onClick={handleInstantProceed}
-                  className="w-full border border-[#23392B] px-5 py-2.5 text-xs font-semibold tracking-[0.16em] text-[#23392B] uppercase hover:bg-[#23392B] hover:text-[#F4F0E7] disabled:opacity-50"
+                  className="w-full border border-[#161412] px-5 py-2.5 text-xs font-semibold tracking-[0.16em] text-[#161412] uppercase hover:bg-[#161412] hover:text-[#F3ECE0] disabled:opacity-50"
                 >
                   Instant Book Now
                 </button>
@@ -375,7 +375,7 @@ export function ExperienceBookingPanel({
                 <button
                   type="button"
                   onClick={() => setShowRequestForm((v) => !v)}
-                  className="w-full border border-[#23392B] px-5 py-2.5 text-xs font-semibold tracking-[0.16em] text-[#23392B] uppercase hover:bg-[#23392B] hover:text-[#F4F0E7]"
+                  className="w-full border border-[#161412] px-5 py-2.5 text-xs font-semibold tracking-[0.16em] text-[#161412] uppercase hover:bg-[#161412] hover:text-[#F3ECE0]"
                 >
                   {showRequestForm ? "Hide Quick Enquiry" : "Quick Single-Item Request"}
                 </button>
@@ -384,7 +384,7 @@ export function ExperienceBookingPanel({
               {showRequestForm && (
                 <form
                   onSubmit={handleRequestSubmit}
-                  className="space-y-3 border-t border-[#E3DACB] pt-4"
+                  className="space-y-3 border-t border-[#E5DAC9] pt-4"
                 >
                   <input
                     required
@@ -392,7 +392,7 @@ export function ExperienceBookingPanel({
                     placeholder="Full name"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="w-full border border-[#D0B78B] bg-white px-3 py-2 text-sm"
+                    className="w-full border border-[#EA7D19] bg-white px-3 py-2 text-sm"
                   />
                   <input
                     required
@@ -400,21 +400,21 @@ export function ExperienceBookingPanel({
                     placeholder="Email address"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full border border-[#D0B78B] bg-white px-3 py-2 text-sm"
+                    className="w-full border border-[#EA7D19] bg-white px-3 py-2 text-sm"
                   />
                   <input
                     type="tel"
                     placeholder="Phone or WhatsApp (optional)"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full border border-[#D0B78B] bg-white px-3 py-2 text-sm"
+                    className="w-full border border-[#EA7D19] bg-white px-3 py-2 text-sm"
                   />
                   <textarea
                     rows={2}
                     placeholder="Hotel pickup or special notes"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    className="w-full border border-[#D0B78B] bg-white px-3 py-2 text-sm"
+                    className="w-full border border-[#EA7D19] bg-white px-3 py-2 text-sm"
                   />
                   {submitError && (
                     <p className="text-xs text-red-700">{submitError}</p>
@@ -422,7 +422,7 @@ export function ExperienceBookingPanel({
                   <button
                     type="submit"
                     disabled={submitting || Boolean(calcError)}
-                    className="inline-flex w-full items-center justify-center gap-2 bg-[#967B52] px-4 py-2.5 text-xs font-semibold tracking-wider text-white uppercase hover:bg-[#7A623F] disabled:opacity-50"
+                    className="inline-flex w-full items-center justify-center gap-2 bg-[#B4520B] px-4 py-2.5 text-xs font-semibold tracking-wider text-white uppercase hover:bg-[#7A623F] disabled:opacity-50"
                   >
                     {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                     <span>Send Quick Request</span>
@@ -437,14 +437,14 @@ export function ExperienceBookingPanel({
               href={waUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 border border-[#D0B78B] bg-white px-3 py-2 font-medium text-[#23392B] hover:border-[#23392B]"
+              className="inline-flex items-center justify-center gap-1.5 border border-[#EA7D19] bg-white px-3 py-2 font-medium text-[#161412] hover:border-[#161412]"
             >
-              <MessageSquare className="h-3.5 w-3.5 text-[#967B52]" />
+              <MessageSquare className="h-3.5 w-3.5 text-[#B4520B]" />
               <span>WhatsApp</span>
             </a>
             <Link
               href={`/plan-my-safari?experience=${experience.slug}`}
-              className="border border-[#D0B78B] bg-white px-3 py-2 font-medium text-[#23392B] hover:border-[#23392B]"
+              className="border border-[#EA7D19] bg-white px-3 py-2 font-medium text-[#161412] hover:border-[#161412]"
             >
               Add to Planner
             </Link>
@@ -453,17 +453,17 @@ export function ExperienceBookingPanel({
       </aside>
 
       {/* Mobile sticky non-obstructive CTA */}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-[#D0B78B] bg-[#FAF8F3]/95 px-4 py-3 backdrop-blur-sm lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-[#EA7D19] bg-[#FAF6EE]/95 px-4 py-3 backdrop-blur-sm lg:hidden">
         <div>
-          <p className="text-[10px] tracking-wider text-[#5A6058] uppercase">Per adult</p>
-          <p className="font-editorial text-xl font-semibold text-[#23392B]">
+          <p className="text-[10px] tracking-wider text-[#59524C] uppercase">Per adult</p>
+          <p className="font-editorial text-xl font-semibold text-[#161412]">
             {formatUsd(experience.priceCents)}
           </p>
         </div>
         <button
           type="button"
           onClick={handleAddToBasket}
-          className="bg-[#23392B] px-5 py-2.5 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase"
+          className="bg-[#161412] px-5 py-2.5 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase"
         >
           Add to My Safari
         </button>

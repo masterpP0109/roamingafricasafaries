@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 // ============================================================================
@@ -102,6 +103,8 @@ enum PaymentStatus {
 enum PaymentProvider {
   PAYNOW
   PESEPAY
+  DPO_PAY
+  ZB_SMILE_PAY
   BANK_TRANSFER
 }
 
@@ -112,6 +115,26 @@ enum PaymentAttemptStatus {
   FAILED
   EXPIRED
   RECONCILIATION_REQUIRED
+}
+
+enum PaymentRequestStatus {
+  DRAFT
+  PENDING
+  AWAITING_PAYMENT
+  PROCESSING
+  PARTIALLY_PAID
+  PAID
+  FAILED
+  EXPIRED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum VerificationStatus {
+  VERIFIED
+  NEEDS_OPERATOR_CONFIRMATION
+  UNVERIFIED
 }
 
 // ============================================================================
@@ -136,9 +159,10 @@ model User {
   assignedEnquiries  Enquiry[]          @relation("SpecialistEnquiries")
   assignedQuotations Quotation[]        @relation("SpecialistQuotations")
   assignedBookings   Booking[]          @relation("SpecialistBookings")
-  authoredArticles   JournalArticle[]
-  revisions          ContentRevision[]
-  auditLogs          AuditLog[]
+  authoredArticles       JournalArticle[]
+  revisions              ContentRevision[]
+  auditLogs              AuditLog[]
+  createdPaymentRequests PaymentRequest[]   @relation("CreatedPaymentRequests")
 }
 
 model Session {
@@ -168,10 +192,11 @@ model Customer {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  travellers Traveller[]
-  enquiries  Enquiry[]
-  quotations Quotation[]
-  bookings   Booking[]
+  travellers      Traveller[]
+  enquiries       Enquiry[]
+  quotations      Quotation[]
+  bookings        Booking[]
+  paymentRequests PaymentRequest[]
 }
 
 model Traveller {
@@ -220,6 +245,9 @@ model Destination {
   relatedSlugs           String[]
   seoTitle               String?
   seoDescription         String?
+  ogTitle                String?
+  ogDescription          String?
+  ogImage                String?
   status                 PublishStatus @default(PUBLISHED)
   sortOrder              Int           @default(0)
   createdAt              DateTime      @default(now())
@@ -294,6 +322,15 @@ model Experience {
   relatedSlugs         String[]
   seoTitle             String?
   seoDescription       String?
+  ogTitle              String?
+  ogDescription        String?
+  ogImage              String?
+  operatorName         String?
+  sourceUrl            String?
+  verifiedAt           DateTime?
+  pricingVerifiedAt    DateTime?
+  verificationStatus   VerificationStatus @default(NEEDS_OPERATOR_CONFIRMATION)
+  internalNotes        String?
   status               PublishStatus      @default(PUBLISHED)
   isFeatured           Boolean            @default(false)
   sortOrder            Int                @default(0)
@@ -389,22 +426,73 @@ model ReservationHold {
 }
 
 model Accommodation {
-  id            String        @id @default(cuid())
-  slug          String        @unique
-  name          String
-  destinationId String
-  supplierId    String?
-  style         String
-  description   String
-  featuredImage String?
-  status        PublishStatus @default(PUBLISHED)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id                  String             @id @default(cuid())
+  slug                String             @unique
+  name                String
+  destinationId       String
+  supplierId          String?
+  style               String
+  tagline             String?
+  locationLabel       String?
+  starRatingLabel     String?
+  description         String
+  priceGuideNote      String?
+  facilities          String[]
+  diningSummary       String?
+  amenities           String[]
+  nearbyAttractions   String[]
+  checkInOutPolicy    String?
+  cancellationPolicy  String?
+  featuredImage       String?
+  galleryImages       String[]
+  seoTitle            String?
+  seoDescription      String?
+  ogTitle             String?
+  ogDescription       String?
+  ogImage             String?
+  operatorName        String?
+  sourceUrl           String?
+  verifiedAt          DateTime?
+  verificationStatus  VerificationStatus @default(NEEDS_OPERATOR_CONFIRMATION)
+  internalNotes       String?
+  status              PublishStatus      @default(PUBLISHED)
+  isFeatured          Boolean            @default(false)
+  sortOrder           Int                @default(0)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
 
-  destination Destination @relation(fields: [destinationId], references: [id])
-  supplier    Supplier?   @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  destination Destination         @relation(fields: [destinationId], references: [id])
+  supplier    Supplier?           @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  rooms       AccommodationRoom[]
 
   @@index([destinationId])
+  @@index([status, sortOrder])
+}
+
+model AccommodationRoom {
+  id                  String   @id @default(cuid())
+  accommodationId     String
+  slug                String
+  name                String
+  categoryLabel       String?
+  description         String
+  bedConfiguration    String
+  maxOccupancy        Int      @default(2)
+  occupancyNote       String?
+  roomSizeNote        String?
+  amenities           String[]
+  featuredImage       String?
+  galleryImages       String[]
+  indicativePriceNote String?
+  sortOrder           Int      @default(0)
+  isAvailable         Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  accommodation Accommodation @relation(fields: [accommodationId], references: [id], onDelete: Cascade)
+
+  @@unique([accommodationId, slug])
+  @@index([accommodationId, sortOrder])
 }
 
 model SafariJourney {
@@ -435,6 +523,9 @@ model SafariJourney {
   relatedSlugs         String[]
   seoTitle             String?
   seoDescription       String?
+  ogTitle              String?
+  ogDescription        String?
+  ogImage              String?
   status               PublishStatus @default(PUBLISHED)
   isFeatured           Boolean       @default(false)
   sortOrder            Int           @default(0)
@@ -674,6 +765,7 @@ model Booking {
   invoices        Invoice[]
   documents       TravelDocument[]
   logs            CommunicationLog[]
+  paymentRequests PaymentRequest[]
 
   @@index([bookingStatus, paymentStatus])
   @@index([customerId])
@@ -838,6 +930,9 @@ model JournalArticle {
   lastReviewedAt DateTime      @default(now())
   seoTitle       String?
   seoDescription String?
+  ogTitle        String?
+  ogDescription  String?
+  ogImage        String?
   status         PublishStatus @default(PUBLISHED)
   publishedAt    DateTime      @default(now())
   createdAt      DateTime      @default(now())
@@ -850,12 +945,28 @@ model JournalArticle {
 }
 
 model MediaAsset {
-  id        String   @id @default(cuid())
-  url       String   @unique
-  altText   String
-  caption   String?
-  category  String?
-  createdAt DateTime @default(now())
+  id                String   @id @default(cuid())
+  url               String   @unique
+  title             String?
+  altText           String
+  caption           String?
+  category          String?
+  mediaType         String   @default("IMAGE")
+  destinationSlug   String?
+  experienceSlug    String?
+  accommodationSlug String?
+  imageSource       String?
+  licenseInfo       String?
+  width             Int?
+  height            Int?
+  fileSizeBytes     Int?
+  sortOrder         Int      @default(0)
+  isPublished       Boolean  @default(true)
+  isFeatured        Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @default(now()) @updatedAt
+
+  @@index([isPublished, category, sortOrder])
 }
 
 model SiteSetting {
@@ -866,23 +977,25 @@ model SiteSetting {
 }
 
 model CommunicationLog {
-  id          String    @id @default(cuid())
-  channel     String
-  recipient   String
-  subject     String
-  templateKey String
-  bodyPreview String?
-  status      String    @default("LOGGED")
-  errorText   String?
-  retryCount  Int       @default(0)
-  enquiryId   String?
-  quotationId String?
-  bookingId   String?
-  createdAt   DateTime  @default(now())
+  id               String    @id @default(cuid())
+  channel          String
+  recipient        String
+  subject          String
+  templateKey      String
+  bodyPreview      String?
+  status           String    @default("LOGGED")
+  errorText        String?
+  retryCount       Int       @default(0)
+  enquiryId        String?
+  quotationId      String?
+  bookingId        String?
+  paymentRequestId String?
+  createdAt        DateTime  @default(now())
 
-  enquiry   Enquiry?   @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
-  quotation Quotation? @relation(fields: [quotationId], references: [id], onDelete: SetNull)
-  booking   Booking?   @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  enquiry        Enquiry?        @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
+  quotation      Quotation?      @relation(fields: [quotationId], references: [id], onDelete: SetNull)
+  booking        Booking?        @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  paymentRequest PaymentRequest? @relation(fields: [paymentRequestId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
 }
@@ -927,4 +1040,100 @@ model AnalyticsEvent {
   createdAt    DateTime @default(now())
 
   @@index([eventName, createdAt])
+}
+
+// ============================================================================
+// STANDALONE CUSTOM PAYMENT LINKS & REQUESTS (/pay/[secure-token])
+// ============================================================================
+
+model PaymentRequest {
+  id                   String               @id @default(cuid())
+  referenceCode        String               @unique
+  tokenHash            String               @unique
+  encryptedToken       String?
+  createdById          String?
+  customerId           String?
+  bookingId            String?
+  quotationId          String?
+  clientName           String
+  clientEmail          String
+  clientPhone          String?
+  clientCountry        String?
+  title                String
+  description          String?
+  serviceDateLabel     String?
+  notesToClient        String?
+  internalNotes        String?
+  paymentMode          String               @default("FULL")
+  currency             String               @default("USD")
+  subtotalCents        Int
+  discountCents        Int                  @default(0)
+  taxCents             Int                  @default(0)
+  totalCents           Int
+  amountDueCents       Int
+  paidCents            Int                  @default(0)
+  refundedCents        Int                  @default(0)
+  allowPartialPayment  Boolean              @default(false)
+  status               PaymentRequestStatus @default(PENDING)
+  paymentDeadline      DateTime?
+  expiresAt            DateTime?
+  lastPaymentAttemptAt DateTime?
+  paidAt               DateTime?
+  cancelledAt          DateTime?
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  createdBy   User?                @relation("CreatedPaymentRequests", fields: [createdById], references: [id], onDelete: SetNull)
+  customer    Customer?            @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  booking     Booking?             @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  items       PaymentRequestItem[]
+  allocations PaymentAllocation[]
+  logs        CommunicationLog[]
+
+  @@index([status, createdAt])
+  @@index([clientEmail])
+}
+
+model PaymentRequestItem {
+  id               String  @id @default(cuid())
+  paymentRequestId String
+  title            String
+  description      String?
+  quantity         Int     @default(1)
+  unitPriceCents   Int
+  totalCents       Int
+  sortOrder        Int     @default(0)
+
+  paymentRequest PaymentRequest @relation(fields: [paymentRequestId], references: [id], onDelete: Cascade)
+
+  @@index([paymentRequestId, sortOrder])
+}
+
+model PaymentAllocation {
+  id                String               @id @default(cuid())
+  paymentRequestId  String
+  merchantReference String               @unique
+  idempotencyKey    String               @unique
+  provider          PaymentProvider
+  channel           String               @default("ONLINE")
+  amountCents       Int
+  currency          String               @default("USD")
+  status            PaymentAttemptStatus @default(INITIATED)
+  gatewayRef        String?
+  pollUrl           String?
+  redirectUrl       String?
+  instructions      String?
+  receiptNumber     String?              @unique
+  rawInitResponse   Json?
+  rawCallbackData   Json?
+  recordedBy        String?
+  notes             String?
+  paidAt            DateTime?
+  expiresAt         DateTime?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  paymentRequest PaymentRequest @relation(fields: [paymentRequestId], references: [id], onDelete: Cascade)
+
+  @@index([paymentRequestId, status])
 }

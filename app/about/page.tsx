@@ -11,16 +11,16 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <div className="bg-[#F4F0E7]">
-      <section className="border-b border-[#E3DACB] bg-[#23392B] py-16 text-[#F4F0E7]">
+    <div className="bg-[#F3ECE0]">
+      <section className="border-b border-[#E5DAC9] bg-[#161412] py-16 text-[#F3ECE0]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold tracking-[0.26em] text-[#D0B78B] uppercase">
+          <p className="text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
             Our Story · {BRAND.location}
           </p>
           <h1 className="mt-2 font-editorial text-4xl font-semibold sm:text-6xl">
             Human-Led Safari Craft from Victoria Falls
           </h1>
-          <p className="mt-4 max-w-2xl text-base text-[#F4F0E7]/85">
+          <p className="mt-4 max-w-2xl text-base text-[#F3ECE0]/85">
             {BRAND.tagline}
           </p>
         </div>
@@ -29,10 +29,10 @@ export default function AboutPage() {
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
           <div className="space-y-5 lg:col-span-6">
-            <h2 className="font-editorial text-3xl font-semibold text-[#23392B] sm:text-4xl">
+            <h2 className="font-editorial text-3xl font-semibold text-[#161412] sm:text-4xl">
               Air, Land &amp; Water—without guesswork
             </h2>
-            <p className="text-base leading-relaxed text-[#222622]">
+            <p className="text-base leading-relaxed text-[#231F1C]">
               Operating out of Victoria Falls, Zimbabwe under the trading style{" "}
               <strong>{BRAND.registeredTradingName}</strong>, our team connects
               travellers with authentic regional adventures spanning helicopter
@@ -40,14 +40,14 @@ export default function AboutPage() {
               Park and Botswana&apos;s Chobe, and river cruises or gorge rafting on
               the Zambezi.
             </p>
-            <p className="text-sm leading-relaxed text-[#5A6058]">
+            <p className="text-sm leading-relaxed text-[#59524C]">
               We designed this platform around a transparent promise: publish clear
               USD activity rates, never simulate false live inventory, and pair every
               tailored enquiry with an actual Victoria Falls specialist before any
               financial commitment.
             </p>
-            <div className="border border-[#E3DACB] bg-[#FAF8F3] p-5 text-xs text-[#5A6058]">
-              <p className="font-semibold text-[#23392B]">
+            <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-5 text-xs text-[#59524C]">
+              <p className="font-semibold text-[#161412]">
                 Corporate &amp; Licensing Disclosure
               </p>
               <p className="mt-1">
@@ -59,20 +59,20 @@ export default function AboutPage() {
             <div className="flex flex-wrap gap-4 pt-2">
               <Link
                 href="/plan-my-safari"
-                className="bg-[#23392B] px-6 py-3 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase hover:bg-[#18281E]"
+                className="bg-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase hover:bg-[#0F0D0C]"
               >
                 Plan My Safari
               </Link>
               <Link
                 href="/contact"
-                className="border border-[#23392B] px-6 py-3 text-xs font-semibold tracking-wider text-[#23392B] uppercase hover:bg-[#23392B] hover:text-[#F4F0E7]"
+                className="border border-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#161412] uppercase hover:bg-[#161412] hover:text-[#F3ECE0]"
               >
                 Contact Our Desk
               </Link>
             </div>
           </div>
 
-          <div className="relative aspect-[4/3] overflow-hidden border border-[#E3DACB] lg:col-span-6">
+          <div className="relative aspect-[4/3] overflow-hidden border border-[#E5DAC9] lg:col-span-6">
             <Image
               src="/images/day-lodge-stillness.jpg"
               alt="Quiet safari lodge verandah overlooking the Zambezi River"

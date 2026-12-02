@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2, FileCheck2, Lock, MessageSquare, Printer } from "lucide-react";
 import { formatUsd } from "@/lib/money";
+import { BrandMark } from "@/components/ui/BrandMark";
 
 type StorybookData = {
   referenceCode: string;
@@ -86,7 +87,7 @@ export function SafariStorybookClient({ reference }: { reference: string }) {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-20 text-center text-sm text-[#5A6058]">
+      <div className="mx-auto max-w-4xl px-4 py-20 text-center text-sm text-[#59524C]">
         Verifying secure Safari Storybook link...
       </div>
     );
@@ -95,18 +96,18 @@ export function SafariStorybookClient({ reference }: { reference: string }) {
   if (error || !quote) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20">
-        <div className="border border-[#D0B78B] bg-[#FAF8F3] p-8 text-center">
-          <Lock className="mx-auto h-8 w-8 text-[#967B52]" />
-          <h1 className="mt-3 font-editorial text-3xl font-semibold text-[#23392B]">
+        <div className="border border-[#EA7D19] bg-[#FAF6EE] p-8 text-center">
+          <Lock className="mx-auto h-8 w-8 text-[#B4520B]" />
+          <h1 className="mt-3 font-editorial text-3xl font-semibold text-[#161412]">
             Private Safari Storybook
           </h1>
-          <p className="mt-2 text-sm text-[#5A6058]">
+          <p className="mt-2 text-sm text-[#59524C]">
             {error ||
               "Access requires a valid private security token from your safari specialist."}
           </p>
           <Link
             href="/contact"
-            className="mt-6 inline-block bg-[#23392B] px-6 py-2.5 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase"
+            className="mt-6 inline-block bg-[#161412] px-6 py-2.5 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase"
           >
             Request New Link
           </Link>
@@ -170,30 +171,33 @@ export function SafariStorybookClient({ reference }: { reference: string }) {
   }
 
   return (
-    <div className="bg-[#F4F0E7] py-12">
+    <div className="bg-[#F3ECE0] py-12">
       <div className="mx-auto max-w-5xl space-y-8 px-4 sm:px-6 lg:px-8">
-        <div className="border border-[#D0B78B] bg-[#23392B] p-8 text-[#F4F0E7]">
+        <div className="border border-[#EA7D19] bg-[#161412] p-8 text-[#F3ECE0]">
+          <div className="mb-5 flex items-center justify-between border-b border-[#F3ECE0]/15 pb-4">
+            <BrandMark variant="light" showSubline={false} size="sm" />
+          </div>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold tracking-[0.24em] text-[#D0B78B] uppercase">
+              <p className="text-xs font-semibold tracking-[0.24em] text-[#EA7D19] uppercase">
                 The Safari Storybook · {quote.referenceCode}
               </p>
               <h1 className="mt-2 font-editorial text-4xl font-semibold sm:text-5xl">
                 {quote.title}
               </h1>
-              <p className="mt-2 text-sm text-[#F4F0E7]/85">
+              <p className="mt-2 text-sm text-[#F3ECE0]/85">
                 Prepared for <strong>{quote.travellerName}</strong> ·{" "}
                 {quote.travelDateLabel} · {quote.adultsCount} adult(s)
                 {quote.childrenCount > 0 ? `, ${quote.childrenCount} child(ren)` : ""}
               </p>
             </div>
-            <span className="border border-[#D0B78B] px-3 py-1.5 text-xs font-semibold tracking-wider text-[#D0B78B] uppercase">
+            <span className="border border-[#EA7D19] px-3 py-1.5 text-xs font-semibold tracking-wider text-[#EA7D19] uppercase">
               Status: {quote.status}
             </span>
           </div>
 
           {quote.versions.length > 1 && (
-            <div className="mt-5 flex flex-wrap gap-2 border-t border-[#F4F0E7]/15 pt-4 text-xs">
+            <div className="mt-5 flex flex-wrap gap-2 border-t border-[#F3ECE0]/15 pt-4 text-xs">
               {quote.versions.map((v, idx) => (
                 <button
                   key={v.versionNumber}
@@ -201,8 +205,8 @@ export function SafariStorybookClient({ reference }: { reference: string }) {
                   onClick={() => setSelectedVersionIndex(idx)}
                   className={`px-3 py-1.5 font-semibold uppercase ${
                     idx === selectedVersionIndex
-                      ? "bg-[#D0B78B] text-[#18281E]"
-                      : "border border-[#D0B78B]/40 text-[#F4F0E7]"
+                      ? "bg-[#EA7D19] text-[#0F0D0C]"
+                      : "border border-[#EA7D19]/40 text-[#F3ECE0]"
                   }`}
                 >
                   Version {v.versionNumber}
@@ -215,47 +219,47 @@ export function SafariStorybookClient({ reference }: { reference: string }) {
 
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-8">
-            <div className="border border-[#E3DACB] bg-[#FAF8F3] p-6">
-              <p className="text-xs font-semibold tracking-[0.2em] text-[#967B52] uppercase">
+            <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-6">
+              <p className="text-xs font-semibold tracking-[0.2em] text-[#B4520B] uppercase">
                 Personal Note
               </p>
-              <p className="mt-2 text-sm leading-relaxed text-[#222622]">
+              <p className="mt-2 text-sm leading-relaxed text-[#231F1C]">
                 {version.welcomeMessage}
               </p>
               {quote.assignedUser && (
-                <p className="mt-3 text-xs text-[#5A6058]">
+                <p className="mt-3 text-xs text-[#59524C]">
                   Prepared by: <strong>{quote.assignedUser.name}</strong> (
                   {quote.assignedUser.email})
                 </p>
               )}
             </div>
 
-            <div className="border border-[#E3DACB] bg-[#FAF8F3] p-6">
-              <h2 className="font-editorial text-2xl font-semibold text-[#23392B]">
+            <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-6">
+              <h2 className="font-editorial text-2xl font-semibold text-[#161412]">
                 Proposed Day-by-Day Itinerary
               </h2>
-              <p className="mt-1 text-xs text-[#967B52]">{version.routeSummary}</p>
+              <p className="mt-1 text-xs text-[#B4520B]">{version.routeSummary}</p>
               <div className="mt-4 space-y-3">
                 {days.map((d) => (
                   <div
                     key={d.day}
-                    className="border border-[#E3DACB] bg-white p-4 text-sm"
+                    className="border border-[#E5DAC9] bg-white p-4 text-sm"
                   >
-                    <p className="text-xs font-semibold tracking-wider text-[#967B52] uppercase">
+                    <p className="text-xs font-semibold tracking-wider text-[#B4520B] uppercase">
                       Day {d.day}
                     </p>
-                    <h3 className="font-editorial text-xl font-semibold text-[#23392B]">
+                    <h3 className="font-editorial text-xl font-semibold text-[#161412]">
                       {d.title}
                     </h3>
-                    <p className="mt-1 text-[#5A6058]">{d.details}</p>
+                    <p className="mt-1 text-[#59524C]">{d.details}</p>
                   </div>
                 ))}
               </div>
             </div>
 
             <div className="grid gap-6 sm:grid-cols-2">
-              <div className="border border-[#E3DACB] bg-[#FAF8F3] p-5 text-sm">
-                <h3 className="font-editorial text-xl font-semibold text-[#23392B]">
+              <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-5 text-sm">
+                <h3 className="font-editorial text-xl font-semibold text-[#161412]">
                   Inclusions
                 </h3>
                 <ul className="mt-2 space-y-1.5 text-xs">
@@ -264,11 +268,11 @@ export function SafariStorybookClient({ reference }: { reference: string }) {
                   ))}
                 </ul>
               </div>
-              <div className="border border-[#E3DACB] bg-[#FAF8F3] p-5 text-sm">
-                <h3 className="font-editorial text-xl font-semibold text-[#23392B]">
+              <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-5 text-sm">
+                <h3 className="font-editorial text-xl font-semibold text-[#161412]">
                   Exclusions
                 </h3>
-                <ul className="mt-2 space-y-1.5 text-xs text-[#5A6058]">
+                <ul className="mt-2 space-y-1.5 text-xs text-[#59524C]">
                   {version.exclusions.map((exc) => (
                     <li key={exc}>• {exc}</li>
                   ))}
@@ -276,36 +280,36 @@ export function SafariStorybookClient({ reference }: { reference: string }) {
               </div>
             </div>
 
-            <div className="border border-[#E3DACB] bg-[#FAF8F3] p-6 text-xs leading-relaxed text-[#5A6058] space-y-2">
+            <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-6 text-xs leading-relaxed text-[#59524C] space-y-2">
               <p>
-                <strong className="text-[#23392B]">Accommodation &amp; Transfers:</strong>{" "}
+                <strong className="text-[#161412]">Accommodation &amp; Transfers:</strong>{" "}
                 {version.accommodationNotes} {version.transportNotes}
               </p>
               <p>
-                <strong className="text-[#23392B]">Payment Schedule:</strong>{" "}
+                <strong className="text-[#161412]">Payment Schedule:</strong>{" "}
                 {version.paymentSchedule}
               </p>
               <p>
-                <strong className="text-[#23392B]">Cancellation Conditions:</strong>{" "}
+                <strong className="text-[#161412]">Cancellation Conditions:</strong>{" "}
                 {version.cancellationTerms}
               </p>
               <p>
-                <strong className="text-[#23392B]">Quotation Valid Until:</strong>{" "}
+                <strong className="text-[#161412]">Quotation Valid Until:</strong>{" "}
                 {new Date(quote.validUntil).toLocaleDateString("en-GB")}
               </p>
             </div>
           </div>
 
           <aside className="space-y-4 lg:col-span-4">
-            <div className="border border-[#D0B78B] bg-[#FAF8F3] p-6 lg:sticky lg:top-24">
-              <p className="text-xs font-semibold tracking-[0.2em] text-[#967B52] uppercase">
+            <div className="border border-[#EA7D19] bg-[#FAF6EE] p-6 lg:sticky lg:top-24">
+              <p className="text-xs font-semibold tracking-[0.2em] text-[#B4520B] uppercase">
                 Itemised Investment (V{version.versionNumber})
               </p>
-              <ul className="mt-4 space-y-2.5 border-b border-[#E3DACB] pb-4 text-xs">
+              <ul className="mt-4 space-y-2.5 border-b border-[#E5DAC9] pb-4 text-xs">
                 {version.items.map((item) => (
                   <li key={item.id} className="flex justify-between gap-2">
-                    <span className="text-[#222622]">{item.title}</span>
-                    <span className="font-semibold text-[#23392B]">
+                    <span className="text-[#231F1C]">{item.title}</span>
+                    <span className="font-semibold text-[#161412]">
                       {formatUsd(item.totalCents)}
                     </span>
                   </li>
@@ -313,18 +317,18 @@ export function SafariStorybookClient({ reference }: { reference: string }) {
               </ul>
 
               <div className="mt-4 flex items-baseline justify-between">
-                <span className="text-sm font-semibold text-[#23392B]">Total</span>
-                <span className="font-editorial text-3xl font-semibold text-[#23392B]">
+                <span className="text-sm font-semibold text-[#161412]">Total</span>
+                <span className="font-editorial text-3xl font-semibold text-[#161412]">
                   {formatUsd(version.totalCents)}
                 </span>
               </div>
               {quote.within30DaysOfTravel ? (
-                <p className="mt-1 text-xs font-medium text-[#967B52]">
+                <p className="mt-1 text-xs font-medium text-[#B4520B]">
                   Within 30 days of travel: full settlement ({formatUsd(version.totalCents)})
                   applies on acceptance.
                 </p>
               ) : (
-                <p className="mt-1 text-xs text-[#5A6058]">
+                <p className="mt-1 text-xs text-[#59524C]">
                   Required deposit ({version.depositPercent}%):{" "}
                   {formatUsd(Math.round((version.totalCents * version.depositPercent) / 100))}{" "}
                   · Balance later:{" "}
@@ -338,27 +342,27 @@ export function SafariStorybookClient({ reference }: { reference: string }) {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="no-print mt-4 inline-flex w-full items-center justify-center gap-1.5 border border-[#D0B78B] bg-white px-4 py-2 text-xs font-semibold text-[#23392B] hover:border-[#23392B]"
+                className="no-print mt-4 inline-flex w-full items-center justify-center gap-1.5 border border-[#EA7D19] bg-white px-4 py-2 text-xs font-semibold text-[#161412] hover:border-[#161412]"
               >
                 <Printer className="h-3.5 w-3.5" />
                 <span>Download / Print PDF Quotation</span>
               </button>
 
               {feedbackMsg && (
-                <div className="mt-4 border border-[#23392B] bg-white p-3 text-xs text-[#23392B]">
+                <div className="mt-4 border border-[#161412] bg-white p-3 text-xs text-[#161412]">
                   {feedbackMsg}
                 </div>
               )}
 
               {quote.status === "ACCEPTED" ? (
                 <div className="mt-5 space-y-3">
-                  <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#23392B]">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#161412]">
                     <CheckCircle2 className="h-4 w-4" />
                     Quotation Accepted &amp; Locked
                   </p>
                   <Link
                     href={`/checkout?quote=${encodeURIComponent(quote.referenceCode)}&token=${encodeURIComponent(token)}`}
-                    className="block w-full bg-[#23392B] px-4 py-3 text-center text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase"
+                    className="block w-full bg-[#161412] px-4 py-3 text-center text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase"
                   >
                     Proceed to Payment →
                   </Link>
@@ -367,29 +371,29 @@ export function SafariStorybookClient({ reference }: { reference: string }) {
                 isLatest && (
                   <div className="mt-5 space-y-3">
                     <div>
-                      <label className="block text-[11px] font-semibold text-[#23392B] uppercase">
+                      <label className="block text-[11px] font-semibold text-[#161412] uppercase">
                         Accepting As (Full Name)
                       </label>
                       <input
                         type="text"
                         value={acceptName}
                         onChange={(e) => setAcceptName(e.target.value)}
-                        className="mt-1 w-full border border-[#D0B78B] bg-white px-3 py-2 text-sm"
+                        className="mt-1 w-full border border-[#EA7D19] bg-white px-3 py-2 text-sm"
                       />
                     </div>
                     <button
                       type="button"
                       disabled={actionBusy}
                       onClick={handleAccept}
-                      className="inline-flex w-full items-center justify-center gap-2 bg-[#23392B] px-4 py-3 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase hover:bg-[#18281E] disabled:opacity-50"
+                      className="inline-flex w-full items-center justify-center gap-2 bg-[#161412] px-4 py-3 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase hover:bg-[#0F0D0C] disabled:opacity-50"
                     >
-                      <FileCheck2 className="h-4 w-4 text-[#D0B78B]" />
+                      <FileCheck2 className="h-4 w-4 text-[#EA7D19]" />
                       <span>Accept Quotation &amp; Pay</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowRevision((v) => !v)}
-                      className="inline-flex w-full items-center justify-center gap-2 border border-[#23392B] px-4 py-2.5 text-xs font-semibold tracking-wider text-[#23392B] uppercase"
+                      className="inline-flex w-full items-center justify-center gap-2 border border-[#161412] px-4 py-2.5 text-xs font-semibold tracking-wider text-[#161412] uppercase"
                     >
                       <MessageSquare className="h-3.5 w-3.5" />
                       <span>Request Revision</span>
@@ -399,19 +403,19 @@ export function SafariStorybookClient({ reference }: { reference: string }) {
               )}
 
               {showRevision && (
-                <form onSubmit={handleRevision} className="mt-4 space-y-2 border-t border-[#E3DACB] pt-4">
+                <form onSubmit={handleRevision} className="mt-4 space-y-2 border-t border-[#E5DAC9] pt-4">
                   <textarea
                     required
                     rows={3}
                     placeholder="What would you like adjusted?"
                     value={revisionNote}
                     onChange={(e) => setRevisionNote(e.target.value)}
-                    className="w-full border border-[#D0B78B] bg-white px-3 py-2 text-xs"
+                    className="w-full border border-[#EA7D19] bg-white px-3 py-2 text-xs"
                   />
                   <button
                     type="submit"
                     disabled={actionBusy}
-                    className="w-full bg-[#967B52] px-4 py-2 text-xs font-semibold text-white uppercase"
+                    className="w-full bg-[#B4520B] px-4 py-2 text-xs font-semibold text-white uppercase"
                   >
                     Send Revision Note
                   </button>

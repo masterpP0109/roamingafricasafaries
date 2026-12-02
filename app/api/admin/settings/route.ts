@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { UserRole } from "@prisma/client";
 import { requireStaffRole } from "@/lib/auth";
@@ -53,6 +54,10 @@ export async function PUT(request: NextRequest) {
       entityId: setting.key,
     },
   });
+
+  if (setting.key === "seo_social_settings") {
+    revalidateTag("seo-settings", "max");
+  }
 
   return NextResponse.json({ setting });
 }

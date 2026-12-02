@@ -8,6 +8,8 @@ import {
   getExperienceBySlug,
   getPublishedExperiences,
 } from "@/lib/data/public";
+import { getAppUrl } from "@/lib/brand";
+import { buildPageMetadata } from "@/lib/seo";
 import { formatUsd } from "@/lib/money";
 import { ExperienceBookingPanel } from "@/components/experiences/ExperienceBookingPanel";
 import { ExperienceCard } from "@/components/cards/ExperienceCard";
@@ -26,11 +28,16 @@ export async function generateMetadata({
   const { slug } = await params;
   const exp = await getExperienceBySlug(slug);
   if (!exp) return { title: "Experience Not Found" };
-  return {
-    title: exp.seoTitle || exp.title,
-    description: exp.seoDescription || exp.shortDescription,
-    alternates: { canonical: `/experiences/${exp.slug}` },
-  };
+  return buildPageMetadata({
+    path: `/experiences/${exp.slug}`,
+    seoTitle: exp.seoTitle,
+    seoDescription: exp.seoDescription,
+    ogTitle: exp.ogTitle,
+    ogDescription: exp.ogDescription,
+    ogImage: exp.ogImage || exp.featuredImage,
+    fallbackTitle: exp.title,
+    fallbackDescription: exp.shortDescription,
+  });
 }
 
 async function ExperienceDetailContent({
@@ -57,14 +64,53 @@ async function ExperienceDetailContent({
     .filter((item) => item.slug !== exp.slug && item.destination.slug === exp.destination.slug)
     .slice(0, 3);
 
+  const baseUrl = getAppUrl();
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: baseUrl },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Experiences",
+        item: `${baseUrl}/experiences`,
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: exp.title,
+        item: `${baseUrl}/experiences/${exp.slug}`,
+      },
+    ],
+  };
+
+  const tripJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "TouristTrip",
+    name: exp.title,
+    description: exp.shortDescription,
+    touristType: exp.category,
+    url: `${baseUrl}/experiences/${exp.slug}`,
+    image: exp.featuredImage ? `${baseUrl}${exp.featuredImage}` : undefined,
+  };
+
   return (
-    <div className="bg-[#F4F0E7] pb-20 lg:pb-0">
+    <div className="bg-[#F3ECE0] pb-20 lg:pb-0">
       <TrackView
         eventName="view_experience"
         properties={{ slug: exp.slug, category: exp.category }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(tripJsonLd) }}
+      />
 
-      <section className="relative flex min-h-[52vh] items-end bg-[#18281E]">
+      <section className="relative flex min-h-[52vh] items-end bg-[#0F0D0C]">
         <Image
           src={exp.featuredImage}
           alt={exp.title}
@@ -75,10 +121,10 @@ async function ExperienceDetailContent({
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#18281E] via-[#18281E]/50 to-transparent"
+          className="absolute inset-0 bg-gradient-to-t from-[#0F0D0C] via-[#0F0D0C]/50 to-transparent"
         />
-        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-12 pt-24 text-[#F4F0E7] sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="mb-3 text-xs text-[#D0B78B]">
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-12 pt-24 text-[#F3ECE0] sm:px-6 lg:px-8">
+          <nav aria-label="Breadcrumb" className="mb-3 text-xs text-[#EA7D19]">
             <Link href="/" className="hover:underline">
               Home
             </Link>{" "}
@@ -88,13 +134,13 @@ async function ExperienceDetailContent({
             </Link>{" "}
             / <span>{exp.title}</span>
           </nav>
-          <p className="text-xs font-semibold tracking-[0.24em] text-[#D0B78B] uppercase">
+          <p className="text-xs font-semibold tracking-[0.24em] text-[#EA7D19] uppercase">
             {exp.category} · {exp.destination.name}, {exp.destination.country}
           </p>
           <h1 className="mt-1 font-editorial text-4xl font-semibold sm:text-6xl">
             {exp.title}
           </h1>
-          <p className="mt-2 max-w-2xl text-base text-[#F4F0E7]/90">
+          <p className="mt-2 max-w-2xl text-base text-[#F3ECE0]/90">
             {exp.subtitle}
           </p>
         </div>
@@ -104,39 +150,39 @@ async function ExperienceDetailContent({
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="space-y-10 lg:col-span-8">
             {/* Quick facts */}
-            <div className="grid gap-4 border border-[#E3DACB] bg-[#FAF8F3] p-6 sm:grid-cols-4">
+            <div className="grid gap-4 border border-[#E5DAC9] bg-[#FAF6EE] p-6 sm:grid-cols-4">
               <div>
-                <p className="text-[11px] font-semibold tracking-wider text-[#967B52] uppercase">
+                <p className="text-[11px] font-semibold tracking-wider text-[#B4520B] uppercase">
                   Price
                 </p>
-                <p className="mt-1 font-editorial text-2xl font-semibold text-[#23392B]">
+                <p className="mt-1 font-editorial text-2xl font-semibold text-[#161412]">
                   {formatUsd(exp.priceCents)}
                 </p>
               </div>
               <div>
-                <p className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wider text-[#967B52] uppercase">
+                <p className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wider text-[#B4520B] uppercase">
                   <Clock className="h-3.5 w-3.5" /> Duration
                 </p>
-                <p className="mt-1 text-sm font-medium text-[#222622]">
+                <p className="mt-1 text-sm font-medium text-[#231F1C]">
                   {exp.durationLabel}
                 </p>
               </div>
               <div>
-                <p className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wider text-[#967B52] uppercase">
+                <p className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wider text-[#B4520B] uppercase">
                   <MapPin className="h-3.5 w-3.5" /> Destination
                 </p>
                 <Link
                   href={`/destinations/${exp.destination.slug}`}
-                  className="mt-1 block text-sm font-medium text-[#23392B] underline underline-offset-4"
+                  className="mt-1 block text-sm font-medium text-[#161412] underline underline-offset-4"
                 >
                   {exp.destination.name}
                 </Link>
               </div>
               <div>
-                <p className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wider text-[#967B52] uppercase">
+                <p className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wider text-[#B4520B] uppercase">
                   <Users className="h-3.5 w-3.5" /> Age &amp; Pace
                 </p>
-                <p className="mt-1 text-sm font-medium text-[#222622]">
+                <p className="mt-1 text-sm font-medium text-[#231F1C]">
                   {exp.minAge > 0 ? `Ages ${exp.minAge}+` : "All ages"} ·{" "}
                   {exp.intensity.toLowerCase()}
                 </p>
@@ -145,33 +191,33 @@ async function ExperienceDetailContent({
 
             {/* Overview & Why Special */}
             <div>
-              <h2 className="font-editorial text-3xl font-semibold text-[#23392B]">
+              <h2 className="font-editorial text-3xl font-semibold text-[#161412]">
                 Experience Overview
               </h2>
-              <p className="mt-3 text-base leading-relaxed text-[#222622]">
+              <p className="mt-3 text-base leading-relaxed text-[#231F1C]">
                 {exp.overview}
               </p>
-              <div className="mt-5 border-l-2 border-[#967B52] bg-[#FAF8F3] p-4">
-                <p className="text-xs font-semibold tracking-wider text-[#967B52] uppercase">
+              <div className="mt-5 border-l-2 border-[#B4520B] bg-[#FAF6EE] p-4">
+                <p className="text-xs font-semibold tracking-wider text-[#B4520B] uppercase">
                   Why This Experience Is Special
                 </p>
-                <p className="mt-1 text-sm text-[#222622]">{exp.whySpecial}</p>
+                <p className="mt-1 text-sm text-[#231F1C]">{exp.whySpecial}</p>
               </div>
             </div>
 
             {/* Highlights */}
             {exp.highlights.length > 0 && (
               <div>
-                <h2 className="font-editorial text-3xl font-semibold text-[#23392B]">
+                <h2 className="font-editorial text-3xl font-semibold text-[#161412]">
                   Key Highlights
                 </h2>
                 <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                   {exp.highlights.map((h) => (
                     <li
                       key={h}
-                      className="flex items-start gap-2.5 border border-[#E3DACB] bg-[#FAF8F3] p-4 text-sm"
+                      className="flex items-start gap-2.5 border border-[#E5DAC9] bg-[#FAF6EE] p-4 text-sm"
                     >
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#23392B]" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#161412]" />
                       <span>{h}</span>
                     </li>
                   ))}
@@ -182,16 +228,16 @@ async function ExperienceDetailContent({
             {/* Timeline */}
             {timeline.length > 0 && (
               <div>
-                <h2 className="font-editorial text-3xl font-semibold text-[#23392B]">
+                <h2 className="font-editorial text-3xl font-semibold text-[#161412]">
                   How the Experience Unfolds
                 </h2>
-                <ol className="mt-4 space-y-3 border-l-2 border-[#D0B78B] pl-5">
+                <ol className="mt-4 space-y-3 border-l-2 border-[#EA7D19] pl-5">
                   {timeline.map((step, i) => (
-                    <li key={i} className="bg-[#FAF8F3] p-4 border border-[#E3DACB]">
-                      <p className="text-xs font-semibold tracking-wider text-[#967B52] uppercase">
+                    <li key={i} className="bg-[#FAF6EE] p-4 border border-[#E5DAC9]">
+                      <p className="text-xs font-semibold tracking-wider text-[#B4520B] uppercase">
                         {step.time}
                       </p>
-                      <p className="mt-1 text-sm text-[#222622]">{step.detail}</p>
+                      <p className="mt-1 text-sm text-[#231F1C]">{step.detail}</p>
                     </li>
                   ))}
                 </ol>
@@ -200,27 +246,27 @@ async function ExperienceDetailContent({
 
             {/* Inclusions & Exclusions */}
             <div className="grid gap-6 sm:grid-cols-2">
-              <div className="border border-[#E3DACB] bg-[#FAF8F3] p-6">
-                <h3 className="font-editorial text-2xl font-semibold text-[#23392B]">
+              <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-6">
+                <h3 className="font-editorial text-2xl font-semibold text-[#161412]">
                   Included
                 </h3>
                 <ul className="mt-3 space-y-2 text-sm">
                   {exp.inclusions.map((inc) => (
                     <li key={inc} className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#23392B]" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#161412]" />
                       <span>{inc}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="border border-[#E3DACB] bg-[#FAF8F3] p-6">
-                <h3 className="font-editorial text-2xl font-semibold text-[#23392B]">
+              <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-6">
+                <h3 className="font-editorial text-2xl font-semibold text-[#161412]">
                   Excluded / Additional
                 </h3>
-                <ul className="mt-3 space-y-2 text-sm text-[#5A6058]">
+                <ul className="mt-3 space-y-2 text-sm text-[#59524C]">
                   {exp.exclusions.map((exc) => (
                     <li key={exc} className="flex items-start gap-2">
-                      <X className="mt-0.5 h-4 w-4 shrink-0 text-[#967B52]" />
+                      <X className="mt-0.5 h-4 w-4 shrink-0 text-[#B4520B]" />
                       <span>{exc}</span>
                     </li>
                   ))}
@@ -229,38 +275,75 @@ async function ExperienceDetailContent({
             </div>
 
             {/* Practical & Schedule */}
-            <div className="border border-[#E3DACB] bg-[#FAF8F3] p-6 space-y-3">
-              <h3 className="flex items-center gap-2 font-editorial text-2xl font-semibold text-[#23392B]">
-                <ShieldAlert className="h-5 w-5 text-[#967B52]" />
+            <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-6 space-y-3">
+              <h3 className="flex items-center gap-2 font-editorial text-2xl font-semibold text-[#161412]">
+                <ShieldAlert className="h-5 w-5 text-[#B4520B]" />
                 Practical Requirements &amp; Schedules
               </h3>
-              <p className="text-sm text-[#222622]">
+              <p className="text-sm text-[#231F1C]">
                 <strong>Departures:</strong> {exp.departureSchedule}
               </p>
-              <p className="text-sm text-[#222622]">
+              <p className="text-sm text-[#231F1C]">
                 <strong>Seasonal Availability:</strong> {exp.seasonalAvailability}
               </p>
-              <p className="text-sm text-[#5A6058]">{exp.practicalInfo}</p>
+              <p className="text-sm text-[#231F1C]">
+                <strong>Accessibility &amp; Family:</strong>{" "}
+                {exp.familySuitable ? "Family suitable" : "Adult / older teen adventure"} ·{" "}
+                {exp.accessibleFriendly
+                  ? "Accessible-friendly access available (confirm needs on booking)"
+                  : "Standard terrain / physical mobility required"}
+              </p>
+              <p className="text-sm text-[#59524C]">{exp.practicalInfo}</p>
               {exp.pricingNote && (
-                <p className="text-xs text-[#5A6058]">{exp.pricingNote}</p>
+                <p className="text-xs text-[#59524C]">{exp.pricingNote}</p>
+              )}
+              {exp.operatorName && (
+                <p className="border-t border-[#E5DAC9] pt-2.5 text-xs text-[#7A542E]">
+                  Operating Partner: {exp.operatorName} · Verification:{" "}
+                  {exp.verificationStatus.replaceAll("_", " ")}
+                </p>
               )}
             </div>
 
+            {exp.galleryImages.length > 1 && (
+              <div>
+                <h2 className="font-editorial text-3xl font-semibold text-[#161412]">
+                  Experience Gallery
+                </h2>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  {exp.galleryImages.slice(0, 4).map((imgUrl, idx) => (
+                    <div
+                      key={`${exp.slug}-gal-${idx}`}
+                      className="relative aspect-[4/3] overflow-hidden border border-[#E5DAC9] bg-[#161412]"
+                    >
+                      <Image
+                        src={imgUrl}
+                        alt={`${exp.title} photo ${idx + 1}`}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 40vw"
+                        className="object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {faqs.length > 0 && (
               <div>
-                <h2 className="font-editorial text-3xl font-semibold text-[#23392B]">
+                <h2 className="font-editorial text-3xl font-semibold text-[#161412]">
                   FAQs
                 </h2>
                 <div className="mt-4 space-y-3">
                   {faqs.map((f) => (
                     <details
                       key={f.question}
-                      className="border border-[#E3DACB] bg-[#FAF8F3] p-4"
+                      className="border border-[#E5DAC9] bg-[#FAF6EE] p-4"
                     >
-                      <summary className="cursor-pointer font-semibold text-[#23392B]">
+                      <summary className="cursor-pointer font-semibold text-[#161412]">
                         {f.question}
                       </summary>
-                      <p className="mt-2 text-sm text-[#5A6058]">{f.answer}</p>
+                      <p className="mt-2 text-sm text-[#59524C]">{f.answer}</p>
                     </details>
                   ))}
                 </div>
@@ -290,8 +373,8 @@ async function ExperienceDetailContent({
         </div>
 
         {related.length > 0 && (
-          <div className="mt-16 border-t border-[#E3DACB] pt-14">
-            <h2 className="font-editorial text-3xl font-semibold text-[#23392B]">
+          <div className="mt-16 border-t border-[#E5DAC9] pt-14">
+            <h2 className="font-editorial text-3xl font-semibold text-[#161412]">
               More in {exp.destination.name}
             </h2>
             <div className="mt-8 grid gap-6 md:grid-cols-3">

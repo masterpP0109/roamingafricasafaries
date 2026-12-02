@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getAppUrl } from "@/lib/brand";
 import {
+  getPublishedAccommodations,
   getPublishedDestinations,
   getPublishedExperiences,
   getPublishedJournalArticles,
@@ -10,18 +11,22 @@ import {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = getAppUrl();
 
-  const [destinations, experiences, journeys, articles] = await Promise.all([
-    getPublishedDestinations(),
-    getPublishedExperiences(),
-    getPublishedJourneys(),
-    getPublishedJournalArticles(),
-  ]);
+  const [destinations, accommodations, experiences, journeys, articles] =
+    await Promise.all([
+      getPublishedDestinations(),
+      getPublishedAccommodations(),
+      getPublishedExperiences(),
+      getPublishedJourneys(),
+      getPublishedJournalArticles(),
+    ]);
 
   const staticRoutes = [
     "",
     "/destinations",
+    "/accommodations",
     "/experiences",
     "/safaris",
+    "/gallery",
     "/compass",
     "/plan-my-safari",
     "/about",
@@ -43,6 +48,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...staticRoutes,
     ...destinations.map((d) => ({
       url: `${baseUrl}/destinations/${d.slug}`,
+      changeFrequency: "weekly" as const,
+      priority: 0.85,
+    })),
+    ...accommodations.map((a) => ({
+      url: `${baseUrl}/accommodations/${a.slug}`,
       changeFrequency: "weekly" as const,
       priority: 0.85,
     })),

@@ -39,16 +39,16 @@ async function ArticleBody({
   const paragraphs = article.content.split("\n\n");
 
   return (
-    <article className="bg-[#F4F0E7]">
-      <section className="border-b border-[#E3DACB] bg-[#23392B] py-16 text-[#F4F0E7]">
+    <article className="bg-[#F3ECE0]">
+      <section className="border-b border-[#E5DAC9] bg-[#161412] py-16 text-[#F3ECE0]">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold tracking-[0.24em] text-[#D0B78B] uppercase">
+          <p className="text-xs font-semibold tracking-[0.24em] text-[#EA7D19] uppercase">
             {article.category}
           </p>
           <h1 className="mt-2 font-editorial text-4xl font-semibold sm:text-5xl">
             {article.title}
           </h1>
-          <div className="mt-4 flex flex-wrap gap-4 text-xs text-[#F4F0E7]/80">
+          <div className="mt-4 flex flex-wrap gap-4 text-xs text-[#F3ECE0]/80">
             <span>By {article.authorName}</span>
             <span>
               Last reviewed:{" "}
@@ -63,7 +63,7 @@ async function ArticleBody({
       </section>
 
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="relative aspect-[16/9] overflow-hidden border border-[#E3DACB]">
+        <div className="relative aspect-[16/9] overflow-hidden border border-[#E5DAC9]">
           <Image
             src={article.featuredImage}
             alt={article.title}
@@ -74,7 +74,7 @@ async function ArticleBody({
           />
         </div>
 
-        <div className="mt-8 space-y-5 text-base leading-relaxed text-[#222622]">
+        <div className="mt-8 space-y-5 text-base leading-relaxed text-[#231F1C]">
           {paragraphs.map((p, idx) => (
             <p key={idx} className="whitespace-pre-line">
               {p}
@@ -83,17 +83,17 @@ async function ArticleBody({
         </div>
 
         {article.sourceNotes && (
-          <p className="mt-8 border-t border-[#E3DACB] pt-4 text-xs text-[#5A6058]">
+          <p className="mt-8 border-t border-[#E5DAC9] pt-4 text-xs text-[#59524C]">
             <strong>Reference note:</strong> {article.sourceNotes}
           </p>
         )}
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border border-[#D0B78B] bg-[#FAF8F3] p-6">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border border-[#EA7D19] bg-[#FAF6EE] p-6">
           <div>
-            <h2 className="font-editorial text-2xl font-semibold text-[#23392B]">
+            <h2 className="font-editorial text-2xl font-semibold text-[#161412]">
               Ready to plan around these conditions?
             </h2>
-            <p className="text-sm text-[#5A6058]">
+            <p className="text-sm text-[#59524C]">
               {article.destination
                 ? `Explore verified experiences in ${article.destination.name} or start the Safari Planner.`
                 : "Start the Personalised Safari Planner with our Victoria Falls team."}
@@ -103,14 +103,14 @@ async function ArticleBody({
             {article.destination && (
               <Link
                 href={`/destinations/${article.destination.slug}`}
-                className="border border-[#23392B] px-4 py-2.5 text-xs font-semibold tracking-wider text-[#23392B] uppercase"
+                className="border border-[#161412] px-4 py-2.5 text-xs font-semibold tracking-wider text-[#161412] uppercase"
               >
                 {article.destination.name} Guide
               </Link>
             )}
             <Link
               href="/plan-my-safari"
-              className="bg-[#23392B] px-4 py-2.5 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase"
+              className="bg-[#161412] px-4 py-2.5 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase"
             >
               Plan My Safari
             </Link>

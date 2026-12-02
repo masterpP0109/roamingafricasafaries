@@ -5,7 +5,12 @@ import "./globals.css";
 import { SavedProvider } from "@/components/saved/SavedProvider";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
-import { BRAND, getAppUrlObject } from "@/lib/brand";
+import { BRAND, getAppUrl, getAppUrlObject } from "@/lib/brand";
+import {
+  buildVersionedSocialImageUrl,
+  getGlobalSeoSocialConfig,
+  truncateForSocial,
+} from "@/lib/seo";
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
@@ -20,41 +25,98 @@ const inter = Inter({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  metadataBase: getAppUrlObject(),
-  title: {
-    default: `${BRAND.displayName} | Victoria Falls, Zambezi & Chobe`,
-    template: `%s | ${BRAND.displayName}`,
-  },
-  description:
-    "Extraordinary African journeys, thoughtfully crafted around you from Victoria Falls, Zimbabwe. Explore Air, Land & Water experiences, curated safari journeys, and tailored planning.",
-  openGraph: {
-    type: "website",
-    siteName: BRAND.displayName,
-    title: `${BRAND.displayName} — Go Where the Wild Calls`,
-    description:
-      "Victoria Falls helicopter flights, Zambezi river cruises, Chobe safaris, and personalised travel planning from local specialists.",
-    images: [{ url: "/images/hero-victoria-falls.jpg", width: 1200, height: 675 }],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const cfg = await getGlobalSeoSocialConfig();
+  const baseUrl = getAppUrl();
+  const socialImage = buildVersionedSocialImageUrl(
+    cfg.defaultOgImage,
+    cfg.ogAssetVersion
+  );
+  const ogDescription = truncateForSocial(cfg.defaultOgDescription, 155);
+
+  return {
+    metadataBase: getAppUrlObject(),
+    title: {
+      default: cfg.defaultSeoTitle,
+      template: `%s | ${cfg.siteName}`,
+    },
+    description: cfg.defaultSeoDescription,
+    alternates: { canonical: baseUrl },
+    openGraph: {
+      type: "website",
+      locale: "en_ZW",
+      url: baseUrl,
+      siteName: cfg.siteName,
+      title: cfg.defaultOgTitle,
+      description: ogDescription,
+      images: [
+        {
+          url: socialImage.url,
+          secureUrl: socialImage.url.startsWith("https://")
+            ? socialImage.url
+            : undefined,
+          width: socialImage.width,
+          height: socialImage.height,
+          type: socialImage.type,
+          alt: cfg.defaultOgTitle,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: cfg.defaultOgTitle,
+      description: ogDescription,
+      images: [socialImage.url],
+    },
+  };
+}
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const organizationJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "TravelAgency",
+    name: BRAND.displayName,
+    legalName: BRAND.registeredTradingName,
+    url: getAppUrl(),
+    logo: `${getAppUrl()}/images/logo/roamingAfricaLogo.jpeg`,
+    email: BRAND.email,
+    telephone: BRAND.phones[0],
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Victoria Falls",
+      addressCountry: "ZW",
+    },
+    areaServed: [
+      "Victoria Falls, Zimbabwe",
+      "Zambezi National Park, Zimbabwe",
+      "Chobe National Park, Botswana",
+    ],
+  };
+
   return (
     <html
       lang="en"
       className={`${cormorant.variable} ${inter.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-[#F4F0E7] text-[#222622]">
+      <body className="flex min-h-full flex-col bg-[#F3ECE0] text-[#231F1C]">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationJsonLd),
+          }}
+        />
         <SavedProvider>
-          <Suspense fallback={<div className="h-[69px] border-b border-[#E3DACB] bg-[#FAF8F3]" />}>
+          <Suspense fallback={<div className="h-[85px] border-b border-[#E5DAC9] bg-[#FAF6EE] sm:h-[113px]" />}>
             <SiteHeader />
           </Suspense>
           <main className="flex-1">{children}</main>
-          <SiteFooter />
+          <Suspense fallback={<div className="h-24 bg-[#161412]" />}>
+            <SiteFooter />
+          </Suspense>
         </SavedProvider>
       </body>
     </html>

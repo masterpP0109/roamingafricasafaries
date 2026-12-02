@@ -3,10 +3,12 @@ import { PaymentProvider } from "@prisma/client";
 export type PaymentInitiateInput = {
   merchantReference: string;
   amountCents: number;
-  currency: "USD";
+  currency: string;
   description: string;
   customerEmail: string;
   customerName: string;
+  customerPhone?: string;
+  serviceDate?: string;
   returnUrl: string;
   resultUrl: string;
 };
@@ -47,4 +49,9 @@ export interface PaymentGatewayAdapter {
   isConfigured(): boolean;
   initiatePayment(input: PaymentInitiateInput): Promise<PaymentInitiateResult>;
   verifyCallback(payload: Record<string, string>): Promise<PaymentCallbackVerification>;
+  verifyTransaction?(params: {
+    gatewayRef: string;
+    merchantReference: string;
+    pollUrl?: string;
+  }): Promise<PaymentCallbackVerification>;
 }

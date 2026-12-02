@@ -13,16 +13,16 @@ export default async function SafarisPage() {
   const journeys = await getPublishedJourneys();
 
   return (
-    <div className="bg-[#F4F0E7]">
-      <section className="border-b border-[#E3DACB] bg-[#23392B] py-16 text-[#F4F0E7]">
+    <div className="bg-[#F3ECE0]">
+      <section className="border-b border-[#E5DAC9] bg-[#161412] py-16 text-[#F3ECE0]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold tracking-[0.26em] text-[#D0B78B] uppercase">
+          <p className="text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
             Multi-Day Itineraries
           </p>
           <h1 className="mt-2 font-editorial text-4xl font-semibold sm:text-6xl">
             Signature Safari Journeys
           </h1>
-          <p className="mt-4 max-w-2xl text-base text-[#F4F0E7]/85">
+          <p className="mt-4 max-w-2xl text-base text-[#F3ECE0]/85">
             Structured itineraries combining our verified experiences across Victoria
             Falls, Zambezi National Park, and Botswana&apos;s Chobe Riverfront.
           </p>
@@ -49,17 +49,17 @@ export default async function SafarisPage() {
           ))}
         </div>
 
-        <div className="mt-14 border border-[#D0B78B] bg-[#FAF8F3] p-8 text-center">
-          <h2 className="font-editorial text-3xl font-semibold text-[#23392B]">
+        <div className="mt-14 border border-[#EA7D19] bg-[#FAF6EE] p-8 text-center">
+          <h2 className="font-editorial text-3xl font-semibold text-[#161412]">
             Every journey adapts around your pace and accommodation style
           </h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm text-[#5A6058]">
+          <p className="mx-auto mt-2 max-w-xl text-sm text-[#59524C]">
             Swap activities, add extra nights, or request boutique lodge tiers using
             our Personalised Safari Planner.
           </p>
           <Link
             href="/plan-my-safari"
-            className="mt-6 inline-block bg-[#23392B] px-6 py-3 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase hover:bg-[#18281E]"
+            className="mt-6 inline-block bg-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase hover:bg-[#0F0D0C]"
           >
             Personalise My Safari
           </Link>

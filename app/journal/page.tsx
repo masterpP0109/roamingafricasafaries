@@ -13,10 +13,10 @@ export default async function JournalPage() {
   const articles = await getPublishedJournalArticles();
 
   return (
-    <div className="bg-[#F4F0E7]">
-      <section className="border-b border-[#E3DACB] bg-[#23392B] py-16 text-[#F4F0E7]">
+    <div className="bg-[#F3ECE0]">
+      <section className="border-b border-[#E5DAC9] bg-[#161412] py-16 text-[#F3ECE0]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold tracking-[0.26em] text-[#D0B78B] uppercase">
+          <p className="text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
             Field Notes &amp; Guides
           </p>
           <h1 className="mt-2 font-editorial text-4xl font-semibold sm:text-6xl">
@@ -30,7 +30,7 @@ export default async function JournalPage() {
           {articles.map((art) => (
             <article
               key={art.id}
-              className="flex flex-col border border-[#E3DACB] bg-[#FAF8F3]"
+              className="flex flex-col border border-[#E5DAC9] bg-[#FAF6EE]"
             >
               <div className="relative aspect-[4/3]">
                 <Image
@@ -42,16 +42,16 @@ export default async function JournalPage() {
                 />
               </div>
               <div className="flex flex-1 flex-col p-6">
-                <p className="text-[11px] font-semibold tracking-[0.2em] text-[#967B52] uppercase">
+                <p className="text-[11px] font-semibold tracking-[0.2em] text-[#B4520B] uppercase">
                   {art.category}
                 </p>
-                <h2 className="mt-2 font-editorial text-2xl font-semibold text-[#23392B]">
+                <h2 className="mt-2 font-editorial text-2xl font-semibold text-[#161412]">
                   <Link href={`/journal/${art.slug}`}>{art.title}</Link>
                 </h2>
-                <p className="mt-2 text-sm text-[#5A6058]">{art.excerpt}</p>
+                <p className="mt-2 text-sm text-[#59524C]">{art.excerpt}</p>
                 <Link
                   href={`/journal/${art.slug}`}
-                  className="mt-auto pt-4 text-xs font-semibold tracking-wider text-[#23392B] uppercase"
+                  className="mt-auto pt-4 text-xs font-semibold tracking-wider text-[#161412] uppercase"
                 >
                   Read Article →
                 </Link>

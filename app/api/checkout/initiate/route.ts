@@ -22,6 +22,11 @@ import {
 import { computeDepositAndBalance, computeRemainingBalance } from "@/lib/money";
 import { getAppUrl } from "@/lib/brand";
 import { getPaymentAdapter } from "@/lib/payments/registry";
+import {
+  getAdminNotificationRecipient,
+  logAndDispatchTransactionalEmail,
+  renderBrandedEmailText,
+} from "@/lib/communications";
 import { recordAnalyticsEvent } from "@/lib/analytics";
 
 const checkoutSchema = z.object({
@@ -332,12 +337,14 @@ export async function POST(request: NextRequest) {
       100 + Math.random() * 900
     )}`;
 
-    const webhookSlug =
-      d.provider === PaymentProvider.PAYNOW
-        ? "paynow"
-        : d.provider === PaymentProvider.PESEPAY
-        ? "pesepay"
-        : "manual";
+    const webhookSlugMap: Record<PaymentProvider, string> = {
+      PAYNOW: "paynow",
+      PESEPAY: "pesepay",
+      DPO_PAY: "dpo",
+      ZB_SMILE_PAY: "zb-smilepay",
+      BANK_TRANSFER: "manual",
+    };
+    const webhookSlug = webhookSlugMap[d.provider];
 
     const initResult = await adapter.initiatePayment({
       merchantReference,
@@ -395,6 +402,40 @@ export async function POST(request: NextRequest) {
         },
       }),
     ]);
+
+    if (initResult.mode === "MANUAL_INSTRUCTION" && initResult.instructions) {
+      await logAndDispatchTransactionalEmail({
+        recipient: d.traveller.email,
+        subject: `Bank Transfer Instructions — ${bookingReference} (${merchantReference})`,
+        templateKey: "PAYMENT_INSTRUCTIONS",
+        bodyPreview: renderBrandedEmailText(
+          `Payment Instructions (${bookingReference})`,
+          [
+            `Dear ${d.traveller.fullName},`,
+            `Please complete your ${paymentType.toLowerCase()} transfer for ${description}.`,
+            initResult.instructions,
+          ].join("\n\n")
+        ),
+        bookingId,
+      });
+
+      await logAndDispatchTransactionalEmail({
+        recipient: getAdminNotificationRecipient(),
+        replyTo: d.traveller.email,
+        subject: `[Bank Transfer Initiated] ${bookingReference} — ${merchantReference}`,
+        templateKey: "ADMIN_PAYMENT_ALERT",
+        bodyPreview: renderBrandedEmailText(
+          `Bank Transfer Initiated (${bookingReference})`,
+          [
+            `Guest: ${d.traveller.fullName} (${d.traveller.email})`,
+            `Payment Reference: ${merchantReference}`,
+            `Amount Due: USD ${(amountCents / 100).toFixed(2)} (${paymentType})`,
+            `Description: ${description}`,
+          ].join("\n")
+        ),
+        bookingId,
+      });
+    }
 
     await recordAnalyticsEvent({
       eventName: "begin_checkout",

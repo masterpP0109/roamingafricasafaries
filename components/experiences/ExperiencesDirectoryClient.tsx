@@ -148,7 +148,7 @@ export function ExperiencesDirectoryClient({
   return (
     <div>
       {/* Primary filter bar */}
-      <div className="border border-[#E3DACB] bg-[#FAF8F3] p-5">
+      <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-2">
             {(["ALL", "AIR", "LAND", "WATER"] as const).map((cat) => (
@@ -161,8 +161,8 @@ export function ExperiencesDirectoryClient({
                 }}
                 className={`px-4 py-2 text-xs font-semibold tracking-wider uppercase transition-colors ${
                   category === cat
-                    ? "bg-[#23392B] text-[#F4F0E7]"
-                    : "border border-[#D0B78B] bg-white text-[#23392B] hover:border-[#23392B]"
+                    ? "bg-[#161412] text-[#F3ECE0]"
+                    : "border border-[#EA7D19] bg-white text-[#161412] hover:border-[#161412]"
                 }`}
               >
                 {cat === "ALL" ? "All Elements" : cat}
@@ -172,7 +172,7 @@ export function ExperiencesDirectoryClient({
 
           <div className="flex flex-1 flex-wrap items-center gap-3 lg:max-w-xl lg:justify-end">
             <div className="relative flex-1 min-w-[200px]">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5A6058]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#59524C]" />
               <input
                 type="search"
                 value={q}
@@ -182,7 +182,7 @@ export function ExperiencesDirectoryClient({
                 }}
                 placeholder="Search helicopter, Chobe, rafting..."
                 aria-label="Search experiences"
-                className="w-full border border-[#D0B78B] bg-white py-2 pl-9 pr-3 text-sm"
+                className="w-full border border-[#EA7D19] bg-white py-2 pl-9 pr-3 text-sm"
               />
             </div>
 
@@ -190,7 +190,7 @@ export function ExperiencesDirectoryClient({
               type="button"
               onClick={() => setShowAdvanced((v) => !v)}
               aria-expanded={showAdvanced}
-              className="inline-flex items-center gap-2 border border-[#23392B] px-4 py-2 text-xs font-semibold tracking-wider text-[#23392B] uppercase hover:bg-[#23392B] hover:text-[#F4F0E7]"
+              className="inline-flex items-center gap-2 border border-[#161412] px-4 py-2 text-xs font-semibold tracking-wider text-[#161412] uppercase hover:bg-[#161412] hover:text-[#F3ECE0]"
             >
               <Filter className="h-3.5 w-3.5" />
               <span>More Filters</span>
@@ -200,9 +200,9 @@ export function ExperiencesDirectoryClient({
 
         {/* Collapsible secondary filter panel */}
         {showAdvanced && (
-          <div className="mt-5 grid gap-4 border-t border-[#E3DACB] pt-5 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="mt-5 grid gap-4 border-t border-[#E5DAC9] pt-5 sm:grid-cols-2 lg:grid-cols-5">
             <div>
-              <label className="block text-xs font-semibold text-[#23392B] uppercase">
+              <label className="block text-xs font-semibold text-[#161412] uppercase">
                 Destination
               </label>
               <select
@@ -211,7 +211,7 @@ export function ExperiencesDirectoryClient({
                   setDestination(e.target.value);
                   syncUrl({ destination: e.target.value });
                 }}
-                className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2 text-sm"
+                className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2 text-sm"
               >
                 <option value="ALL">All Destinations</option>
                 {destinations.map((d) => (
@@ -223,7 +223,7 @@ export function ExperiencesDirectoryClient({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#23392B] uppercase">
+              <label className="block text-xs font-semibold text-[#161412] uppercase">
                 Motivation
               </label>
               <select
@@ -232,7 +232,7 @@ export function ExperiencesDirectoryClient({
                   setMotivation(e.target.value);
                   syncUrl({ motivation: e.target.value });
                 }}
-                className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2 text-sm"
+                className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2 text-sm"
               >
                 <option value="ALL">Any Interest</option>
                 <option value="wildlife">Wildlife &amp; Nature</option>
@@ -245,7 +245,7 @@ export function ExperiencesDirectoryClient({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#23392B] uppercase">
+              <label className="block text-xs font-semibold text-[#161412] uppercase">
                 Intensity
               </label>
               <select
@@ -254,7 +254,7 @@ export function ExperiencesDirectoryClient({
                   setIntensity(e.target.value);
                   syncUrl({ intensity: e.target.value });
                 }}
-                className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2 text-sm"
+                className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2 text-sm"
               >
                 <option value="ALL">Any Pace</option>
                 <option value="RELAXED">Relaxed</option>
@@ -264,7 +264,7 @@ export function ExperiencesDirectoryClient({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#23392B] uppercase">
+              <label className="block text-xs font-semibold text-[#161412] uppercase">
                 Max Price (USD)
               </label>
               <input
@@ -277,7 +277,7 @@ export function ExperiencesDirectoryClient({
                   setMaxPrice(e.target.value);
                   syncUrl({ maxPrice: e.target.value });
                 }}
-                className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2 text-sm"
+                className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2 text-sm"
               />
             </div>
 
@@ -290,7 +290,7 @@ export function ExperiencesDirectoryClient({
                     setFamilyOnly(e.target.checked);
                     syncUrl({ family: e.target.checked });
                   }}
-                  className="h-4 w-4 accent-[#23392B]"
+                  className="h-4 w-4 accent-[#161412]"
                 />
                 <span>Family suitable</span>
               </label>
@@ -302,7 +302,7 @@ export function ExperiencesDirectoryClient({
                     setAccessibleOnly(e.target.checked);
                     syncUrl({ accessible: e.target.checked });
                   }}
-                  className="h-4 w-4 accent-[#23392B]"
+                  className="h-4 w-4 accent-[#161412]"
                 />
                 <span>Accessible friendly</span>
               </label>
@@ -312,16 +312,16 @@ export function ExperiencesDirectoryClient({
       </div>
 
       {/* Active filter summary */}
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-sm text-[#5A6058]">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-sm text-[#59524C]">
         <p>
-          Showing <strong className="text-[#23392B]">{filtered.length}</strong> of{" "}
+          Showing <strong className="text-[#161412]">{filtered.length}</strong> of{" "}
           {experiences.length} verified experiences
         </p>
         {hasActiveFilters && (
           <button
             type="button"
             onClick={clearAll}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#23392B] uppercase underline underline-offset-4"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#161412] uppercase underline underline-offset-4"
           >
             <X className="h-3.5 w-3.5" />
             <span>Clear Filters</span>
@@ -331,18 +331,18 @@ export function ExperiencesDirectoryClient({
 
       {/* Results grid or empty state */}
       {filtered.length === 0 ? (
-        <div className="mt-8 border border-[#E3DACB] bg-[#FAF8F3] p-12 text-center">
-          <h3 className="font-editorial text-2xl font-semibold text-[#23392B]">
+        <div className="mt-8 border border-[#E5DAC9] bg-[#FAF6EE] p-12 text-center">
+          <h3 className="font-editorial text-2xl font-semibold text-[#161412]">
             No experiences match every active filter
           </h3>
-          <p className="mx-auto mt-2 max-w-md text-sm text-[#5A6058]">
+          <p className="mx-auto mt-2 max-w-md text-sm text-[#59524C]">
             Try clearing one of your filter criteria or explore all Air, Land, and
             Water adventures around Victoria Falls.
           </p>
           <button
             type="button"
             onClick={clearAll}
-            className="mt-5 bg-[#23392B] px-6 py-2.5 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase"
+            className="mt-5 bg-[#161412] px-6 py-2.5 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase"
           >
             Reset All Filters
           </button>

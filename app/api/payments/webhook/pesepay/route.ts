@@ -1,10 +1,10 @@
 import { NextRequest } from "next/server";
 import { PaymentProvider } from "@prisma/client";
-import { processVerifiedGatewayWebhook } from "@/app/api/payments/webhook/paynow/route";
+import { settleVerifiedGatewayCallback } from "@/lib/payments/settlement";
 
 export async function POST(request: NextRequest) {
   const json = (await request.json().catch(() => ({}))) as Record<string, string>;
-  return processVerifiedGatewayWebhook({
+  return settleVerifiedGatewayCallback({
     provider: PaymentProvider.PESEPAY,
     payload: json,
   });

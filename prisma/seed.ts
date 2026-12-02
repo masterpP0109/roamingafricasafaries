@@ -6,12 +6,22 @@ import {
   BookingStatus,
   EnquiryStage,
   ExperienceCategory,
+  PaymentAttemptStatus,
+  PaymentProvider,
+  PaymentRequestStatus,
   PaymentStatus,
   PrismaClient,
   PublishStatus,
   QuotationStatus,
   UserRole,
 } from "@prisma/client";
+import { ACCOMMODATION_SEED_DATA } from "../lib/accommodation-catalog";
+import { EXTRA_EXPERIENCES_SEED } from "../lib/extra-experiences-catalog";
+import {
+  EXPERIENCE_MEDIA_MAP,
+  GALLERY_SEED_ITEMS,
+} from "../lib/media-catalog";
+import { encryptPaymentToken } from "../lib/payment-requests";
 
 const prisma = new PrismaClient();
 
@@ -104,20 +114,21 @@ async function main() {
     {
       key: "design_tokens",
       value: {
-        wildForest: "#23392B",
-        savannah: "#967B52",
-        goldenSand: "#D0B78B",
-        ivory: "#F4F0E7",
-        charcoal: "#222622",
+        brandOrange: "#D96B16",
+        brandOrangeVibrant: "#EA7D19",
+        brandObsidian: "#161412",
+        brandIvory: "#FAF6EE",
+        brandCanvas: "#F3ECE0",
+        brandCharcoal: "#231F1C",
       },
-      description: "Brand colour palette tokens",
+      description: "Official Roaming Africa Safaris logo-derived colour tokens",
     },
   ];
 
   for (const s of settingsData) {
     await prisma.siteSetting.upsert({
       where: { key: s.key },
-      update: {},
+      update: s.key === "design_tokens" ? { value: s.value as object, description: s.description } : {},
       create: {
         key: s.key,
         value: s.value as object,
@@ -129,7 +140,14 @@ async function main() {
   // 3. Destinations (3 verified destinations directly aligned with catalogue)
   const victoriaFalls = await prisma.destination.upsert({
     where: { slug: "victoria-falls" },
-    update: {},
+    update: {
+      featuredImage: "/images/hero-victoria-falls.jpg",
+      galleryImages: [
+        "/images/hero-victoria-falls.jpg",
+        "/images/air-helicopter-falls.jpg",
+        "/images/exp-gorge-adrenaline.jpg",
+      ],
+    },
     create: {
       slug: "victoria-falls",
       name: "Victoria Falls",
@@ -186,7 +204,14 @@ async function main() {
 
   const zambeziPark = await prisma.destination.upsert({
     where: { slug: "zambezi-national-park" },
-    update: {},
+    update: {
+      featuredImage: "/images/land-zambezi-wildlife.jpg",
+      galleryImages: [
+        "/images/land-zambezi-wildlife.jpg",
+        "/images/day-game-drive.jpg",
+        "/images/water-zambezi-sunset.jpg",
+      ],
+    },
     create: {
       slug: "zambezi-national-park",
       name: "Zambezi National Park",
@@ -238,7 +263,14 @@ async function main() {
 
   const chobePark = await prisma.destination.upsert({
     where: { slug: "chobe-national-park" },
-    update: {},
+    update: {
+      featuredImage: "/images/dest-chobe-botswana.jpg",
+      galleryImages: [
+        "/images/dest-chobe-botswana.jpg",
+        "/images/land-zambezi-wildlife.jpg",
+        "/images/day-game-drive.jpg",
+      ],
+    },
     create: {
       slug: "chobe-national-park",
       name: "Chobe National Park",
@@ -1084,29 +1116,285 @@ async function main() {
   ];
 
   const experienceMap = new Map<string, string>();
+  const destinationSlugMap = new Map<string, string>([
+    ["victoria-falls", victoriaFalls.id],
+    ["zambezi-national-park", zambeziPark.id],
+    ["chobe-national-park", chobePark.id],
+  ]);
+
+  const legacyPlaceholderImages = new Set([
+    "/images/air-helicopter-falls.jpg",
+    "/images/exp-rafting-gorge.jpg",
+    "/images/water-zambezi-sunset.jpg",
+    "/images/dest-chobe-botswana.jpg",
+    "/images/land-zambezi-wildlife.jpg",
+    "/images/day-game-drive.jpg",
+    "/images/hero-victoria-falls.jpg",
+    "/images/exp-gorge-adrenaline.jpg",
+  ]);
+
   for (const exp of experiencesSeed) {
-    const record = await prisma.experience.upsert({
+    const media = EXPERIENCE_MEDIA_MAP[exp.slug];
+    const featuredImage = media?.featuredImage || exp.featuredImage;
+    const galleryImages = media?.galleryImages || [exp.featuredImage];
+
+    const existing = await prisma.experience.findUnique({
       where: { slug: exp.slug },
-      update: {},
+      select: { id: true, featuredImage: true, operatorName: true },
+    });
+
+    if (existing) {
+      const needsMediaUpgrade = legacyPlaceholderImages.has(existing.featuredImage);
+      const needsAttribution = !existing.operatorName && Boolean(media);
+      if (needsMediaUpgrade || needsAttribution) {
+        await prisma.experience.update({
+          where: { id: existing.id },
+          data: {
+            ...(needsMediaUpgrade ? { featuredImage, galleryImages } : {}),
+            ...(needsAttribution && media
+              ? {
+                  operatorName: media.operatorName,
+                  sourceUrl: media.sourceUrl,
+                  verificationStatus: media.verificationStatus,
+                  verifiedAt: new Date(),
+                }
+              : {}),
+          },
+        });
+      }
+      experienceMap.set(exp.slug, existing.id);
+    } else {
+      const record = await prisma.experience.create({
+        data: {
+          ...exp,
+          featuredImage,
+          galleryImages,
+          operatorName: media?.operatorName,
+          sourceUrl: media?.sourceUrl,
+          verificationStatus: media?.verificationStatus || "NEEDS_OPERATOR_CONFIRMATION",
+          verifiedAt: media?.verificationStatus === "VERIFIED" ? new Date() : null,
+          supplierId: localOpsSupplier.id,
+          bookingMode: BookingMode.ASSISTED,
+          pricingModel: "PER_PERSON",
+          pricingNote:
+            "Published USD per-person activity rate; statutory park/aviation fees and bespoke transfer arrangements confirmed on quotation.",
+          status: PublishStatus.PUBLISHED,
+          relatedSlugs: [],
+        },
+      });
+      experienceMap.set(exp.slug, record.id);
+    }
+  }
+
+  // 5b. Additional catalogued experiences discovered in local /public/images/Experiences
+  for (const extra of EXTRA_EXPERIENCES_SEED) {
+    const destId = destinationSlugMap.get(extra.destinationSlug) || victoriaFalls.id;
+    const record = await prisma.experience.upsert({
+      where: { slug: extra.slug },
+      update: {
+        featuredImage: extra.featuredImage,
+        galleryImages: extra.galleryImages,
+      },
       create: {
-        ...exp,
+        slug: extra.slug,
+        title: extra.title,
+        subtitle: extra.subtitle,
+        category: extra.category,
+        destinationId: destId,
         supplierId: localOpsSupplier.id,
-        bookingMode: BookingMode.ASSISTED,
-        pricingModel: exp.slug.includes("helicopter") || exp.slug.includes("rafting") ? "PER_PERSON" : "PER_PERSON",
+        shortDescription: extra.shortDescription,
+        overview: extra.overview,
+        whySpecial: extra.whySpecial,
+        durationLabel: extra.durationLabel,
+        durationHours: extra.durationHours,
+        priceCents: extra.priceCents,
+        currency: "USD",
+        pricingModel: "PER_PERSON",
         pricingNote:
-          "Published USD per-person activity rate; statutory park/aviation fees and bespoke transfer arrangements confirmed on quotation.",
-        status: PublishStatus.PUBLISHED,
-        galleryImages: [exp.featuredImage],
+          "Tailored on request — retail USD pricing confirmed with operator prior to booking.",
+        bookingMode: BookingMode.ASSISTED,
+        intensity: extra.intensity,
+        familySuitable: extra.familySuitable,
+        accessibleFriendly: extra.accessibleFriendly,
+        minAge: extra.minAge,
+        departureSchedule: extra.departureSchedule,
+        seasonalAvailability: extra.seasonalAvailability,
+        highlights: extra.highlights,
+        timeline: extra.timeline,
+        inclusions: extra.inclusions,
+        exclusions: extra.exclusions,
+        practicalInfo: extra.practicalInfo,
+        motivations: extra.motivations,
+        featuredImage: extra.featuredImage,
+        galleryImages: extra.galleryImages,
         relatedSlugs: [],
+        operatorName: extra.operatorName,
+        sourceUrl: extra.sourceUrl,
+        verificationStatus: extra.verificationStatus,
+        internalNotes: extra.internalNotes,
+        status: PublishStatus.PUBLISHED,
+        isFeatured: false,
+        sortOrder: extra.sortOrder,
       },
     });
-    experienceMap.set(exp.slug, record.id);
+    experienceMap.set(extra.slug, record.id);
+  }
+
+  // Non-destructive safeguard: archive/unpublish any historical Canoe Tour experiences or media
+  // without deleting historical bookings or transaction records.
+  const canoeExperiences = await prisma.experience.findMany({
+    where: {
+      OR: [
+        { slug: { contains: "canoe", mode: "insensitive" } },
+        { title: { contains: "canoe", mode: "insensitive" } },
+      ],
+    },
+    select: { id: true, slug: true, title: true },
+  });
+  if (canoeExperiences.length > 0) {
+    await prisma.experience.updateMany({
+      where: { id: { in: canoeExperiences.map((c) => c.id) } },
+      data: { status: PublishStatus.ARCHIVED, isFeatured: false },
+    });
+    const flaggedItems = await prisma.itineraryItem.findMany({
+      where: { experienceId: { in: canoeExperiences.map((c) => c.id) } },
+      select: {
+        id: true,
+        title: true,
+        day: { select: { journey: { select: { slug: true, title: true } } } },
+      },
+    });
+    if (flaggedItems.length > 0) {
+      console.warn(
+        "Review required: itinerary items reference archived canoe tours:",
+        flaggedItems.map((i) => `${i.day.journey.slug} -> ${i.title}`)
+      );
+    }
+  }
+
+  await prisma.mediaAsset.updateMany({
+    where: {
+      OR: [
+        { url: { contains: "canoe", mode: "insensitive" } },
+        { title: { contains: "canoe", mode: "insensitive" } },
+        { altText: { contains: "canoe", mode: "insensitive" } },
+        { caption: { contains: "canoe", mode: "insensitive" } },
+        { experienceSlug: { contains: "canoe", mode: "insensitive" } },
+      ],
+    },
+    data: { isPublished: false, isFeatured: false },
+  });
+
+  // 5c. Verified Victoria Falls Accommodations & Distinct Room Categories
+  for (const acc of ACCOMMODATION_SEED_DATA) {
+    const destId = destinationSlugMap.get(acc.destinationSlug) || victoriaFalls.id;
+    const accommodation = await prisma.accommodation.upsert({
+      where: { slug: acc.slug },
+      update: {},
+      create: {
+        slug: acc.slug,
+        name: acc.name,
+        destinationId: destId,
+        style: acc.style,
+        tagline: acc.tagline,
+        locationLabel: acc.locationLabel,
+        starRatingLabel: acc.starRatingLabel,
+        description: acc.description,
+        priceGuideNote: acc.priceGuideNote,
+        facilities: acc.facilities,
+        diningSummary: acc.diningSummary,
+        amenities: acc.amenities,
+        nearbyAttractions: acc.nearbyAttractions,
+        checkInOutPolicy: acc.checkInOutPolicy,
+        cancellationPolicy: acc.cancellationPolicy,
+        featuredImage: acc.featuredImage,
+        galleryImages: acc.galleryImages,
+        operatorName: acc.operatorName,
+        sourceUrl: acc.sourceUrl,
+        verifiedAt: acc.verificationStatus === "VERIFIED" ? new Date() : null,
+        verificationStatus: acc.verificationStatus,
+        status: PublishStatus.PUBLISHED,
+        isFeatured: acc.isFeatured,
+        sortOrder: acc.sortOrder,
+      },
+    });
+
+    for (const room of acc.rooms) {
+      await prisma.accommodationRoom.upsert({
+        where: {
+          accommodationId_slug: {
+            accommodationId: accommodation.id,
+            slug: room.slug,
+          },
+        },
+        update: {},
+        create: {
+          accommodationId: accommodation.id,
+          slug: room.slug,
+          name: room.name,
+          categoryLabel: room.categoryLabel,
+          description: room.description,
+          bedConfiguration: room.bedConfiguration,
+          maxOccupancy: room.maxOccupancy,
+          occupancyNote: room.occupancyNote,
+          roomSizeNote: room.roomSizeNote,
+          amenities: room.amenities,
+          featuredImage: room.featuredImage,
+          galleryImages: room.galleryImages,
+          indicativePriceNote: room.indicativePriceNote,
+          sortOrder: room.sortOrder,
+        },
+      });
+    }
+  }
+
+  // 5d. Dedicated Photography Gallery Media Assets
+  for (const item of GALLERY_SEED_ITEMS) {
+    await prisma.mediaAsset.upsert({
+      where: { url: item.url },
+      update: {
+        title: item.title,
+        altText: item.altText,
+        caption: item.caption,
+        category: item.category,
+        destinationSlug: item.destinationSlug,
+        experienceSlug: item.experienceSlug,
+        accommodationSlug: item.accommodationSlug,
+        sortOrder: item.sortOrder,
+        isPublished: true,
+        isFeatured: Boolean(item.isFeatured),
+      },
+      create: {
+        url: item.url,
+        title: item.title,
+        altText: item.altText,
+        caption: item.caption,
+        category: item.category,
+        mediaType: "IMAGE",
+        destinationSlug: item.destinationSlug,
+        experienceSlug: item.experienceSlug,
+        accommodationSlug: item.accommodationSlug,
+        imageSource: item.imageSource,
+        licenseInfo: item.licenseInfo,
+        sortOrder: item.sortOrder,
+        isPublished: true,
+        isFeatured: Boolean(item.isFeatured),
+      },
+    });
   }
 
   // 6. Curated Safari Journeys (2 indicative journeys composed exclusively from verified experiences)
   const journey1 = await prisma.safariJourney.upsert({
     where: { slug: "victoria-falls-zambezi-escape" },
-    update: {},
+    update: {
+      featuredImage: "/images/water-zambezi-sunset.jpg",
+      galleryImages: [
+        "/images/hero-victoria-falls.jpg",
+        "/images/day-game-drive.jpg",
+        "/images/air-helicopter-falls.jpg",
+        "/images/water-zambezi-sunset.jpg",
+      ],
+    },
     create: {
       slug: "victoria-falls-zambezi-escape",
       title: "The Victoria Falls & Zambezi Escape",
@@ -1272,7 +1560,14 @@ async function main() {
 
   const journey2 = await prisma.safariJourney.upsert({
     where: { slug: "falls-river-chobe-discovery" },
-    update: {},
+    update: {
+      featuredImage: "/images/dest-chobe-botswana.jpg",
+      galleryImages: [
+        "/images/dest-chobe-botswana.jpg",
+        "/images/air-helicopter-falls.jpg",
+        "/images/water-zambezi-sunset.jpg",
+      ],
+    },
     create: {
       slug: "falls-river-chobe-discovery",
       title: "Beyond the Zambezi: Falls & Chobe Discovery",
@@ -1750,6 +2045,94 @@ async function main() {
       },
     });
     console.log(`Seeded Demo Booking Passport: ${demoBooking.referenceCode}`);
+  }
+
+  // 9. Demo Standalone Custom Payment Link (/pay/demo-payment-link-token-2026)
+  // Illustrates $2,000 itinerary with $500 deposit received and $1,500 outstanding balance.
+  const demoPayToken = "demo-payment-link-token-2026";
+  const existingPayReq = await prisma.paymentRequest.findUnique({
+    where: { referenceCode: "RAS-PR-DEMO01" },
+  });
+  if (!existingPayReq) {
+    await prisma.paymentRequest.create({
+      data: {
+        referenceCode: "RAS-PR-DEMO01",
+        tokenHash: sha256(demoPayToken),
+        encryptedToken: encryptPaymentToken(demoPayToken),
+        createdById: adminUser.id,
+        customerId: demoCustomer.id,
+        clientName: "Demo Preview Traveller",
+        clientEmail: "preview.guest@example.com",
+        clientPhone: "+263 71 000 0000",
+        clientCountry: "United Kingdom",
+        title: "Demo Preview — Bespoke 5-Day Victoria Falls & Chobe Quotation",
+        description:
+          "Demonstration standalone payment request showing deposit settled ($500) and remaining balance payable ($1,500) independent of cart checkout.",
+        serviceDateLabel: "September 2027",
+        notesToClient:
+          "Thank you for choosing Roaming Africa Safaris. Your US$500 deposit has been reconciled; the remaining balance of US$1,500 is due 30 days before travel.",
+        paymentMode: "BALANCE",
+        currency: "USD",
+        subtotalCents: 200000,
+        discountCents: 0,
+        taxCents: 0,
+        totalCents: 200000,
+        amountDueCents: 150000,
+        paidCents: 50000,
+        refundedCents: 0,
+        allowPartialPayment: false,
+        status: PaymentRequestStatus.PARTIALLY_PAID,
+        paymentDeadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        expiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
+        items: {
+          create: [
+            {
+              title: "Victoria Falls Riverfront Lodge (4 Nights, 2 Adults)",
+              description: "Tailored bed & breakfast accommodation arrangement",
+              quantity: 1,
+              unitPriceCents: 124000,
+              totalCents: 124000,
+              sortOrder: 1,
+            },
+            {
+              title: "Full Day Chobe Safari & Sunset Cruise Package",
+              description: "2 Adults — boat safari, 4x4 drive & upper Zambezi cruise",
+              quantity: 2,
+              unitPriceCents: 28000,
+              totalCents: 56000,
+              sortOrder: 2,
+            },
+            {
+              title: "Victoria Falls Airport & Local Transfers",
+              description: "Private return VFA airport & activity transfers",
+              quantity: 1,
+              unitPriceCents: 20000,
+              totalCents: 20000,
+              sortOrder: 3,
+            },
+          ],
+        },
+        allocations: {
+          create: [
+            {
+              merchantReference: "RAS-PR-DEMO01-DEP",
+              idempotencyKey: "demo-seed-deposit-500",
+              provider: PaymentProvider.BANK_TRANSFER,
+              channel: "OFFLINE_BANK",
+              amountCents: 50000,
+              currency: "USD",
+              status: PaymentAttemptStatus.VERIFIED,
+              gatewayRef: "DEMO-EFT-50000",
+              receiptNumber: "RCP-PR-DEMO01",
+              recordedBy: "Finance & Reconciliation Desk",
+              notes: "Initial US$500 deposit reconciled.",
+              paidAt: new Date(),
+            },
+          ],
+        },
+      },
+    });
+    console.log("Seeded Demo Standalone Payment Link: RAS-PR-DEMO01");
   }
 
   console.log("Seed completed successfully.");

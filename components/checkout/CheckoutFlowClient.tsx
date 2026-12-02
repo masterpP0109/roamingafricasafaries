@@ -146,7 +146,7 @@ export function CheckoutFlowClient() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-20 text-center text-sm text-[#5A6058]">
+      <div className="mx-auto max-w-4xl px-4 py-20 text-center text-sm text-[#59524C]">
         Preparing secure checkout...
       </div>
     );
@@ -155,22 +155,22 @@ export function CheckoutFlowClient() {
   if (loadError || !quote) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20">
-        <div className="border border-[#D0B78B] bg-[#FAF8F3] p-8 text-center">
-          <Lock className="mx-auto h-8 w-8 text-[#967B52]" />
-          <h1 className="mt-3 font-editorial text-3xl font-semibold text-[#23392B]">
+        <div className="border border-[#EA7D19] bg-[#FAF6EE] p-8 text-center">
+          <Lock className="mx-auto h-8 w-8 text-[#B4520B]" />
+          <h1 className="mt-3 font-editorial text-3xl font-semibold text-[#161412]">
             Protected Booking Checkout
           </h1>
-          <p className="mt-2 text-sm text-[#5A6058]">{loadError}</p>
+          <p className="mt-2 text-sm text-[#59524C]">{loadError}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link
               href="/plan-my-safari"
-              className="bg-[#23392B] px-5 py-2.5 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase"
+              className="bg-[#161412] px-5 py-2.5 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase"
             >
               Plan My Safari
             </Link>
             <Link
               href="/my-safari"
-              className="border border-[#23392B] px-5 py-2.5 text-xs font-semibold tracking-wider text-[#23392B] uppercase"
+              className="border border-[#161412] px-5 py-2.5 text-xs font-semibold tracking-wider text-[#161412] uppercase"
             >
               Open Journey Passport
             </Link>
@@ -235,28 +235,28 @@ export function CheckoutFlowClient() {
   }
 
   return (
-    <div className="bg-[#F4F0E7] py-12">
+    <div className="bg-[#F3ECE0] py-12">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* 3-Step Indicator */}
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[#E3DACB] pb-4">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[#E5DAC9] pb-4">
           <div>
-            <p className="text-xs font-semibold tracking-[0.22em] text-[#967B52] uppercase">
+            <p className="text-xs font-semibold tracking-[0.22em] text-[#B4520B] uppercase">
               Guest Checkout · No Account Required
             </p>
-            <h1 className="font-editorial text-3xl font-semibold text-[#23392B]">
+            <h1 className="font-editorial text-3xl font-semibold text-[#161412]">
               Complete Your Booking
             </h1>
           </div>
           <div className="flex items-center gap-3 text-xs font-semibold uppercase">
-            <span className={step >= 1 ? "text-[#23392B]" : "text-[#5A6058]"}>
+            <span className={step >= 1 ? "text-[#161412]" : "text-[#59524C]"}>
               1. Traveller Details
             </span>
             <span>→</span>
-            <span className={step >= 2 ? "text-[#23392B]" : "text-[#5A6058]"}>
+            <span className={step >= 2 ? "text-[#161412]" : "text-[#59524C]"}>
               2. Booking Review
             </span>
             <span>→</span>
-            <span className={step >= 3 ? "text-[#23392B]" : "text-[#5A6058]"}>
+            <span className={step >= 3 ? "text-[#161412]" : "text-[#59524C]"}>
               3. Secure Payment
             </span>
           </div>
@@ -265,13 +265,13 @@ export function CheckoutFlowClient() {
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-7">
             {step === 1 && (
-              <div className="space-y-4 border border-[#E3DACB] bg-[#FAF8F3] p-6 sm:p-8">
-                <h2 className="font-editorial text-2xl font-semibold text-[#23392B]">
+              <div className="space-y-4 border border-[#E5DAC9] bg-[#FAF6EE] p-6 sm:p-8">
+                <h2 className="font-editorial text-2xl font-semibold text-[#161412]">
                   Step 1 — Lead Traveller Details
                 </h2>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-semibold text-[#23392B] uppercase">
+                    <label className="block text-xs font-semibold text-[#161412] uppercase">
                       Full Name *
                     </label>
                     <input
@@ -279,11 +279,11 @@ export function CheckoutFlowClient() {
                       type="text"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2.5 text-sm"
+                      className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#23392B] uppercase">
+                    <label className="block text-xs font-semibold text-[#161412] uppercase">
                       Email Address (for receipts) *
                     </label>
                     <input
@@ -291,14 +291,14 @@ export function CheckoutFlowClient() {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2.5 text-sm"
+                      className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm"
                     />
                   </div>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-semibold text-[#23392B] uppercase">
+                    <label className="block text-xs font-semibold text-[#161412] uppercase">
                       Phone / WhatsApp *
                     </label>
                     <input
@@ -306,31 +306,31 @@ export function CheckoutFlowClient() {
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2.5 text-sm"
+                      className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#23392B] uppercase">
+                    <label className="block text-xs font-semibold text-[#161412] uppercase">
                       Country of Residence
                     </label>
                     <input
                       type="text"
                       value={country}
                       onChange={(e) => setCountry(e.target.value)}
-                      className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2.5 text-sm"
+                      className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#23392B] uppercase">
+                  <label className="block text-xs font-semibold text-[#161412] uppercase">
                     Hotel Pickup / Dietary Notes
                   </label>
                   <textarea
                     rows={2}
                     value={dietaryOrNotes}
                     onChange={(e) => setDietaryOrNotes(e.target.value)}
-                    className="mt-1.5 w-full border border-[#D0B78B] bg-white px-3 py-2 text-sm"
+                    className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2 text-sm"
                   />
                 </div>
 
@@ -339,7 +339,7 @@ export function CheckoutFlowClient() {
                     type="button"
                     disabled={!fullName.trim() || !email.trim() || !phone.trim()}
                     onClick={() => setStep(2)}
-                    className="bg-[#23392B] px-6 py-3 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase disabled:opacity-50"
+                    className="bg-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase disabled:opacity-50"
                   >
                     Continue to Booking Review →
                   </button>
@@ -348,12 +348,12 @@ export function CheckoutFlowClient() {
             )}
 
             {step === 2 && (
-              <div className="space-y-5 border border-[#E3DACB] bg-[#FAF8F3] p-6 sm:p-8">
-                <h2 className="font-editorial text-2xl font-semibold text-[#23392B]">
+              <div className="space-y-5 border border-[#E5DAC9] bg-[#FAF6EE] p-6 sm:p-8">
+                <h2 className="font-editorial text-2xl font-semibold text-[#161412]">
                   Step 2 — Review Conditions &amp; Payment Schedule
                 </h2>
-                <div className="border border-[#E3DACB] bg-white p-4 text-xs leading-relaxed text-[#5A6058]">
-                  <p className="font-semibold text-[#23392B]">
+                <div className="border border-[#E5DAC9] bg-white p-4 text-xs leading-relaxed text-[#59524C]">
+                  <p className="font-semibold text-[#161412]">
                     Cancellation &amp; Booking Terms
                   </p>
                   <p className="mt-1">{version.cancellationTerms}</p>
@@ -362,7 +362,7 @@ export function CheckoutFlowClient() {
                 {!bookingRef && (
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xs font-semibold tracking-wider text-[#23392B] uppercase">
+                      <p className="text-xs font-semibold tracking-wider text-[#161412] uppercase">
                         How much would you like to pay?
                       </p>
                       {within30Days && (
@@ -374,8 +374,8 @@ export function CheckoutFlowClient() {
                     <label
                       className={`flex items-center justify-between border p-4 ${
                         within30Days
-                          ? "cursor-not-allowed border-[#E3DACB] bg-[#F4F0E7] opacity-60"
-                          : "cursor-pointer border-[#D0B78B] bg-white"
+                          ? "cursor-not-allowed border-[#E5DAC9] bg-[#F3ECE0] opacity-60"
+                          : "cursor-pointer border-[#EA7D19] bg-white"
                       }`}
                     >
                       <span className="flex items-center gap-3 text-sm">
@@ -385,11 +385,11 @@ export function CheckoutFlowClient() {
                           disabled={within30Days}
                           checked={effectiveChoice === "DEPOSIT"}
                           onChange={() => setPaymentChoice("DEPOSIT")}
-                          className="accent-[#23392B]"
+                          className="accent-[#161412]"
                         />
                         <span>
                           <strong>Pay {version.depositPercent}% deposit</strong>
-                          <span className="block text-xs text-[#5A6058]">
+                          <span className="block text-xs text-[#59524C]">
                             {within30Days
                               ? "Unavailable within 30 days of travel"
                               : `Secure your safari with an initial payment; ${formatUsd(
@@ -398,39 +398,39 @@ export function CheckoutFlowClient() {
                           </span>
                         </span>
                       </span>
-                      <span className="font-semibold text-[#23392B]">
+                      <span className="font-semibold text-[#161412]">
                         {formatUsd(depositCents)}
                       </span>
                     </label>
-                    <label className="flex cursor-pointer items-center justify-between border border-[#D0B78B] bg-white p-4">
+                    <label className="flex cursor-pointer items-center justify-between border border-[#EA7D19] bg-white p-4">
                       <span className="flex items-center gap-3 text-sm">
                         <input
                           type="radio"
                           name="payChoice"
                           checked={effectiveChoice === "FULL"}
                           onChange={() => setPaymentChoice("FULL")}
-                          className="accent-[#23392B]"
+                          className="accent-[#161412]"
                         />
                         <span>
                           <strong>Pay in full</strong>
-                          <span className="block text-xs text-[#5A6058]">
+                          <span className="block text-xs text-[#59524C]">
                             Settle the entire booking amount today
                           </span>
                         </span>
                       </span>
-                      <span className="font-semibold text-[#23392B]">
+                      <span className="font-semibold text-[#161412]">
                         {formatUsd(version.totalCents)}
                       </span>
                     </label>
                   </div>
                 )}
 
-                <label className="flex items-start gap-2.5 text-xs text-[#222622]">
+                <label className="flex items-start gap-2.5 text-xs text-[#231F1C]">
                   <input
                     type="checkbox"
                     checked={acceptedTerms}
                     onChange={(e) => setAcceptedTerms(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-[#23392B]"
+                    className="mt-0.5 h-4 w-4 accent-[#161412]"
                   />
                   <span>
                     I confirm the traveller details above and accept the{" "}
@@ -449,7 +449,7 @@ export function CheckoutFlowClient() {
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    className="border border-[#23392B] px-5 py-2.5 text-xs font-semibold uppercase"
+                    className="border border-[#161412] px-5 py-2.5 text-xs font-semibold uppercase"
                   >
                     ← Back
                   </button>
@@ -457,7 +457,7 @@ export function CheckoutFlowClient() {
                     type="button"
                     disabled={!acceptedTerms}
                     onClick={() => setStep(3)}
-                    className="bg-[#23392B] px-6 py-3 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase disabled:opacity-50"
+                    className="bg-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase disabled:opacity-50"
                   >
                     Continue to Payment →
                   </button>
@@ -466,15 +466,15 @@ export function CheckoutFlowClient() {
             )}
 
             {step === 3 && (
-              <div className="space-y-5 border border-[#E3DACB] bg-[#FAF8F3] p-6 sm:p-8">
+              <div className="space-y-5 border border-[#E5DAC9] bg-[#FAF6EE] p-6 sm:p-8">
                 <div className="flex items-center justify-between">
-                  <h2 className="font-editorial text-2xl font-semibold text-[#23392B]">
+                  <h2 className="font-editorial text-2xl font-semibold text-[#161412]">
                     Step 3 — Select Payment Channel
                   </h2>
-                  <ShieldCheck className="h-5 w-5 text-[#23392B]" />
+                  <ShieldCheck className="h-5 w-5 text-[#161412]" />
                 </div>
 
-                <p className="text-xs text-[#5A6058]">
+                <p className="text-xs text-[#59524C]">
                   We never collect or store raw card numbers or CVC codes on our servers.
                   Online gateways redirect to their hosted checkout when merchant keys are
                   active; USD Bank Transfer generates an immediate verified payment reference.
@@ -486,8 +486,8 @@ export function CheckoutFlowClient() {
                       key={m.provider}
                       className={`flex cursor-pointer items-start justify-between gap-4 border p-4 ${
                         provider === m.provider
-                          ? "border-[#23392B] bg-white ring-1 ring-[#23392B]"
-                          : "border-[#E3DACB] bg-white"
+                          ? "border-[#161412] bg-white ring-1 ring-[#161412]"
+                          : "border-[#E5DAC9] bg-white"
                       } ${!m.configured ? "opacity-75" : ""}`}
                     >
                       <span className="flex items-start gap-3">
@@ -496,13 +496,13 @@ export function CheckoutFlowClient() {
                           name="provider"
                           checked={provider === m.provider}
                           onChange={() => setProvider(m.provider)}
-                          className="mt-1 accent-[#23392B]"
+                          className="mt-1 accent-[#161412]"
                         />
                         <span>
-                          <span className="block text-sm font-semibold text-[#23392B]">
+                          <span className="block text-sm font-semibold text-[#161412]">
                             {m.displayName}
                           </span>
-                          <span className="mt-0.5 block text-xs text-[#5A6058]">
+                          <span className="mt-0.5 block text-xs text-[#59524C]">
                             {m.description}
                           </span>
                         </span>
@@ -510,7 +510,7 @@ export function CheckoutFlowClient() {
                       <span
                         className={`shrink-0 px-2 py-0.5 text-[10px] font-semibold uppercase ${
                           m.configured
-                            ? "bg-[#23392B] text-[#F4F0E7]"
+                            ? "bg-[#161412] text-[#F3ECE0]"
                             : "bg-amber-100 text-amber-900"
                         }`}
                       >
@@ -530,7 +530,7 @@ export function CheckoutFlowClient() {
                   <button
                     type="button"
                     onClick={() => setStep(2)}
-                    className="border border-[#23392B] px-5 py-2.5 text-xs font-semibold uppercase"
+                    className="border border-[#161412] px-5 py-2.5 text-xs font-semibold uppercase"
                   >
                     ← Back
                   </button>
@@ -538,19 +538,19 @@ export function CheckoutFlowClient() {
                     type="button"
                     disabled={submitting}
                     onClick={submitCheckout}
-                    className="inline-flex items-center gap-2 bg-[#23392B] px-7 py-3.5 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase disabled:opacity-50"
+                    className="inline-flex items-center gap-2 bg-[#161412] px-7 py-3.5 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase disabled:opacity-50"
                   >
                     {submitting ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
-                      <CheckCircle2 className="h-4 w-4 text-[#D0B78B]" />
+                      <CheckCircle2 className="h-4 w-4 text-[#EA7D19]" />
                     )}
                     <span>
                       Continue to Secure Payment — {formatUsd(dueTodayCents)}
                     </span>
                   </button>
                 </div>
-                <p className="text-center text-[11px] text-[#5A6058]">
+                <p className="text-center text-[11px] text-[#59524C]">
                   Card details are entered directly on the payment provider&apos;s
                   secure website.
                 </p>
@@ -560,23 +560,23 @@ export function CheckoutFlowClient() {
 
           {/* Persistent Summary */}
           <aside className="lg:col-span-5">
-            <div className="border border-[#D0B78B] bg-[#FAF8F3] p-6 lg:sticky lg:top-24">
-              <p className="text-xs font-semibold tracking-[0.2em] text-[#967B52] uppercase">
+            <div className="border border-[#EA7D19] bg-[#FAF6EE] p-6 lg:sticky lg:top-24">
+              <p className="text-xs font-semibold tracking-[0.2em] text-[#B4520B] uppercase">
                 Booking Summary · {quote.referenceCode}
               </p>
-              <h3 className="mt-1 font-editorial text-2xl font-semibold text-[#23392B]">
+              <h3 className="mt-1 font-editorial text-2xl font-semibold text-[#161412]">
                 {quote.title}
               </h3>
-              <p className="mt-1 text-xs text-[#5A6058]">
+              <p className="mt-1 text-xs text-[#59524C]">
                 {quote.travelDateLabel} · {quote.adultsCount} adult(s)
                 {quote.childrenCount > 0 ? `, ${quote.childrenCount} child(ren)` : ""}
               </p>
 
-              <ul className="mt-4 space-y-2 border-y border-[#E3DACB] py-4 text-xs">
+              <ul className="mt-4 space-y-2 border-y border-[#E5DAC9] py-4 text-xs">
                 {version.items.map((it) => (
                   <li key={it.id} className="flex justify-between gap-2">
                     <span>{it.title}</span>
-                    <span className="font-semibold text-[#23392B]">
+                    <span className="font-semibold text-[#161412]">
                       {formatUsd(it.totalCents)}
                     </span>
                   </li>
@@ -585,18 +585,18 @@ export function CheckoutFlowClient() {
 
               <div className="mt-4 space-y-1.5 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-[#5A6058]">Total booking value</span>
-                  <span className="font-semibold text-[#23392B]">
+                  <span className="text-[#59524C]">Total booking value</span>
+                  <span className="font-semibold text-[#161412]">
                     {formatUsd(version.totalCents)}
                   </span>
                 </div>
                 <div className="flex justify-between text-xs">
-                  <span className="text-[#5A6058]">Remaining balance after payment</span>
-                  <span className="font-medium text-[#222622]">
+                  <span className="text-[#59524C]">Remaining balance after payment</span>
+                  <span className="font-medium text-[#231F1C]">
                     {formatUsd(remainingAfterPaymentCents)}
                   </span>
                 </div>
-                <div className="flex justify-between border-t border-[#E3DACB] pt-2 text-base font-semibold text-[#23392B]">
+                <div className="flex justify-between border-t border-[#E5DAC9] pt-2 text-base font-semibold text-[#161412]">
                   <span>Amount payable today</span>
                   <span className="font-editorial text-2xl">
                     {formatUsd(dueTodayCents)}

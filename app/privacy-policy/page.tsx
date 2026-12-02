@@ -9,13 +9,13 @@ export const metadata: Metadata = {
 export default function PrivacyPolicyPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
-      <p className="text-xs font-semibold tracking-[0.24em] text-[#967B52] uppercase">
+      <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
         Legal &amp; Data Protection
       </p>
-      <h1 className="mt-2 font-editorial text-4xl font-semibold text-[#23392B]">
+      <h1 className="mt-2 font-editorial text-4xl font-semibold text-[#161412]">
         Privacy Policy
       </h1>
-      <div className="mt-6 space-y-4 text-sm leading-relaxed text-[#222622]">
+      <div className="mt-6 space-y-4 text-sm leading-relaxed text-[#231F1C]">
         <p>
           {BRAND.registeredTradingName} (&ldquo;{BRAND.displayName}&rdquo;) collects
           only the traveller details operationally required to verify activity

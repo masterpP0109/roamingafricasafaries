@@ -1,4 +1,8 @@
-import { BookingStatus, PaymentStatus } from "@prisma/client";
+import {
+  BookingStatus,
+  PaymentRequestStatus,
+  PaymentStatus,
+} from "@prisma/client";
 
 export const ALLOWED_BOOKING_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
   DRAFT: [
@@ -146,6 +150,77 @@ export function assertValidPaymentTransition(from: PaymentStatus, to: PaymentSta
   if (!allowed.includes(to)) {
     throw new StateTransitionError(
       `Invalid payment state transition from ${from} to ${to}`
+    );
+  }
+}
+
+export const ALLOWED_PAYMENT_REQUEST_TRANSITIONS: Record<
+  PaymentRequestStatus,
+  PaymentRequestStatus[]
+> = {
+  DRAFT: [
+    PaymentRequestStatus.PENDING,
+    PaymentRequestStatus.AWAITING_PAYMENT,
+    PaymentRequestStatus.CANCELLED,
+    PaymentRequestStatus.EXPIRED,
+  ],
+  PENDING: [
+    PaymentRequestStatus.AWAITING_PAYMENT,
+    PaymentRequestStatus.PROCESSING,
+    PaymentRequestStatus.PARTIALLY_PAID,
+    PaymentRequestStatus.PAID,
+    PaymentRequestStatus.FAILED,
+    PaymentRequestStatus.EXPIRED,
+    PaymentRequestStatus.CANCELLED,
+  ],
+  AWAITING_PAYMENT: [
+    PaymentRequestStatus.PROCESSING,
+    PaymentRequestStatus.PARTIALLY_PAID,
+    PaymentRequestStatus.PAID,
+    PaymentRequestStatus.FAILED,
+    PaymentRequestStatus.EXPIRED,
+    PaymentRequestStatus.CANCELLED,
+  ],
+  PROCESSING: [
+    PaymentRequestStatus.AWAITING_PAYMENT,
+    PaymentRequestStatus.PARTIALLY_PAID,
+    PaymentRequestStatus.PAID,
+    PaymentRequestStatus.FAILED,
+    PaymentRequestStatus.EXPIRED,
+    PaymentRequestStatus.CANCELLED,
+  ],
+  PARTIALLY_PAID: [
+    PaymentRequestStatus.AWAITING_PAYMENT,
+    PaymentRequestStatus.PROCESSING,
+    PaymentRequestStatus.PAID,
+    PaymentRequestStatus.PARTIALLY_REFUNDED,
+    PaymentRequestStatus.REFUNDED,
+  ],
+  PAID: [
+    PaymentRequestStatus.PARTIALLY_REFUNDED,
+    PaymentRequestStatus.REFUNDED,
+  ],
+  FAILED: [
+    PaymentRequestStatus.AWAITING_PAYMENT,
+    PaymentRequestStatus.PROCESSING,
+    PaymentRequestStatus.EXPIRED,
+    PaymentRequestStatus.CANCELLED,
+  ],
+  EXPIRED: [PaymentRequestStatus.CANCELLED],
+  CANCELLED: [],
+  PARTIALLY_REFUNDED: [PaymentRequestStatus.REFUNDED],
+  REFUNDED: [],
+};
+
+export function assertValidPaymentRequestTransition(
+  from: PaymentRequestStatus,
+  to: PaymentRequestStatus
+): void {
+  if (from === to) return;
+  const allowed = ALLOWED_PAYMENT_REQUEST_TRANSITIONS[from] ?? [];
+  if (!allowed.includes(to)) {
+    throw new StateTransitionError(
+      `Invalid payment request state transition from ${from} to ${to}`
     );
   }
 }

@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import {
   calculatePercentageCents,
   computeDepositAndBalance,
@@ -8,6 +10,7 @@ import {
 } from "../lib/money";
 import {
   assertValidBookingTransition,
+  assertValidPaymentRequestTransition,
   assertValidPaymentTransition,
   StateTransitionError,
 } from "../lib/state-machines";
@@ -20,8 +23,30 @@ import {
 import { recommendFromCompass } from "../lib/recommendations";
 import { hashToken, timingSafeTokenMatch } from "../lib/auth";
 import { generatePaynowHash, verifyPaynowHash } from "../lib/payments/paynow";
+import {
+  buildDpoCreateTokenXml,
+  parseDpoVerifyResponse,
+} from "../lib/payments/dpo";
+import {
+  computePayableAmountCents,
+  computePaymentRequestTotals,
+  decryptPaymentToken,
+  encryptPaymentToken,
+  recalculatePaymentRequestStatus,
+} from "../lib/payment-requests";
+import {
+  EXPERIENCE_MEDIA_MAP,
+  GALLERY_SEED_ITEMS,
+} from "../lib/media-catalog";
+import { ACCOMMODATION_SEED_DATA } from "../lib/accommodation-catalog";
+import { EXTRA_EXPERIENCES_SEED } from "../lib/extra-experiences-catalog";
 import { sanitizeAnalyticsProperties } from "../lib/analytics";
 import { getAppUrl } from "../lib/brand";
+import {
+  escapeHtml,
+  getSmtpConfig,
+  textToBrandedEmailHtml,
+} from "../lib/communications";
 
 test("Monetary integer math avoids float drift and preserves deposit + balance", () => {
   const total = 180000; // $1,800.00
@@ -257,4 +282,216 @@ test("CMS AgeBand child pricing, 30-day deposit rule, and basket conflict detect
   ]);
   assert.equal(conflicts.some((c) => c.severity === "ERROR"), true);
   assert.equal(conflicts.some((c) => c.severity === "WARNING"), true);
+});
+
+test("Standalone custom payment request totals, $2000/$500/$1500 deposit-balance flow, and token encryption work", () => {
+  const totals = computePaymentRequestTotals(
+    [
+      { title: "Victoria Falls Lodge (4 nights)", quantity: 1, unitPriceCents: 150000 },
+      { title: "Chobe Day Safari", quantity: 2, unitPriceCents: 25000 },
+    ],
+    0,
+    0
+  );
+  assert.equal(totals.subtotalCents, 200000);
+  assert.equal(totals.totalCents, 200000);
+
+  // Deposit of $500 payable on $2,000 request
+  const depositPayable = computePayableAmountCents({
+    totalCents: 200000,
+    paidCents: 0,
+    amountDueCents: 50000,
+    status: "PENDING",
+    expiresAt: new Date(Date.now() + 86_400_000),
+  });
+  assert.equal(depositPayable.ok, true);
+  if (depositPayable.ok) {
+    assert.equal(depositPayable.payableCents, 50000);
+    assert.equal(depositPayable.outstandingCents, 200000);
+  }
+
+  // After $500 paid -> status PARTIALLY_PAID & remaining balance $1,500
+  const midStatus = recalculatePaymentRequestStatus({
+    totalCents: 200000,
+    paidCents: 50000,
+    refundedCents: 0,
+  });
+  assert.equal(midStatus, "PARTIALLY_PAID");
+
+  const balancePayable = computePayableAmountCents({
+    totalCents: 200000,
+    paidCents: 50000,
+    amountDueCents: 150000,
+    status: "PARTIALLY_PAID",
+    expiresAt: new Date(Date.now() + 86_400_000),
+  });
+  assert.equal(balancePayable.ok, true);
+  if (balancePayable.ok) {
+    assert.equal(balancePayable.payableCents, 150000);
+  }
+
+  // Cancelled or expired links must reject payment
+  const expiredCheck = computePayableAmountCents({
+    totalCents: 200000,
+    paidCents: 0,
+    amountDueCents: 50000,
+    status: "PENDING",
+    expiresAt: new Date(Date.now() - 60_000),
+  });
+  assert.equal(expiredCheck.ok, false);
+
+  const cancelledCheck = computePayableAmountCents({
+    totalCents: 200000,
+    paidCents: 0,
+    amountDueCents: 50000,
+    status: "CANCELLED",
+    expiresAt: null,
+  });
+  assert.equal(cancelledCheck.ok, false);
+
+  // PaymentRequest state machine
+  assert.doesNotThrow(() =>
+    assertValidPaymentRequestTransition("PENDING", "PARTIALLY_PAID")
+  );
+  assert.throws(
+    () => assertValidPaymentRequestTransition("CANCELLED", "PAID"),
+    StateTransitionError
+  );
+
+  // AES-256-GCM encryption roundtrip
+  const rawToken = "test-secure-pay-token-99999";
+  const cipher = encryptPaymentToken(rawToken);
+  assert.notEqual(cipher, rawToken);
+  assert.equal(decryptPaymentToken(cipher), rawToken);
+});
+
+test("DPO Pay XML builder and verifyToken response parser handle approved and declined cases", () => {
+  const xmlReq = buildDpoCreateTokenXml({
+    companyToken: "COMP-123",
+    serviceType: "5525",
+    amountCents: 50000,
+    currency: "USD",
+    merchantReference: "RAS-PR-TEST1",
+    description: "Safari Deposit",
+    customerEmail: "guest@example.com",
+    customerName: "Jane Doe",
+    redirectUrl: "https://roamingafricansafaris.co.zw/pay/tok?returned=1",
+    backUrl: "https://roamingafricansafaris.co.zw/pay/tok",
+    serviceDate: "2027-08-15 10:00:00",
+  });
+  assert.equal(xmlReq.includes("<PaymentAmount>500.00</PaymentAmount>"), true);
+  assert.equal(xmlReq.includes("<PaymentCurrency>USD</PaymentCurrency>"), true);
+
+  const okResp = parseDpoVerifyResponse(`
+    <API3G>
+      <Result>000</Result>
+      <ResultExplanation>Transaction Paid</ResultExplanation>
+      <CompanyRef>RAS-PR-TEST1</CompanyRef>
+      <TransactionApproval>APP-7788</TransactionApproval>
+      <TransactionAmount>500.00</TransactionAmount>
+      <TransactionCurrency>USD</TransactionCurrency>
+    </API3G>
+  `);
+  assert.equal(okResp.valid, true);
+  assert.equal(okResp.paid, true);
+  assert.equal(okResp.amountCents, 50000);
+  assert.equal(okResp.merchantReference, "RAS-PR-TEST1");
+
+  const failResp = parseDpoVerifyResponse(`
+    <API3G>
+      <Result>900</Result>
+      <ResultExplanation>Transaction not paid yet</ResultExplanation>
+      <CompanyRef>RAS-PR-TEST1</CompanyRef>
+    </API3G>
+  `);
+  assert.equal(failResp.valid, true);
+  assert.equal(failResp.paid, false);
+});
+
+test("Every local media path referenced across catalogs exists on disk with a safe image extension", () => {
+  const allowedExt = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
+  const urls = new Set<string>();
+
+  for (const exp of Object.values(EXPERIENCE_MEDIA_MAP)) {
+    urls.add(exp.featuredImage);
+    for (const g of exp.galleryImages) urls.add(g);
+  }
+  for (const extra of EXTRA_EXPERIENCES_SEED) {
+    urls.add(extra.featuredImage);
+    for (const g of extra.galleryImages) urls.add(g);
+  }
+  for (const acc of ACCOMMODATION_SEED_DATA) {
+    urls.add(acc.featuredImage);
+    for (const g of acc.galleryImages) urls.add(g);
+    for (const rm of acc.rooms) {
+      urls.add(rm.featuredImage);
+      for (const g of rm.galleryImages) urls.add(g);
+    }
+  }
+  for (const item of GALLERY_SEED_ITEMS) {
+    urls.add(item.url);
+  }
+
+  for (const url of urls) {
+    assert.equal(url.startsWith("/images/"), true, `Expected /images/ prefix: ${url}`);
+    assert.equal(/[&+#]/.test(url), false, `URL-unsafe character (&, +, #) in path: ${url}`);
+    const ext = path.extname(url).toLowerCase();
+    assert.equal(allowedExt.has(ext), true, `Disallowed extension for ${url}`);
+    const diskPath = path.join(process.cwd(), "public", url.slice(1));
+    assert.equal(fs.existsSync(diskPath), true, `Missing local asset on disk: ${diskPath}`);
+  }
+});
+
+test("Canoe tours are completely excluded from media catalog, extra experiences, and gallery", () => {
+  const serialized = JSON.stringify({
+    mediaMap: EXPERIENCE_MEDIA_MAP,
+    extra: EXTRA_EXPERIENCES_SEED,
+    gallery: GALLERY_SEED_ITEMS,
+  }).toLowerCase();
+
+  assert.equal(serialized.includes("canoe"), false, "Found unexpected canoe reference in public catalog seeds");
+});
+
+test("escapeHtml, textToBrandedEmailHtml, and getSmtpConfig handle HTML escaping, links, and TLS port rules", () => {
+  assert.equal(
+    escapeHtml('<script>alert("xss")</script> & \'test\''),
+    "&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt; &amp; &#39;test&#39;"
+  );
+
+  const html = textToBrandedEmailHtml(
+    "Payment <Ready>",
+    [
+      "Roaming Africa Safaris (Victoria Falls, Zimbabwe)",
+      "=========================================",
+      "Hello <script>alert(1)</script>",
+      "",
+      "Pay securely here: https://roamingafricansafaris.co.zw/pay/abc123?ref=1",
+      "-----------------------------------------",
+    ].join("\n")
+  );
+  assert.equal(html.includes("<script>"), false);
+  assert.equal(html.includes("&lt;script&gt;alert(1)&lt;/script&gt;"), true);
+  assert.equal(html.includes("========================================="), false);
+  assert.equal(
+    html.includes('href="https://roamingafricansafaris.co.zw/pay/abc123?ref=1"'),
+    true
+  );
+
+  const prevPort = process.env.SMTP_PORT;
+  const prevSecure = process.env.SMTP_SECURE;
+  try {
+    delete process.env.SMTP_SECURE;
+    process.env.SMTP_PORT = "465";
+    assert.equal(getSmtpConfig().secure, true);
+    assert.equal(getSmtpConfig().port, 465);
+
+    process.env.SMTP_PORT = "587";
+    assert.equal(getSmtpConfig().secure, false);
+    assert.equal(getSmtpConfig().port, 587);
+  } finally {
+    if (prevPort === undefined) delete process.env.SMTP_PORT;
+    else process.env.SMTP_PORT = prevPort;
+    if (prevSecure === undefined) delete process.env.SMTP_SECURE;
+    else process.env.SMTP_SECURE = prevSecure;
+  }
 });

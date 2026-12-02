@@ -7,11 +7,21 @@ const PRIVATE_PREFIXES = [
   "/quote",
   "/my-safari",
   "/booking",
+  "/pay",
   "/api",
 ];
 
+const SAFE_IMAGE_PATH_RE = /\.(jpg|jpeg|png|webp|avif|gif|svg|mp4|pdf)$/i;
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (pathname.startsWith("/images/")) {
+    if (!SAFE_IMAGE_PATH_RE.test(pathname)) {
+      return new NextResponse("Not Found", { status: 404 });
+    }
+    return NextResponse.next();
+  }
 
   if (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login")) {
     const sessionCookie = request.cookies.get("ras_session")?.value;
@@ -42,6 +52,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|images/).*)",
+    "/((?!_next/static|_next/image|favicon.ico).*)",
   ],
 };

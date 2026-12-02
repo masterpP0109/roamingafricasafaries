@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { generateHighEntropyToken, hashToken } from "@/lib/auth";
 import { getAppUrl } from "@/lib/brand";
 import {
+  getAdminNotificationRecipient,
   logAndDispatchTransactionalEmail,
   renderBrandedEmailText,
 } from "@/lib/communications";
@@ -128,6 +129,31 @@ export async function POST(request: NextRequest) {
         `Our Victoria Falls safari desk has received your enquiry (${enquiry.referenceCode}) for ${d.adultsCount} adult(s)${
           d.childrenCount > 0 ? ` and ${d.childrenCount} child(ren)` : ""
         }. A specialist will verify operator availability and respond with your personalised Safari Storybook.`
+      ),
+      enquiryId: enquiry.id,
+    });
+
+    await logAndDispatchTransactionalEmail({
+      recipient: getAdminNotificationRecipient(),
+      replyTo: customer.email,
+      subject: `[New Safari Enquiry] ${enquiry.referenceCode} — ${d.fullName}`,
+      templateKey: "ADMIN_ENQUIRY_ALERT",
+      bodyPreview: renderBrandedEmailText(
+        `New Enquiry ${enquiry.referenceCode}`,
+        [
+          `Guest: ${d.fullName}`,
+          `Email: ${customer.email}`,
+          `Phone / WhatsApp: ${d.phone || d.whatsapp || "Not provided"}`,
+          `Channel / Source: ${d.contactChannel} (${d.leadSource})`,
+          `Party Size: ${d.adultsCount} adult(s)${d.childrenCount > 0 ? `, ${d.childrenCount} child(ren)` : ""}`,
+          `Travel Dates: ${d.startDate || d.preferredMonth || d.travelDateMode}`,
+          d.selectedSlugs.length > 0
+            ? `Selected Items: ${d.selectedSlugs.join(", ")}`
+            : null,
+          d.message ? `Message: ${d.message}` : null,
+        ]
+          .filter(Boolean)
+          .join("\n")
       ),
       enquiryId: enquiry.id,
     });

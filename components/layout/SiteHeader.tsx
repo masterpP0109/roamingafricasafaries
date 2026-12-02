@@ -6,6 +6,7 @@ import { useState } from "react";
 import {
   Bookmark,
   Compass,
+  CreditCard,
   Menu,
   Search,
   ShoppingBag,
@@ -13,12 +14,14 @@ import {
   X,
 } from "lucide-react";
 import { useSaved } from "@/components/saved/SavedProvider";
+import { BrandMark } from "@/components/ui/BrandMark";
 
 const PRIMARY_NAV = [
   { href: "/destinations", label: "Destinations" },
+  { href: "/accommodations", label: "Accommodations" },
   { href: "/experiences", label: "Experiences" },
   { href: "/safaris", label: "Safari Journeys" },
-  { href: "/about", label: "Our Story" },
+  { href: "/gallery", label: "Gallery" },
   { href: "/travel-guide", label: "Travel Guide" },
 ];
 
@@ -29,33 +32,26 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const isCheckoutOrQuote =
-    simplified ||
-    pathname.startsWith("/checkout") ||
-    pathname.startsWith("/admin");
-
-  if (pathname.startsWith("/admin")) {
+  if (pathname.startsWith("/admin") || pathname.startsWith("/pay/")) {
     return null;
   }
 
+  const isCheckoutOrQuote =
+    simplified || pathname.startsWith("/checkout") || pathname.startsWith("/quote");
+
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E3DACB] bg-[#FAF8F3]/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
-        <Link href="/" className="group flex flex-col">
-          <span className="font-editorial text-xl font-semibold tracking-[0.14em] text-[#23392B] uppercase sm:text-2xl">
-            Roaming Africa
-          </span>
-          <span className="text-[10px] font-medium tracking-[0.3em] text-[#967B52] uppercase">
-            Safaris · Victoria Falls
-          </span>
+    <header className="sticky top-0 z-40 border-b border-[#E5DAC9] bg-[#FAF6EE]/95 backdrop-blur-sm">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-1.5 sm:px-6 sm:py-2 lg:px-8">
+        <Link href="/" aria-label="Roaming Africa Safaris Home" className="shrink-0">
+          <BrandMark variant="light" size="xl" showText={false} />
         </Link>
 
         {isCheckoutOrQuote ? (
-          <div className="flex items-center gap-4 text-xs text-[#5A6058]">
-            <span>Verified Victoria Falls Desk</span>
+          <div className="flex items-center gap-4 text-xs text-[#59524C]">
+            <span className="hidden sm:inline">Verified Victoria Falls Desk</span>
             <Link
               href="/contact"
-              className="border border-[#E3DACB] px-3 py-1.5 font-medium text-[#23392B] hover:border-[#23392B]"
+              className="border border-[#E5DAC9] bg-white px-3 py-1.5 font-semibold text-[#161412] hover:border-[#D96B16]"
             >
               Need Help?
             </Link>
@@ -64,7 +60,7 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
           <>
             <nav
               aria-label="Primary navigation"
-              className="hidden items-center gap-7 lg:flex"
+              className="hidden items-center gap-5 xl:flex"
             >
               {PRIMARY_NAV.map((link) => {
                 const active =
@@ -73,10 +69,10 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
                   <Link
                     key={link.href}
                     href={link.href}
-                    className={`text-sm font-medium transition-colors ${
+                    className={`whitespace-nowrap text-sm font-medium transition-colors ${
                       active
-                        ? "text-[#23392B] underline decoration-[#967B52] underline-offset-8"
-                        : "text-[#222622]/85 hover:text-[#23392B]"
+                        ? "text-[#161412] underline decoration-[#D96B16] decoration-2 underline-offset-8"
+                        : "text-[#231F1C]/85 hover:text-[#B4520B]"
                     }`}
                   >
                     {link.label}
@@ -85,12 +81,12 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
               })}
             </nav>
 
-            <div className="hidden items-center gap-3 lg:flex">
+            <div className="hidden items-center gap-2 xl:flex">
               <button
                 type="button"
                 onClick={() => setSearchOpen((prev) => !prev)}
                 aria-label="Search experiences"
-                className="inline-flex h-9 w-9 items-center justify-center border border-[#E3DACB] text-[#23392B] transition-colors hover:border-[#23392B]"
+                className="inline-flex h-9 w-9 items-center justify-center border border-[#E5DAC9] bg-white text-[#161412] transition-colors hover:border-[#D96B16]"
               >
                 <Search className="h-4 w-4" />
               </button>
@@ -98,12 +94,12 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
               <Link
                 href="/my-safari-basket"
                 aria-label={`My Safari Basket (${basketItems.length})`}
-                className="relative inline-flex h-9 items-center gap-1.5 border border-[#D0B78B] bg-white px-3 text-xs font-semibold text-[#23392B] transition-colors hover:border-[#23392B]"
+                className="relative inline-flex h-9 items-center gap-1.5 border border-[#E5DAC9] bg-white px-3 text-xs font-semibold text-[#161412] transition-colors hover:border-[#D96B16]"
               >
-                <ShoppingBag className="h-3.5 w-3.5 text-[#967B52]" />
+                <ShoppingBag className="h-3.5 w-3.5 text-[#D96B16]" />
                 <span>Basket</span>
                 {basketItems.length > 0 && (
-                  <span className="ml-0.5 bg-[#23392B] px-1.5 py-0.5 text-[10px] text-[#F4F0E7]">
+                  <span className="ml-0.5 bg-[#D96B16] px-1.5 py-0.5 text-[10px] font-bold text-white">
                     {basketItems.length}
                   </span>
                 )}
@@ -112,12 +108,12 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
               <Link
                 href="/saved-journeys"
                 aria-label={`Saved Journeys (${items.length})`}
-                className="relative inline-flex h-9 items-center gap-1.5 border border-[#E3DACB] px-3 text-xs font-medium text-[#23392B] transition-colors hover:border-[#23392B]"
+                className="relative inline-flex h-9 items-center gap-1.5 border border-[#E5DAC9] px-2.5 text-xs font-medium text-[#161412] transition-colors hover:border-[#D96B16]"
               >
                 <Bookmark className="h-3.5 w-3.5" />
                 <span>Saved</span>
                 {items.length > 0 && (
-                  <span className="ml-0.5 bg-[#23392B] px-1.5 py-0.5 text-[10px] text-[#F4F0E7]">
+                  <span className="ml-0.5 bg-[#161412] px-1.5 py-0.5 text-[10px] text-[#FAF6EE]">
                     {items.length}
                   </span>
                 )}
@@ -125,25 +121,57 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
 
               <Link
                 href="/my-safari"
-                className="inline-flex h-9 items-center gap-1.5 border border-[#E3DACB] px-3 text-xs font-medium text-[#23392B] transition-colors hover:border-[#23392B]"
+                className="inline-flex h-9 items-center gap-1.5 border border-[#E5DAC9] px-2.5 text-xs font-medium text-[#161412] transition-colors hover:border-[#D96B16]"
               >
                 <UserCheck className="h-3.5 w-3.5" />
-                <span>My Safari</span>
+                <span>Passport</span>
+              </Link>
+
+              <Link
+                href="/pay"
+                className={`inline-flex h-9 items-center gap-1.5 border px-2.5 text-xs font-semibold transition-colors ${
+                  pathname === "/pay"
+                    ? "border-[#D96B16] bg-[#FAF6EE] text-[#B4520B]"
+                    : "border-[#E5DAC9] bg-white text-[#161412] hover:border-[#D96B16]"
+                }`}
+              >
+                <CreditCard className="h-3.5 w-3.5 text-[#D96B16]" />
+                <span>Pay</span>
               </Link>
 
               <Link
                 href="/plan-my-safari"
-                className="inline-flex h-9 items-center gap-2 bg-[#23392B] px-4 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase transition-colors hover:bg-[#18281E]"
+                className="inline-flex h-9 items-center gap-2 bg-[#D96B16] px-4 text-xs font-semibold tracking-wider text-white uppercase transition-colors hover:bg-[#B4520B]"
               >
-                <Compass className="h-3.5 w-3.5 text-[#D0B78B]" />
-                <span>Plan My Safari</span>
+                <Compass className="h-3.5 w-3.5" />
+                <span>Plan Safari</span>
               </Link>
             </div>
 
-            <div className="flex items-center gap-2 lg:hidden">
+            <div className="flex items-center gap-2 xl:hidden">
+              <Link
+                href="/pay"
+                aria-label="Make a Payment"
+                className={`inline-flex h-10 items-center gap-1 border px-2.5 text-xs font-semibold ${
+                  pathname === "/pay"
+                    ? "border-[#D96B16] bg-[#FAF6EE] text-[#B4520B]"
+                    : "border-[#E5DAC9] bg-white text-[#161412]"
+                }`}
+              >
+                <CreditCard className="h-4 w-4 text-[#D96B16]" />
+                <span className="hidden sm:inline">Pay</span>
+              </Link>
+              <Link
+                href="/my-safari-basket"
+                aria-label={`My Safari Basket (${basketItems.length})`}
+                className="inline-flex h-10 items-center gap-1 border border-[#E5DAC9] bg-white px-2.5 text-xs font-semibold text-[#161412]"
+              >
+                <ShoppingBag className="h-4 w-4 text-[#D96B16]" />
+                {basketItems.length > 0 && <span>{basketItems.length}</span>}
+              </Link>
               <Link
                 href="/plan-my-safari"
-                className="bg-[#23392B] px-3 py-2 text-[11px] font-semibold tracking-wider text-[#F4F0E7] uppercase"
+                className="bg-[#D96B16] px-3 py-2.5 text-[11px] font-semibold tracking-wider text-white uppercase"
               >
                 Plan Safari
               </Link>
@@ -152,7 +180,7 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
                 onClick={() => setMobileOpen((prev) => !prev)}
                 aria-label="Toggle navigation menu"
                 aria-expanded={mobileOpen}
-                className="inline-flex h-10 w-10 items-center justify-center border border-[#E3DACB] text-[#23392B]"
+                className="inline-flex h-10 w-10 items-center justify-center border border-[#E5DAC9] bg-white text-[#161412]"
               >
                 {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
@@ -162,7 +190,7 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
       </div>
 
       {searchOpen && !isCheckoutOrQuote && (
-        <div className="border-t border-[#E3DACB] bg-[#F4F0E7] px-4 py-3">
+        <div className="border-t border-[#E5DAC9] bg-[#F3ECE0] px-4 py-3">
           <form
             action="/experiences"
             method="GET"
@@ -174,11 +202,11 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search Victoria Falls helicopter, Chobe safari, sunset cruise..."
-              className="w-full border border-[#D0B78B] bg-white px-3.5 py-2 text-sm text-[#222622]"
+              className="w-full border border-[#D96B16]/40 bg-white px-3.5 py-2 text-sm text-[#231F1C]"
             />
             <button
               type="submit"
-              className="bg-[#23392B] px-5 py-2 text-xs font-semibold tracking-wider text-[#F4F0E7] uppercase"
+              className="bg-[#161412] px-5 py-2 text-xs font-semibold tracking-wider text-[#FAF6EE] uppercase hover:bg-[#D96B16]"
             >
               Search
             </button>
@@ -187,14 +215,14 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
       )}
 
       {mobileOpen && !isCheckoutOrQuote && (
-        <div className="border-t border-[#E3DACB] bg-[#FAF8F3] px-4 py-5 lg:hidden">
+        <div className="border-t border-[#E5DAC9] bg-[#FAF6EE] px-4 py-5 xl:hidden">
           <nav className="flex flex-col gap-3" aria-label="Mobile navigation">
             {PRIMARY_NAV.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={() => setMobileOpen(false)}
-                className="border-b border-[#E3DACB]/60 pb-2 text-base font-medium text-[#222622]"
+                className="border-b border-[#E5DAC9]/70 pb-2 text-base font-medium text-[#231F1C]"
               >
                 {link.label}
               </Link>
@@ -203,35 +231,49 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
               <Link
                 href="/my-safari-basket"
                 onClick={() => setMobileOpen(false)}
-                className="border border-[#23392B] bg-white px-3 py-2 text-center text-xs font-semibold text-[#23392B]"
+                className="border border-[#161412] bg-white px-3 py-2 text-center text-xs font-semibold text-[#161412]"
               >
-                My Safari Basket ({basketItems.length})
+                Safari Basket ({basketItems.length})
               </Link>
               <Link
                 href="/saved-journeys"
                 onClick={() => setMobileOpen(false)}
-                className="border border-[#D0B78B] px-3 py-2 text-center text-xs font-medium text-[#23392B]"
+                className="border border-[#E5DAC9] bg-white px-3 py-2 text-center text-xs font-medium text-[#161412]"
               >
                 Saved ({items.length})
               </Link>
               <Link
                 href="/my-safari"
                 onClick={() => setMobileOpen(false)}
-                className="border border-[#D0B78B] px-3 py-2 text-center text-xs font-medium text-[#23392B]"
+                className="border border-[#E5DAC9] bg-white px-3 py-2 text-center text-xs font-medium text-[#161412]"
               >
-                My Safari Passport
+                Journey Passport
+              </Link>
+              <Link
+                href="/pay"
+                onClick={() => setMobileOpen(false)}
+                className="border border-[#D96B16] bg-white px-3 py-2 text-center text-xs font-semibold text-[#B4520B]"
+              >
+                Make a Payment
               </Link>
               <Link
                 href="/compass"
                 onClick={() => setMobileOpen(false)}
-                className="border border-[#D0B78B] px-3 py-2 text-center text-xs font-medium text-[#23392B]"
+                className="border border-[#E5DAC9] bg-white px-3 py-2 text-center text-xs font-medium text-[#161412]"
               >
                 Roaming Compass
               </Link>
               <Link
+                href="/about"
+                onClick={() => setMobileOpen(false)}
+                className="border border-[#E5DAC9] bg-white px-3 py-2 text-center text-xs font-medium text-[#161412]"
+              >
+                Our Story
+              </Link>
+              <Link
                 href="/contact"
                 onClick={() => setMobileOpen(false)}
-                className="border border-[#D0B78B] px-3 py-2 text-center text-xs font-medium text-[#23392B]"
+                className="border border-[#E5DAC9] bg-white px-3 py-2 text-center text-xs font-medium text-[#161412]"
               >
                 Contact Desk
               </Link>
