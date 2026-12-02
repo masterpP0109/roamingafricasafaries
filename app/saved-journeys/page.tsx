@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import { useSaved } from "@/components/saved/SavedProvider";
+import { PageHero } from "@/components/ui/PageHero";
 import { formatUsd } from "@/lib/money";
 
 export default function SavedJourneysPage() {
@@ -13,20 +14,15 @@ export default function SavedJourneysPage() {
 
   return (
     <div className="bg-[#F3ECE0]">
-      <section className="border-b border-[#E5DAC9] bg-[#161412] py-16 text-[#F3ECE0]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
-            Your Shortlist
-          </p>
-          <h1 className="mt-2 font-editorial text-4xl font-semibold sm:text-6xl">
-            Saved Journeys &amp; Experiences
-          </h1>
-          <p className="mt-4 max-w-2xl text-base text-[#F3ECE0]/85">
-            Keep track of favourite activities while comparing dates—no account
-            required.
-          </p>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="Your Shortlist"
+        title="Saved Journeys & Experiences"
+        description="Keep track of favourite activities while comparing dates—no account required."
+        image="/images/day-golden-hour.jpg"
+        imageAlt="Golden hour riverside cruise on the upper Zambezi"
+        size="compact"
+        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Saved Journeys" }]}
+      />
 
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         {items.length === 0 ? (

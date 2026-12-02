@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublishedDestinations } from "@/lib/data/public";
 import { DestinationCard } from "@/components/cards/DestinationCard";
+import { PageHero } from "@/components/ui/PageHero";
 
 export const metadata: Metadata = {
   title: "Destinations",
@@ -14,21 +15,14 @@ export default async function DestinationsPage() {
 
   return (
     <div className="bg-[#F3ECE0]">
-      <section className="border-b border-[#E5DAC9] bg-[#161412] py-16 text-[#F3ECE0]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
-            Verified Region Guides
-          </p>
-          <h1 className="mt-2 font-editorial text-4xl font-semibold sm:text-6xl">
-            Destinations
-          </h1>
-          <p className="mt-4 max-w-2xl text-base text-[#F3ECE0]/85">
-            Our operations centre on Victoria Falls, Zambezi National Park, and
-            cross-border Chobe National Park in Botswana—regions our local desk
-            coordinates daily.
-          </p>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="Verified Region Guides"
+        title="Destinations"
+        description="Our operations centre on Victoria Falls, Zambezi National Park, and cross-border Chobe National Park in Botswana—regions our local desk coordinates daily."
+        image="/images/Experiences/Flight of Angels/Heli-8-scaled.jpg"
+        imageAlt="Aerial panorama of Victoria Falls, Batoka Gorge, Victoria Falls Bridge, and the Zambezi River"
+        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Destinations" }]}
+      />
 
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid gap-8 md:grid-cols-3">

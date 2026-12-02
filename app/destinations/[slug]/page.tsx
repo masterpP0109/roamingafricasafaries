@@ -97,7 +97,7 @@ async function DestinationContent({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(destinationJsonLd) }}
       />
 
-      <section className="relative flex min-h-[54vh] items-end bg-[#0F0D0C]">
+      <section className="relative flex min-h-[58vh] sm:min-h-[64vh] items-end bg-[#0F0D0C]">
         <Image
           src={dest.featuredImage}
           alt={`${dest.name}, ${dest.country}`}

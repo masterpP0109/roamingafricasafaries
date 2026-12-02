@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublicGuides } from "@/lib/data/public";
 import { BRAND } from "@/lib/brand";
+import { PageHero } from "@/components/ui/PageHero";
 
 export const metadata: Metadata = {
   title: "Meet Your Safari Specialists & Guides",
@@ -14,20 +15,14 @@ export default async function OurGuidesPage() {
 
   return (
     <div className="bg-[#F3ECE0]">
-      <section className="border-b border-[#E5DAC9] bg-[#161412] py-16 text-[#F3ECE0]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
-            Local Expertise
-          </p>
-          <h1 className="mt-2 font-editorial text-4xl font-semibold sm:text-6xl">
-            Meet Your Safari Specialists
-          </h1>
-          <p className="mt-4 max-w-2xl text-base text-[#F3ECE0]/85">
-            Real people in Victoria Falls coordinating your flights, transfers, river
-            cruises, and cross-border Chobe adventures.
-          </p>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="Local Expertise"
+        title="Meet Your Safari Specialists"
+        description="Real people in Victoria Falls coordinating your flights, transfers, river cruises, and cross-border Chobe adventures."
+        image="/images/Experiences/Game Drive/Game-Drive-2-scaled.jpg"
+        imageAlt="Guided safari drive through Zambezi National Park near Victoria Falls"
+        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Our Guides" }]}
+      />
 
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         {guides.length > 0 ? (

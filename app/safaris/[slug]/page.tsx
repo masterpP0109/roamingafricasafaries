@@ -93,7 +93,7 @@ async function JourneyDetailContent({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(tripJsonLd) }}
       />
 
-      <section className="relative flex min-h-[54vh] items-end bg-[#0F0D0C]">
+      <section className="relative flex min-h-[58vh] sm:min-h-[64vh] items-end bg-[#0F0D0C]">
         <Image
           src={journey.featuredImage}
           alt={journey.title}

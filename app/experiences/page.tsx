@@ -5,11 +5,12 @@ import {
   getPublishedExperiences,
 } from "@/lib/data/public";
 import { ExperiencesDirectoryClient } from "@/components/experiences/ExperiencesDirectoryClient";
+import { PageHero } from "@/components/ui/PageHero";
 
 export const metadata: Metadata = {
   title: "Experiences Catalogue",
   description:
-    "Discover 17 verified Air, Land & Water experiences in Victoria Falls, Zambezi National Park, and Chobe National Park with transparent USD pricing.",
+    "Discover verified Air, Land & Water experiences in Victoria Falls, Zambezi National Park, and Chobe National Park with transparent USD pricing.",
 };
 
 async function ExperiencesLoader({
@@ -51,21 +52,14 @@ export default function ExperiencesPage({
 }) {
   return (
     <div className="bg-[#F3ECE0]">
-      <section className="border-b border-[#E5DAC9] bg-[#161412] py-16 text-[#F3ECE0]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
-            Air · Land · Water
-          </p>
-          <h1 className="mt-2 font-editorial text-4xl font-semibold sm:text-6xl">
-            Find Your Next Adventure
-          </h1>
-          <p className="mt-4 max-w-2xl text-base text-[#F3ECE0]/85">
-            Every experience below reflects published USD activity rates from our
-            Victoria Falls desk—available individually without completing the full
-            safari planner.
-          </p>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="Air · Land · Water"
+        title="Find Your Next Adventure"
+        description="Explore verified Air, Land & Water experiences across Victoria Falls, Zambezi National Park, and Chobe—available individually or woven into a bespoke itinerary."
+        image="/images/Experiences/White Water Rafting_/whitewater-rafting-images-2.jpg"
+        imageAlt="White-water rafting through dramatic basalt rapids below Victoria Falls"
+        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Experiences" }]}
+      />
 
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <Suspense fallback={<div className="py-12 text-center text-sm">Loading experiences...</div>}>

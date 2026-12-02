@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { BRAND } from "@/lib/brand";
+import { PageHero } from "@/components/ui/PageHero";
 
 export const metadata: Metadata = {
   title: "Our Story",
@@ -12,19 +13,14 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <div className="bg-[#F3ECE0]">
-      <section className="border-b border-[#E5DAC9] bg-[#161412] py-16 text-[#F3ECE0]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
-            Our Story · {BRAND.location}
-          </p>
-          <h1 className="mt-2 font-editorial text-4xl font-semibold sm:text-6xl">
-            Human-Led Safari Craft from Victoria Falls
-          </h1>
-          <p className="mt-4 max-w-2xl text-base text-[#F3ECE0]/85">
-            {BRAND.tagline}
-          </p>
-        </div>
-      </section>
+      <PageHero
+        eyebrow={`Our Story · ${BRAND.location}`}
+        title="Human-Led Safari Craft from Victoria Falls"
+        description={BRAND.tagline}
+        image="/images/accomodation/Victoria Falls Safari Lodge/sunset-from-victoria-falls-safari-lodge.jpg"
+        imageAlt="Golden sunset overlooking the Zambezi bushland from Victoria Falls Safari Lodge"
+        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Our Story" }]}
+      />
 
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid gap-12 lg:grid-cols-12 lg:items-center">

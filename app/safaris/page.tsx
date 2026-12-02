@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublishedJourneys } from "@/lib/data/public";
 import { JourneyCard } from "@/components/cards/JourneyCard";
+import { PageHero } from "@/components/ui/PageHero";
 
 export const metadata: Metadata = {
   title: "Safari Journeys",
@@ -14,20 +15,14 @@ export default async function SafarisPage() {
 
   return (
     <div className="bg-[#F3ECE0]">
-      <section className="border-b border-[#E5DAC9] bg-[#161412] py-16 text-[#F3ECE0]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
-            Multi-Day Itineraries
-          </p>
-          <h1 className="mt-2 font-editorial text-4xl font-semibold sm:text-6xl">
-            Signature Safari Journeys
-          </h1>
-          <p className="mt-4 max-w-2xl text-base text-[#F3ECE0]/85">
-            Structured itineraries combining our verified experiences across Victoria
-            Falls, Zambezi National Park, and Botswana&apos;s Chobe Riverfront.
-          </p>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="Multi-Day Itineraries"
+        title="Signature Safari Journeys"
+        description="Structured itineraries combining our verified experiences across Victoria Falls, Zambezi National Park, and Botswana's Chobe Riverfront."
+        image="/images/Experiences/Chobe Day Trip_/Chobe-1-1-scaled.jpg"
+        imageAlt="Double-deck safari boat cruising along Botswana's Chobe River under golden sunset skies"
+        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Safari Journeys" }]}
+      />
 
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-2">

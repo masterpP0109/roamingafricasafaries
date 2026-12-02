@@ -136,14 +136,14 @@ export default async function HomePage() {
   return (
     <div className="bg-[#F3ECE0] text-[#231F1C]">
       {/* SECTION 1 — IMMERSIVE HERO */}
-      <section className="relative flex min-h-[78vh] items-end overflow-hidden bg-[#0F0D0C]">
+      <section className="relative flex min-h-[84vh] items-end overflow-hidden bg-[#0F0D0C]">
         <Image
-          src="/images/hero-victoria-falls.jpg"
-          alt="Sunrise mist rising over Victoria Falls and the Batoka Gorge"
+          src="/images/Experiences/Guided Tour of the Falls_/Tour-of-the-falls-7-scaled.jpg"
+          alt="Panoramic view of Victoria Falls cascading through lush emerald rainforest mist under a clear African sky"
           fill
           priority
           sizes="100vw"
-          className="object-cover object-center opacity-80"
+          className="object-cover object-center opacity-85"
         />
         <div
           aria-hidden="true"

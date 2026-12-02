@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHero } from "@/components/ui/PageHero";
 
 export const metadata: Metadata = {
   title: "Responsible Travel",
@@ -10,16 +11,14 @@ export const metadata: Metadata = {
 export default function ResponsibleTravelPage() {
   return (
     <div className="bg-[#F3ECE0]">
-      <section className="border-b border-[#E5DAC9] bg-[#161412] py-16 text-[#F3ECE0]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
-            Stewardship &amp; Ethics
-          </p>
-          <h1 className="mt-2 font-editorial text-4xl font-semibold sm:text-6xl">
-            Responsible Travel
-          </h1>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="Stewardship & Ethics"
+        title="Responsible Travel"
+        description="Conservation-aligned wildlife experiences, transparent park fees, and local community stewardship across Victoria Falls, Zambezi, and Chobe."
+        image="/images/Experiences/Rhino Tracking Safari/White-Rhino-Tracking-1.jpg"
+        imageAlt="Southern white rhinoceros grazing in a protected Zimbabwean conservation reserve"
+        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Responsible Travel" }]}
+      />
 
       <section className="mx-auto max-w-4xl space-y-6 px-4 py-16 text-base leading-relaxed text-[#231F1C] sm:px-6 lg:px-8">
         <p>

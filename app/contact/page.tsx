@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Mail, MapPin, MessageSquare, Phone } from "lucide-react";
 import { BRAND, buildWhatsAppUrl } from "@/lib/brand";
 import { ContactFormClient } from "@/components/contact/ContactFormClient";
+import { PageHero } from "@/components/ui/PageHero";
 
 export const metadata: Metadata = {
   title: "Contact Us",
@@ -16,19 +17,14 @@ export default function ContactPage() {
 
   return (
     <div className="bg-[#F3ECE0]">
-      <section className="border-b border-[#E5DAC9] bg-[#161412] py-16 text-[#F3ECE0]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
-            Direct Specialist Support
-          </p>
-          <h1 className="mt-2 font-editorial text-4xl font-semibold sm:text-6xl">
-            Speak With Victoria Falls
-          </h1>
-          <p className="mt-4 max-w-2xl text-base text-[#F3ECE0]/85">
-            {BRAND.supportHours}
-          </p>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="Direct Specialist Support"
+        title="Speak With Victoria Falls"
+        description={BRAND.supportHours}
+        image="/images/day-sunrise-coffee.jpg"
+        imageAlt="Sunlit riverfront safari lodge veranda in Victoria Falls, Zimbabwe"
+        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Contact" }]}
+      />
 
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-12">

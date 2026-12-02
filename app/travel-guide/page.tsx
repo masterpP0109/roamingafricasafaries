@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { getPublishedJournalArticles } from "@/lib/data/public";
+import { PageHero } from "@/components/ui/PageHero";
 
 export const metadata: Metadata = {
   title: "Travel Guide & Safari Intelligence Hub",
@@ -14,20 +15,14 @@ export default async function TravelGuidePage() {
 
   return (
     <div className="bg-[#F3ECE0]">
-      <section className="border-b border-[#E5DAC9] bg-[#161412] py-16 text-[#F3ECE0]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
-            Safari Intelligence Hub
-          </p>
-          <h1 className="mt-2 font-editorial text-4xl font-semibold sm:text-6xl">
-            Travel Guide
-          </h1>
-          <p className="mt-4 max-w-2xl text-base text-[#F3ECE0]/85">
-            Practical, locally verified intelligence on Victoria Falls water seasons,
-            Chobe border crossings, currency, and safari preparation.
-          </p>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="Safari Intelligence Hub"
+        title="Travel Guide"
+        description="Practical, locally verified intelligence on Victoria Falls water seasons, Chobe border crossings, currency, and safari preparation."
+        image="/images/hero-victoria-falls.jpg"
+        imageAlt="Aerial mist rising over Victoria Falls and the Zambezi River"
+        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Travel Guide" }]}
+      />
 
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid gap-8 md:grid-cols-3">
