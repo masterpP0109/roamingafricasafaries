@@ -240,11 +240,16 @@ async function JourneyDetailContent({
               <div className="flex items-start justify-between gap-2 border-b border-[#E5DAC9] pb-4">
                 <div>
                   <p className="text-[11px] font-semibold tracking-[0.2em] text-[#B4520B] uppercase">
-                    {journey.isIndicativeOnly ? "Indicative Baseline" : "From"}
+                    {journey.isIndicativeOnly ? "Activity Package Price" : "From"}
                   </p>
                   <p className="mt-1 font-editorial text-3xl font-semibold text-[#161412]">
                     {formatUsd(journey.indicativePriceCents)}
                   </p>
+                  {journey.isIndicativeOnly && (
+                    <p className="mt-0.5 text-[11px] text-[#59524C]">
+                      Excludes accommodation &amp; park fees
+                    </p>
+                  )}
                 </div>
                 <SaveButton
                   compact

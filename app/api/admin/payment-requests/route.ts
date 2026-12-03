@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { PaymentRequestStatus, UserRole } from "@prisma/client";
 import { generateHighEntropyToken, hashToken, requireStaffRole } from "@/lib/auth";
+import {
+  isUnallocatedPaymentRequest,
+  parseDirectPaymentMeta,
+} from "@/lib/customer-portal-token";
 import { db } from "@/lib/db";
 import {
   buildPaymentRequestWhatsAppUrl,
@@ -30,6 +34,7 @@ export async function GET(request: NextRequest) {
 
   const { searchParams } = request.nextUrl;
   const statusParam = searchParams.get("status")?.trim() || "";
+  const scopeParam = searchParams.get("scope")?.trim() || "";
   const q = searchParams.get("q")?.trim() || "";
 
   const where: Record<string, unknown> = {};
@@ -40,6 +45,15 @@ export async function GET(request: NextRequest) {
     )
   ) {
     where.status = statusParam as PaymentRequestStatus;
+  }
+  if (scopeParam === "unallocated") {
+    where.bookingId = null;
+    where.quotationId = null;
+    if (!statusParam) {
+      where.status = {
+        notIn: [PaymentRequestStatus.DRAFT, PaymentRequestStatus.CANCELLED],
+      };
+    }
   }
   if (q) {
     where.OR = [
@@ -58,12 +72,14 @@ export async function GET(request: NextRequest) {
       include: {
         items: { orderBy: { sortOrder: "asc" } },
         allocations: { orderBy: { createdAt: "desc" } },
-        booking: { select: { id: true, referenceCode: true } },
+        booking: { select: { id: true, referenceCode: true, title: true } },
       },
     }),
     db.paymentRequest.findMany({
       where: { status: { not: PaymentRequestStatus.CANCELLED } },
       select: {
+        bookingId: true,
+        quotationId: true,
         totalCents: true,
         paidCents: true,
         refundedCents: true,
@@ -78,6 +94,7 @@ export async function GET(request: NextRequest) {
     const paymentUrl = rawToken ? buildPublicPaymentUrl(rawToken) : null;
     const outstandingCents = Math.max(0, r.totalCents - r.paidCents);
     const payableCents = Math.min(r.amountDueCents, outstandingCents);
+    const meta = parseDirectPaymentMeta(r.internalNotes);
     const whatsappUrl = paymentUrl
       ? buildPaymentRequestWhatsAppUrl({
           phone: r.clientPhone,
@@ -95,8 +112,18 @@ export async function GET(request: NextRequest) {
       outstandingCents,
       paymentUrl,
       whatsappUrl,
+      isUnallocated: isUnallocatedPaymentRequest(r),
+      isDirectPayment:
+        meta.isDirectPayment || r.referenceCode.startsWith("RAS-DIR-"),
+      customerSuppliedRef: meta.customerReference,
     };
   });
+
+  const unallocatedRows = summaryRows.filter(
+    (r) =>
+      r.status !== PaymentRequestStatus.DRAFT &&
+      isUnallocatedPaymentRequest(r)
+  );
 
   const kpis = {
     totalCount: summaryRows.length,
@@ -119,6 +146,10 @@ export async function GET(request: NextRequest) {
     totalOutstandingUsdCents: summaryRows
       .filter((r) => r.currency === "USD")
       .reduce((acc, r) => acc + Math.max(0, r.totalCents - r.paidCents), 0),
+    unallocatedCount: unallocatedRows.length,
+    unallocatedPaidUsdCents: unallocatedRows
+      .filter((r) => r.currency === "USD")
+      .reduce((acc, r) => acc + r.paidCents, 0),
   };
 
   return NextResponse.json({ paymentRequests: enriched, kpis });

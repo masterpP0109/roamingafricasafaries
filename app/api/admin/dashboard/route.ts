@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { BookingStatus } from "@prisma/client";
+import { BookingStatus, PaymentRequestStatus } from "@prisma/client";
 import { canAccessFinance, requireStaffRole } from "@/lib/auth";
 import { db } from "@/lib/db";
 
@@ -18,6 +18,7 @@ export async function GET() {
     accommodationCount,
     galleryCount,
     paymentRequestCount,
+    unallocatedPaymentsCount,
     awaitingConfirmationCount,
     bookingTotals,
     paymentTotals,
@@ -32,6 +33,15 @@ export async function GET() {
     db.accommodation.count(),
     db.mediaAsset.count(),
     db.paymentRequest.count(),
+    db.paymentRequest.count({
+      where: {
+        bookingId: null,
+        quotationId: null,
+        status: {
+          notIn: [PaymentRequestStatus.DRAFT, PaymentRequestStatus.CANCELLED],
+        },
+      },
+    }),
     db.booking.count({
       where: {
         bookingStatus: {
@@ -78,6 +88,7 @@ export async function GET() {
       accommodationCount,
       galleryCount,
       paymentRequestCount,
+      unallocatedPaymentsCount,
       awaitingConfirmationCount,
       totalBookingValueCents,
       outstandingBalancesCents,

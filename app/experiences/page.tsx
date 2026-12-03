@@ -10,7 +10,7 @@ import { PageHero } from "@/components/ui/PageHero";
 export const metadata: Metadata = {
   title: "Experiences Catalogue",
   description:
-    "Discover verified Air, Land & Water experiences in Victoria Falls, Zambezi National Park, and Chobe National Park with transparent USD pricing.",
+    "Discover extraordinary experiences across Victoria Falls, the Zambezi and Chobe. From thrilling adventures to peaceful wildlife encounters, find something that inspires you.",
 };
 
 async function ExperiencesLoader({
@@ -55,7 +55,7 @@ export default function ExperiencesPage({
       <PageHero
         eyebrow="Air · Land · Water"
         title="Find Your Next Adventure"
-        description="Explore verified Air, Land & Water experiences across Victoria Falls, Zambezi National Park, and Chobe—available individually or woven into a bespoke itinerary."
+        description="Discover extraordinary experiences across Victoria Falls, the Zambezi and Chobe. From thrilling adventures to peaceful wildlife encounters, find something that inspires you."
         image="/images/Experiences/White Water Rafting_/whitewater-rafting-images-2.jpg"
         imageAlt="White-water rafting through dramatic basalt rapids below Victoria Falls"
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Experiences" }]}

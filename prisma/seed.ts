@@ -141,6 +141,8 @@ async function main() {
   const victoriaFalls = await prisma.destination.upsert({
     where: { slug: "victoria-falls" },
     update: {
+      shortDescription:
+        "Discover one of the world's most spectacular natural wonders, where breathtaking scenery, adventure and African hospitality come together.",
       featuredImage: "/images/hero-victoria-falls.jpg",
       galleryImages: [
         "/images/hero-victoria-falls.jpg",
@@ -154,7 +156,7 @@ async function main() {
       country: "Zimbabwe",
       subtitle: "Mosi-oa-Tunya — The Smoke That Thunders",
       shortDescription:
-        "One of the Seven Natural Wonders of the World and southern Africa's premier base for air, river, and gorge experiences.",
+        "Discover one of the world's most spectacular natural wonders, where breathtaking scenery, adventure and African hospitality come together.",
       editorialOverview:
         "Known locally as Mosi-oa-Tunya, Victoria Falls forms a dramatic 1.7-kilometre curtain of falling Zambezi water plunging into the narrow basalt Batoka Gorge. Beyond the rainforest viewing trails, the town serves as the operational gateway for scenic helicopter flights, upper-Zambezi sunset cruises, adrenaline gorge adventures, and cross-border wildlife excursions.",
       reasonsToVisit: [
@@ -205,6 +207,8 @@ async function main() {
   const zambeziPark = await prisma.destination.upsert({
     where: { slug: "zambezi-national-park" },
     update: {
+      shortDescription:
+        "Explore unspoilt wilderness along the Zambezi River, home to remarkable wildlife, beautiful landscapes and memorable safari experiences.",
       featuredImage: "/images/land-zambezi-wildlife.jpg",
       galleryImages: [
         "/images/land-zambezi-wildlife.jpg",
@@ -218,7 +222,7 @@ async function main() {
       country: "Zimbabwe",
       subtitle: "Unspoilt riverine wilderness minutes upstream of the Falls",
       shortDescription:
-        "56,000 hectares of Zambezi river frontage, mopane woodland, and open floodplains home to elephant, buffalo, sable, and prolific birdlife.",
+        "Explore unspoilt wilderness along the Zambezi River, home to remarkable wildlife, beautiful landscapes and memorable safari experiences.",
       editorialOverview:
         "Stretching upstream along the southern bank of the Zambezi River from just outside Victoria Falls town, Zambezi National Park offers immediate wilderness immersion without long transit times. Early-morning and late-afternoon 4x4 drives trace riverine tracks shaded by ilala palms and mahogany trees.",
       reasonsToVisit: [
@@ -264,6 +268,8 @@ async function main() {
   const chobePark = await prisma.destination.upsert({
     where: { slug: "chobe-national-park" },
     update: {
+      shortDescription:
+        "Journey into Botswana's extraordinary wildlife paradise, renowned for its elephants, river safaris and abundant wildlife.",
       featuredImage: "/images/dest-chobe-botswana.jpg",
       galleryImages: [
         "/images/dest-chobe-botswana.jpg",
@@ -277,7 +283,7 @@ async function main() {
       country: "Botswana",
       subtitle: "Iconic riverfront elephant sanctuary across the border",
       shortDescription:
-        "World-renowned for Africa's largest elephant concentrations, combining a Chobe River boat safari and afternoon 4x4 game drive in one seamless day.",
+        "Journey into Botswana's extraordinary wildlife paradise, renowned for its elephants, river safaris and abundant wildlife.",
       editorialOverview:
         "Just over an hour's road transfer from Victoria Falls across the Kazungula border lies northern Botswana's Chobe National Park. Famous for vast herds of elephant gathering along the Chobe Riverfront, a full-day excursion pairs intimate water-level wildlife viewing with an afternoon land safari.",
       reasonsToVisit: [
@@ -1192,6 +1198,8 @@ async function main() {
     const record = await prisma.experience.upsert({
       where: { slug: extra.slug },
       update: {
+        pricingNote:
+          "Price on request — retail USD pricing confirmed with operator prior to booking.",
         featuredImage: extra.featuredImage,
         galleryImages: extra.galleryImages,
       },
@@ -1211,7 +1219,7 @@ async function main() {
         currency: "USD",
         pricingModel: "PER_PERSON",
         pricingNote:
-          "Tailored on request — retail USD pricing confirmed with operator prior to booking.",
+          "Price on request — retail USD pricing confirmed with operator prior to booking.",
         bookingMode: BookingMode.ASSISTED,
         intensity: extra.intensity,
         familySuitable: extra.familySuitable,
@@ -1290,7 +1298,9 @@ async function main() {
     const destId = destinationSlugMap.get(acc.destinationSlug) || victoriaFalls.id;
     const accommodation = await prisma.accommodation.upsert({
       where: { slug: acc.slug },
-      update: {},
+      update: {
+        priceGuideNote: acc.priceGuideNote,
+      },
       create: {
         slug: acc.slug,
         name: acc.name,
@@ -1327,7 +1337,9 @@ async function main() {
             slug: room.slug,
           },
         },
-        update: {},
+        update: {
+          indicativePriceNote: room.indicativePriceNote,
+        },
         create: {
           accommodationId: accommodation.id,
           slug: room.slug,
@@ -1387,6 +1399,22 @@ async function main() {
   const journey1 = await prisma.safariJourney.upsert({
     where: { slug: "victoria-falls-zambezi-escape" },
     update: {
+      exclusions: [
+        "Accommodation (tailored & quoted to your preferred lodge style)",
+        "International/regional flights and travel insurance",
+        "National Parks & aviation fees unless itemized on quotation",
+      ],
+      pricingNote:
+        "Activity package price from US$535 per adult (excludes accommodation & park fees; tailored to your travel dates).",
+      bookingConditions:
+        "Sample curated itinerary. Final availability, accommodation, park fees, and confirmed pricing are issued in your personalised safari quotation.",
+      faqs: [
+        {
+          question: "Is accommodation included in the US$535 activity package price?",
+          answer:
+            "No—the package price covers the listed safari experiences so you can choose boutique guesthouses, river lodges, or luxury hotels to suit your budget when we tailor your quotation.",
+        },
+      ],
       featuredImage: "/images/water-zambezi-sunset.jpg",
       galleryImages: [
         "/images/hero-victoria-falls.jpg",
@@ -1420,7 +1448,7 @@ async function main() {
         "Dedicated Victoria Falls Safari Specialist support",
       ],
       exclusions: [
-        "Accommodation (tailored & quoted to your preferred lodge tier)",
+        "Accommodation (tailored & quoted to your preferred lodge style)",
         "International/regional flights and travel insurance",
         "National Parks & aviation fees unless itemized on quotation",
       ],
@@ -1428,15 +1456,15 @@ async function main() {
         "Operates year-round. High-water spray (Feb–May) brings dramatic rainforest mist; dry winter (Jun–Oct) pairs crisp mornings with prime Zambezi riverfront wildlife viewing.",
       indicativePriceCents: 53500,
       pricingNote:
-        "Indicative activity baseline from US$535 per adult (verified activity rates combined; accommodation and park fees tailored on quotation).",
+        "Activity package price from US$535 per adult (excludes accommodation & park fees; tailored to your travel dates).",
       isIndicativeOnly: true,
       bookingConditions:
-        "Indicative curated journey. Final availability, accommodation tier, park fees, and confirmed pricing are issued in your personalised Safari Storybook quotation.",
+        "Sample curated itinerary. Final availability, accommodation, park fees, and confirmed pricing are issued in your personalised safari quotation.",
       faqs: [
         {
-          question: "Is accommodation included in the US$535 indicative baseline?",
+          question: "Is accommodation included in the US$535 activity package price?",
           answer:
-            "No—the baseline reflects the combined verified experiences so you can choose boutique guesthouses, river lodges, or luxury hotels to suit your budget when we tailor your Safari Storybook.",
+            "No—the package price covers the listed safari experiences so you can choose boutique guesthouses, river lodges, or luxury hotels to suit your budget when we tailor your quotation.",
         },
       ],
       motivations: ["wildlife", "romance", "family", "culture"],
@@ -1561,6 +1589,10 @@ async function main() {
   const journey2 = await prisma.safariJourney.upsert({
     where: { slug: "falls-river-chobe-discovery" },
     update: {
+      pricingNote:
+        "Activity package price from US$875 per adult (excludes accommodation and statutory border/park fees).",
+      bookingConditions:
+        "Valid passport required for Botswana cross-border day trip. Final itinerary & pricing confirmed in your personalised safari quotation.",
       featuredImage: "/images/dest-chobe-botswana.jpg",
       galleryImages: [
         "/images/dest-chobe-botswana.jpg",
@@ -1600,10 +1632,10 @@ async function main() {
         "May–October brings extraordinary dry-season elephant concentrations in Chobe and clear skies over the gorge.",
       indicativePriceCents: 87500,
       pricingNote:
-        "Indicative activity baseline from US$875 per adult (accommodation and statutory border/park fees quoted per your dates).",
+        "Activity package price from US$875 per adult (excludes accommodation and statutory border/park fees).",
       isIndicativeOnly: true,
       bookingConditions:
-        "Valid passport required for Botswana cross-border day trip. Final proposal & pricing locked in your Safari Storybook.",
+        "Valid passport required for Botswana cross-border day trip. Final itinerary & pricing confirmed in your personalised safari quotation.",
       faqs: [
         {
           question: "Is this suitable for families with young children?",
@@ -1653,7 +1685,7 @@ async function main() {
       morningActivities: "Arrival and check-in.",
       afternoonActivities: "Guided Victoria Falls Tour followed by the Luxury Cruise.",
       eveningActivities: "Evening at leisure.",
-      accommodationNote: "Victoria Falls accommodation (tailored on request).",
+      accommodationNote: "Victoria Falls accommodation (price on request).",
       meals: "Canapés and cruise beverages included",
       transport: "Local transfers",
       estimatedTravelDuration: "15–20 min",
@@ -1743,6 +1775,13 @@ async function main() {
           });
         }
       }
+    } else if (
+      existingDay.accommodationNote?.toLowerCase().includes("tailored on request")
+    ) {
+      await prisma.itineraryDay.update({
+        where: { id: existingDay.id },
+        data: { accommodationNote: d.accommodationNote },
+      });
     }
   }
 

@@ -19,6 +19,7 @@ import {
   renderBrandedEmailText,
 } from "@/lib/communications";
 import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
+import { TURNSTILE_ACTIONS, verifyTurnstileFromRequest } from "@/lib/turnstile";
 
 const initiatePaySchema = z.object({
   provider: z.nativeEnum(PaymentProvider),
@@ -41,6 +42,11 @@ export async function POST(
   try {
     const { token } = await params;
     const json = await request.json();
+    const turnstile = await verifyTurnstileFromRequest(request, json, [
+      TURNSTILE_ACTIONS.PAYMENT_INITIATE,
+    ]);
+    if (!turnstile.ok) return turnstile.response;
+
     const parsed = initiatePaySchema.safeParse(json);
     if (!parsed.success) {
       return NextResponse.json(

@@ -11,6 +11,7 @@ import {
   TimeSlotPreference,
   useSaved,
 } from "@/components/saved/SavedProvider";
+import { TurnstileWidget } from "@/components/security/TurnstileWidget";
 
 export function ExperienceBookingPanel({
   experience,
@@ -60,6 +61,8 @@ export function ExperienceBookingPanel({
   const [submitting, setSubmitting] = useState(false);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   const parsedChildAges = childAgesStr
     .split(",")
@@ -135,6 +138,10 @@ export function ExperienceBookingPanel({
 
   async function handleRequestSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!turnstileToken) {
+      setSubmitError("Please complete the security verification check first.");
+      return;
+    }
     setSubmitting(true);
     setSubmitError(null);
     try {
@@ -156,16 +163,19 @@ export function ExperienceBookingPanel({
           message:
             notes ||
             `Requesting availability for ${experience.title} (${adults} adults, ${children} children, ${timeSlot} window).`,
+          turnstileToken,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
         setSubmitError(data.error || "Unable to send request.");
+        setTurnstileResetKey((k) => k + 1);
         return;
       }
       setSubmittedRef(data.referenceCode);
     } catch {
       setSubmitError("Network error submitting your request.");
+      setTurnstileResetKey((k) => k + 1);
     } finally {
       setSubmitting(false);
     }
@@ -356,8 +366,8 @@ export function ExperienceBookingPanel({
                 Availability Request Received
               </p>
               <p className="mt-1 text-xs text-[#59524C]">
-                Reference: <strong>{submittedRef}</strong>. Our Victoria Falls desk will
-                confirm operator slots and send your Safari Storybook quotation.
+                Reference: <strong>{submittedRef}</strong>. Our Victoria Falls specialists will
+                confirm availability and send your personalised safari quotation.
               </p>
             </div>
           ) : (
@@ -415,6 +425,11 @@ export function ExperienceBookingPanel({
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     className="w-full border border-[#EA7D19] bg-white px-3 py-2 text-sm"
+                  />
+                  <TurnstileWidget
+                    action="experience_enquiry"
+                    onToken={setTurnstileToken}
+                    resetKey={turnstileResetKey}
                   />
                   {submitError && (
                     <p className="text-xs text-red-700">{submitError}</p>

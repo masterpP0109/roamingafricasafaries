@@ -15,7 +15,7 @@ export default function MySafariBasketPage() {
       <PageHero
         eyebrow="Stage 02 · Select & Review"
         title="My Safari Basket"
-        description="Combine individual activities or curated safari packages into one request. Our Victoria Falls desk confirms supplier slots before issuing your Safari Storybook."
+        description="Combine individual activities or signature safari journeys into one enquiry. Our Victoria Falls travel specialists confirm availability before sending your personalised safari quotation."
         image="/images/water-zambezi-sunset.jpg"
         imageAlt="Upper Zambezi sunset river cruise lounge deck"
         size="compact"

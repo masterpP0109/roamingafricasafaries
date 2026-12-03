@@ -9,6 +9,8 @@ import {
   renderBrandedEmailText,
 } from "@/lib/communications";
 import { recordAnalyticsEvent } from "@/lib/analytics";
+import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
+import { TURNSTILE_ACTIONS, verifyTurnstileFromRequest } from "@/lib/turnstile";
 
 const enquirySchema = z.object({
   fullName: z.string().trim().min(2).max(120),
@@ -36,8 +38,25 @@ const enquirySchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIpFromHeaders(request.headers);
+  const rl = checkRateLimit(`enquiries:${ip}`, 12, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many enquiry attempts. Please wait a minute and retry." },
+      { status: 429 }
+    );
+  }
+
   try {
     const json = await request.json();
+    const turnstile = await verifyTurnstileFromRequest(request, json, [
+      TURNSTILE_ACTIONS.CONTACT_ENQUIRY,
+      TURNSTILE_ACTIONS.ACCOMMODATION_ENQUIRY,
+      TURNSTILE_ACTIONS.EXPERIENCE_ENQUIRY,
+      TURNSTILE_ACTIONS.SAFARI_PLANNER,
+    ]);
+    if (!turnstile.ok) return turnstile.response;
+
     const parsed = enquirySchema.safeParse(json);
     if (!parsed.success) {
       return NextResponse.json(
@@ -126,9 +145,9 @@ export async function POST(request: NextRequest) {
       templateKey: "ENQUIRY_ACKNOWLEDGEMENT",
       bodyPreview: renderBrandedEmailText(
         `Thank you, ${d.fullName}`,
-        `Our Victoria Falls safari desk has received your enquiry (${enquiry.referenceCode}) for ${d.adultsCount} adult(s)${
+        `Our Victoria Falls travel specialists have received your enquiry (${enquiry.referenceCode}) for ${d.adultsCount} adult(s)${
           d.childrenCount > 0 ? ` and ${d.childrenCount} child(ren)` : ""
-        }. A specialist will verify operator availability and respond with your personalised Safari Storybook.`
+        }. A specialist will confirm availability and respond with your personalised safari quotation.`
       ),
       enquiryId: enquiry.id,
     });

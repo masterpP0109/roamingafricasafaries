@@ -13,6 +13,20 @@ const PRIVATE_PREFIXES = [
 
 const SAFE_IMAGE_PATH_RE = /\.(jpg|jpeg|png|webp|avif|gif|svg|mp4|pdf)$/i;
 
+const CSP_HEADER = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://www.googletagmanager.com https://vercel.live",
+  "style-src 'self' 'unsafe-inline' https://vercel.live",
+  "img-src 'self' data: blob: https://www.paynow.co.zw https://challenges.cloudflare.com https://vercel.live https://vercel.com",
+  "font-src 'self' data: https://fonts.gstatic.com https://assets.vercel.com",
+  "frame-src 'self' https://challenges.cloudflare.com https://vercel.live",
+  "connect-src 'self' https://challenges.cloudflare.com https://www.google-analytics.com https://region1.google-analytics.com https://vercel.live wss://ws-us3.pusher.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https://www.paynow.co.zw https://secure.3gdirectpay.com",
+  "frame-ancestors 'none'",
+].join("; ");
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -34,6 +48,7 @@ export function proxy(request: NextRequest) {
 
   const response = NextResponse.next();
 
+  response.headers.set("Content-Security-Policy", CSP_HEADER);
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");

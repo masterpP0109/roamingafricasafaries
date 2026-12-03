@@ -6,16 +6,16 @@ import { PageHero } from "@/components/ui/PageHero";
 export const metadata: Metadata = {
   title: "Personalised Safari Planner",
   description:
-    "Tell us your travel motivations, dates, and group details to receive a tailored Victoria Falls & Chobe Safari Storybook proposal.",
+    "Tell us about your dream African holiday and let us help you bring it to life with a personalised safari quotation.",
 };
 
 export default function PlanMySafariPage() {
   return (
     <div className="bg-[#F3ECE0]">
       <PageHero
-        eyebrow="Plan — Personalise Naturally"
-        title="The Safari Planner"
-        description="Share your rhythm and preferences in six clear stages—no account required—and connect directly with our Victoria Falls specialists."
+        eyebrow="Safari Planner"
+        title="Your Journey, Your Way"
+        description="Tell us about your dream African holiday and let us help you bring it to life."
         image="/images/gallery/WhatsApp Image 2026-12-01 at 19.53.40 (1).jpeg"
         imageAlt="Open 4x4 safari vehicle watching antelope graze along the Zambezi riverbank"
         maxWidthClass="max-w-5xl"

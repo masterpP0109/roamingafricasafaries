@@ -20,9 +20,9 @@ export default async function AccommodationsPage() {
   return (
     <div className="bg-[#F3ECE0]">
       <PageHero
-        eyebrow="Curated Stays · Victoria Falls"
-        title="Hotels, Resorts & Safari Lodges"
-        description="From iconic Edwardian heritage overlooking the Victoria Falls Bridge and 5-star Zambezi riverfront suites to peaceful family bush lodges and adventure-ready stays, every property is paired seamlessly with your activities and transfers."
+        eyebrow="Stay Somewhere Special"
+        title="Find Your Perfect African Stay"
+        description="Discover beautiful hotels, safari lodges and welcoming retreats to suit your travel style and budget."
         image="/images/accomodation/Victoria Falls Hotel/the-grande-dame-of-victoria.jpg"
         imageAlt="The historic Edwardian facade and manicured gardens of The Victoria Falls Hotel at dusk"
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Accommodations" }]}

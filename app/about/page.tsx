@@ -14,42 +14,42 @@ export default function AboutPage() {
   return (
     <div className="bg-[#F3ECE0]">
       <PageHero
-        eyebrow={`Our Story · ${BRAND.location}`}
-        title="Human-Led Safari Craft from Victoria Falls"
-        description={BRAND.tagline}
+        eyebrow={`About Us · ${BRAND.location}`}
+        title="Passionate About Africa. Dedicated to You."
+        description="We are a locally based travel agency committed to creating personalised and memorable African journeys."
         image="/images/accomodation/Victoria Falls Safari Lodge/sunset-from-victoria-falls-safari-lodge.jpg"
         imageAlt="Golden sunset overlooking the Zambezi bushland from Victoria Falls Safari Lodge"
-        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Our Story" }]}
+        breadcrumbs={[{ label: "Home", href: "/" }, { label: "About Us" }]}
       />
 
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
           <div className="space-y-5 lg:col-span-6">
             <h2 className="font-editorial text-3xl font-semibold text-[#161412] sm:text-4xl">
-              Air, Land &amp; Water—without guesswork
+              Local knowledge, warm hospitality and journeys tailored around you
             </h2>
             <p className="text-base leading-relaxed text-[#231F1C]">
-              Operating out of Victoria Falls, Zimbabwe under the trading style{" "}
+              Operating from Victoria Falls, Zimbabwe under{" "}
               <strong>{BRAND.registeredTradingName}</strong>, our team connects
-              travellers with authentic regional adventures spanning helicopter
-              flights above Mosi-oa-Tunya, wildlife safaris in Zambezi National
-              Park and Botswana&apos;s Chobe, and river cruises or gorge rafting on
-              the Zambezi.
+              travellers with authentic regional experiences—from helicopter flights
+              above Mosi-oa-Tunya and wildlife safaris in Zambezi National Park and
+              Botswana&apos;s Chobe to sunset river cruises, gorge adventures and
+              handpicked stays.
             </p>
             <p className="text-sm leading-relaxed text-[#59524C]">
-              We designed this platform around a transparent promise: publish clear
-              USD activity rates, never simulate false live inventory, and pair every
-              tailored enquiry with an actual Victoria Falls specialist before any
-              financial commitment.
+              We believe holiday planning should feel personal, inspiring and clear.
+              Our local travel specialists confirm real-time availability, recommend
+              accommodations that match your budget and pace, and stay on hand before
+              and during your stay.
             </p>
             <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-5 text-xs text-[#59524C]">
               <p className="font-semibold text-[#161412]">
-                Corporate &amp; Licensing Disclosure
+                Based in Victoria Falls, Serving Travellers Worldwide
               </p>
               <p className="mt-1">
-                Company registration numbers, Zimbabwe Tourism Authority (ZTA)
-                certification details, and official heritage milestones are maintained
-                in CMS settings pending final company verification.
+                Whether you are visiting from within Zimbabwe, across the region, or
+                from overseas, speak directly with our team by email ({BRAND.email}) or
+                WhatsApp ({BRAND.phones.join(" · ")}).
               </p>
             </div>
             <div className="flex flex-wrap gap-4 pt-2">
@@ -57,13 +57,13 @@ export default function AboutPage() {
                 href="/plan-my-safari"
                 className="bg-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase hover:bg-[#0F0D0C]"
               >
-                Plan My Safari
+                Plan Your African Journey
               </Link>
               <Link
                 href="/contact"
                 className="border border-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#161412] uppercase hover:bg-[#161412] hover:text-[#F3ECE0]"
               >
-                Contact Our Desk
+                Contact Us
               </Link>
             </div>
           </div>

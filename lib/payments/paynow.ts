@@ -1,5 +1,13 @@
 import crypto from "node:crypto";
 import { PaymentProvider } from "@prisma/client";
+import { BRAND } from "@/lib/brand";
+import {
+  buildPaynowPaymentLink,
+  DEFAULT_PAYNOW_MERCHANT_EMAIL,
+  DEFAULT_PAYNOW_PAYMENT_LINK_URL,
+  parsePaynowPaymentLink,
+  PAYNOW_BUTTON_IMAGE_URL,
+} from "./paynow-link";
 import type {
   PaymentCallbackVerification,
   PaymentGatewayAdapter,
@@ -7,7 +15,40 @@ import type {
   PaymentInitiateResult,
 } from "./types";
 
+export {
+  buildPaynowPaymentLink,
+  DEFAULT_PAYNOW_MERCHANT_EMAIL,
+  DEFAULT_PAYNOW_PAYMENT_LINK_URL,
+  parsePaynowPaymentLink,
+  PAYNOW_BUTTON_IMAGE_URL,
+};
+
 const PAYNOW_INIT_URL = "https://www.paynow.co.zw/interface/initiatetransaction";
+
+export function getPaynowMerchantEmail(): string {
+  const envEmail = process.env.PAYNOW_MERCHANT_EMAIL?.trim();
+  if (envEmail) return envEmail;
+
+  const envLink = process.env.PAYNOW_PAYMENT_LINK_URL?.trim();
+  if (envLink) {
+    const parsed = parsePaynowPaymentLink(envLink);
+    if (parsed?.merchantEmail) return parsed.merchantEmail;
+  }
+
+  return DEFAULT_PAYNOW_MERCHANT_EMAIL;
+}
+
+export function getPaynowGenericPaymentLink(): string {
+  const envLink = process.env.PAYNOW_PAYMENT_LINK_URL?.trim();
+  if (envLink) return envLink;
+
+  return buildPaynowPaymentLink({
+    merchantEmail: getPaynowMerchantEmail(),
+    amountCents: 0,
+    reference: "",
+    lockFields: false,
+  });
+}
 
 export function generatePaynowHash(
   fields: Record<string, string>,
@@ -41,13 +82,21 @@ export class PaynowAdapter implements PaymentGatewayAdapter {
   readonly provider = PaymentProvider.PAYNOW;
   readonly displayName = "Paynow Zimbabwe (Cards, EcoCash, InnBucks, Zimswitch)";
   readonly description =
-    "Hosted Paynow checkout supporting international Visa/Mastercard and Zimbabwean mobile/Zimswitch channels when merchant credentials are active.";
+    "Hosted Paynow Zimbabwe checkout supporting EcoCash, InnBucks, Zimswitch, and Visa/Mastercard via Paynow.";
 
-  isConfigured(): boolean {
+  hasApiCredentials(): boolean {
     return Boolean(
       process.env.PAYNOW_INTEGRATION_ID?.trim() &&
         process.env.PAYNOW_INTEGRATION_KEY?.trim()
     );
+  }
+
+  hasPaymentLink(): boolean {
+    return Boolean(getPaynowMerchantEmail());
+  }
+
+  isConfigured(): boolean {
+    return this.hasApiCredentials() || this.hasPaymentLink();
   }
 
   async initiatePayment(input: PaymentInitiateInput): Promise<PaymentInitiateResult> {
@@ -55,12 +104,44 @@ export class PaynowAdapter implements PaymentGatewayAdapter {
     const key = process.env.PAYNOW_INTEGRATION_KEY?.trim();
 
     if (!id || !key) {
+      const merchantEmail = getPaynowMerchantEmail();
+      if (!merchantEmail) {
+        return {
+          ok: false,
+          provider: this.provider,
+          notConfigured: true,
+          reason:
+            "Paynow merchant credentials (PAYNOW_INTEGRATION_ID / PAYNOW_INTEGRATION_KEY) and Paynow payment link are not configured yet.",
+        };
+      }
+
+      const paymentLinkUrl = buildPaynowPaymentLink({
+        merchantEmail,
+        amountCents: input.amountCents,
+        reference: input.merchantReference,
+        lockFields: true,
+      });
+
+      const instructions = [
+        `Payment Reference: ${input.merchantReference}`,
+        `Amount Due: ${input.currency.toUpperCase()} ${(input.amountCents / 100).toFixed(2)}`,
+        `Paynow Merchant: ${merchantEmail}`,
+        `Direct Paynow Link: ${paymentLinkUrl}`,
+        `Important: Complete your payment on Paynow using reference ${input.merchantReference}. Our Victoria Falls finance desk confirms settlement and issues your official receipt once Paynow clears the transaction (you may also email proof of payment to ${BRAND.email}).`,
+      ].join("\n");
+
       return {
-        ok: false,
+        ok: true,
+        mode: "HOSTED_REDIRECT",
         provider: this.provider,
-        notConfigured: true,
-        reason:
-          "Paynow merchant credentials (PAYNOW_INTEGRATION_ID / PAYNOW_INTEGRATION_KEY) are not configured yet. Please use Bank Transfer or request a specialist payment link.",
+        gatewayRef: `PAYNOW-LINK:${input.merchantReference}`,
+        redirectUrl: paymentLinkUrl,
+        instructions,
+        rawResponse: {
+          integrationMode: "PAYMENT_LINK",
+          merchantEmail,
+          paymentLinkUrl,
+        },
       };
     }
 
@@ -147,6 +228,16 @@ export class PaynowAdapter implements PaymentGatewayAdapter {
     merchantReference: string;
     pollUrl?: string;
   }): Promise<PaymentCallbackVerification> {
+    if (!params.pollUrl && params.gatewayRef.startsWith("PAYNOW-LINK:")) {
+      return {
+        valid: false,
+        paid: false,
+        rawStatus: "PENDING_FINANCE_RECONCILIATION",
+        reason:
+          "Paynow Payment Link payments are confirmed by our Victoria Falls finance desk once Paynow clears the transaction.",
+      };
+    }
+
     const pollTarget = params.pollUrl || params.gatewayRef;
     if (!pollTarget || !/^https?:\/\//i.test(pollTarget)) {
       return {

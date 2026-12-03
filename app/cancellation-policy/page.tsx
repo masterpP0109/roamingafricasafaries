@@ -3,7 +3,7 @@ import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: "Cancellation & Refund Policy",
-  description: "Cancellation, weather-related rescheduling, and refund reconciliation terms.",
+  description: "Cancellation, weather-related rescheduling, and refund terms.",
 };
 
 export default function CancellationPolicyPage() {
@@ -20,18 +20,18 @@ export default function CancellationPolicyPage() {
           Cancellation and refund eligibility depends on notice period and the rules
           of the underlying Victoria Falls, Zambezi, or Chobe operator (such as
           aviation charters, boat operators, and lodges). Specific cancellation windows
-          are printed on every Safari Storybook prior to acceptance.
+          are printed on every personalised safari quotation prior to acceptance.
         </p>
         <p>
           <strong>Weather &amp; River Safety:</strong> Helicopter flights and Batoka
           Gorge water activities are weather- and river-level-dependent. When an
-          operator cancels for safety, we prioritise rescheduling or verified refund
-          reconciliation.
+          operator cancels for safety, we prioritise rescheduling or refund
+          processing.
         </p>
         <p>
-          Approved refunds are logged, reconciled by our finance team, and reflected
-          inside your Journey Passport. Contact <strong>{BRAND.email}</strong> for
-          assistance.
+          Approved refunds are logged, confirmed by our travel specialists, and
+          reflected inside your Journey Passport. Contact <strong>{BRAND.email}</strong>{" "}
+          for assistance.
         </p>
       </div>
     </div>

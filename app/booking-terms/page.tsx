@@ -23,9 +23,9 @@ export default function BookingTermsPage() {
           availability is confirmed before a booking moves to Confirmed status.
         </p>
         <p>
-          <strong>2. Quotation Validity &amp; Immutability:</strong> Once you accept a
-          Safari Storybook quotation version, the agreed price, inclusions, and terms
-          are preserved as an immutable record independent of later catalogue updates.
+          <strong>2. Quotation Validity &amp; Confirmation:</strong> Once you accept
+          your personalised safari quotation, the agreed price, inclusions, and terms
+          are locked in as your confirmed trip record.
         </p>
         <p>
           <strong>3. Deposits &amp; Balances:</strong> Standard company policy requests

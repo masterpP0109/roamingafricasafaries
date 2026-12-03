@@ -26,9 +26,9 @@ export default async function GalleryPage() {
   return (
     <div className="bg-[#F3ECE0]">
       <PageHero
-        eyebrow="Visual Storytelling"
+        eyebrow="Photography Gallery"
         title="Africa Through Our Lens"
-        description="Browse genuine moments across Victoria Falls, Zambezi National Park, Botswana's Chobe Riverfront, and our curated Victoria Falls lodges and river experiences."
+        description="Explore the beauty, adventure and unforgettable moments that await you."
         image="/images/gallery/WhatsApp Image 2026-12-01 at 19.53.40.jpeg"
         imageAlt="Fiery amber sunset reflecting across the upper Zambezi River above Victoria Falls"
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Gallery" }]}

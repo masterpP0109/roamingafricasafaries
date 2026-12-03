@@ -106,7 +106,7 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link href="/travel-guide" className="hover:text-[#EA7D19]">
-                  Safari Intelligence Hub
+                  Travel Guide
                 </Link>
               </li>
               <li>
@@ -152,18 +152,13 @@ export function SiteFooter() {
                   Privacy &amp; Data Protection
                 </Link>
               </li>
-              <li>
-                <Link href="/admin" className="text-[#FAF6EE]/65 hover:text-[#EA7D19]">
-                  Staff Operations CMS
-                </Link>
-              </li>
             </ul>
 
             <div className="mt-6 border border-[#EA7D19]/30 bg-[#231F1C] p-3.5 text-xs text-[#FAF6EE]/80">
-              <p className="font-semibold text-[#EA7D19]">Payment Architecture</p>
+              <p className="font-semibold text-[#EA7D19]">Payment Options</p>
               <p className="mt-1">
-                Hosted checkout ready for DPO Pay, Paynow Zimbabwe, Pesepay, ZB
-                Smile&amp;Pay, and Finance-reconciled USD Bank Transfers.
+                Pay securely by card, mobile money or USD bank transfer through our
+                payment portal once your booking is confirmed.
               </p>
               <Link
                 href="/pay"
@@ -180,7 +175,7 @@ export function SiteFooter() {
             © 2026 {BRAND.registeredTradingName} · Victoria Falls, Zimbabwe.
           </p>
           <p>
-            ZTA / operator credentials displayed here upon company verification.
+            Victoria Falls · Zambezi National Park · Chobe National Park
           </p>
         </div>
       </div>

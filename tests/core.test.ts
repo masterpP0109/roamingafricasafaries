@@ -47,6 +47,18 @@ import {
   getSmtpConfig,
   textToBrandedEmailHtml,
 } from "../lib/communications";
+import {
+  createCustomerPortalToken,
+  formatDirectPaymentInternalNote,
+  isUnallocatedPaymentRequest,
+  parseDirectPaymentMeta,
+  verifyCustomerPortalToken,
+} from "../lib/customer-portal-token";
+import {
+  clearTurnstileReplayCacheForTests,
+  TURNSTILE_ACTIONS,
+  verifyTurnstileToken,
+} from "../lib/turnstile";
 
 test("Monetary integer math avoids float drift and preserves deposit + balance", () => {
   const total = 180000; // $1,800.00
@@ -57,7 +69,7 @@ test("Monetary integer math avoids float drift and preserves deposit + balance",
   assert.equal(calculatePercentageCents(21000, 30), 6300);
   assert.equal(computeRemainingBalance(180000, 54000), 126000);
   assert.equal(formatUsd(21000), "$210");
-  assert.equal(formatUsd(null), "Tailored on request");
+  assert.equal(formatUsd(null), "Price on request");
 });
 
 test("Booking & Payment state machines enforce valid transitions only", () => {
@@ -494,4 +506,216 @@ test("escapeHtml, textToBrandedEmailHtml, and getSmtpConfig handle HTML escaping
     if (prevSecure === undefined) delete process.env.SMTP_SECURE;
     else process.env.SMTP_SECURE = prevSecure;
   }
+});
+
+test("createCustomerPortalToken and verifyCustomerPortalToken validate email, tamper resistance, and expiry", () => {
+  const token = createCustomerPortalToken("  Guest.User@Example.COM  ");
+  const valid = verifyCustomerPortalToken(token);
+  assert.equal(valid.ok, true);
+  if (valid.ok) {
+    assert.equal(valid.email, "guest.user@example.com");
+    assert.equal(valid.expiresAt > Date.now(), true);
+  }
+
+  const tampered = verifyCustomerPortalToken(`${token}tampered`);
+  assert.equal(tampered.ok, false);
+
+  const flippedHex = `${token.slice(0, -2)}${token.endsWith("00") ? "ff" : "00"}`;
+  const tamperedHex = verifyCustomerPortalToken(flippedHex);
+  assert.equal(tamperedHex.ok, false);
+
+  const expiredToken = createCustomerPortalToken("guest@example.com", -5_000);
+  const expired = verifyCustomerPortalToken(expiredToken);
+  assert.equal(expired.ok, false);
+});
+
+test("Direct payment metadata helpers and unallocated detection handle references cleanly", () => {
+  const note = formatDirectPaymentInternalNote({
+    purpose: "Booking Deposit",
+    customerReference: "WA-VICTORIA-150",
+    notes: "Deposit agreed on WhatsApp",
+  });
+  const parsed = parseDirectPaymentMeta(note);
+  assert.equal(parsed.isDirectPayment, true);
+  assert.equal(parsed.customerReference, "WA-VICTORIA-150");
+
+  const emptyMeta = parseDirectPaymentMeta("Standard staff invoice");
+  assert.equal(emptyMeta.isDirectPayment, false);
+  assert.equal(emptyMeta.customerReference, null);
+
+  assert.equal(
+    isUnallocatedPaymentRequest({ bookingId: null, quotationId: null }),
+    true
+  );
+  assert.equal(
+    isUnallocatedPaymentRequest({ bookingId: "bk-1", quotationId: null }),
+    false
+  );
+  assert.equal(
+    isUnallocatedPaymentRequest({ bookingId: null, quotationId: "qt-1" }),
+    false
+  );
+});
+
+test("Cloudflare Turnstile server verifier handles valid tokens, missing/unconfigured checks, replay, expiry, hostname, action, and network errors", async () => {
+  const DUMMY_PASS_SECRET = "1x0000000000000000000000000000000AA";
+  clearTurnstileReplayCacheForTests();
+
+  // 1. Missing token rejected
+  const missing = await verifyTurnstileToken({
+    token: "   ",
+    expectedActions: [TURNSTILE_ACTIONS.CONTACT_ENQUIRY],
+    secretKeyOverride: DUMMY_PASS_SECRET,
+  });
+  assert.equal(missing.ok, false);
+  if (!missing.ok) {
+    assert.equal(missing.status, 400);
+    assert.equal(missing.code, "MISSING_TOKEN");
+  }
+
+  // 2. Missing secret fails closed (temporarily clear env var)
+  const prevSecret = process.env.TURNSTILE_SECRET_KEY;
+  try {
+    process.env.TURNSTILE_SECRET_KEY = "";
+    const noSecret = await verifyTurnstileToken({
+      token: "valid-looking-token",
+      expectedActions: [TURNSTILE_ACTIONS.CONTACT_ENQUIRY],
+    });
+    assert.equal(noSecret.ok, false);
+    if (!noSecret.ok) {
+      assert.equal(noSecret.status, 503);
+      assert.equal(noSecret.code, "TURNSTILE_NOT_CONFIGURED");
+    }
+  } finally {
+    if (prevSecret === undefined) delete process.env.TURNSTILE_SECRET_KEY;
+    else process.env.TURNSTILE_SECRET_KEY = prevSecret;
+  }
+
+  // 3. Valid Siteverify response with matching hostname + action passes once, then replay is blocked
+  const okFetch: typeof fetch = async () =>
+    new Response(
+      JSON.stringify({
+        success: true,
+        hostname: "roamingafricasafaries.vercel.app",
+        action: TURNSTILE_ACTIONS.CONTACT_ENQUIRY,
+        challenge_ts: "2026-12-03T11:00:00Z",
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
+
+  const valid = await verifyTurnstileToken({
+    token: "single-use-test-token-001",
+    expectedActions: [TURNSTILE_ACTIONS.CONTACT_ENQUIRY],
+    requestHost: "roamingafricasafaries.vercel.app",
+    secretKeyOverride: DUMMY_PASS_SECRET,
+    fetchImpl: okFetch,
+  });
+  assert.equal(valid.ok, true);
+  if (valid.ok) {
+    assert.equal(valid.hostname, "roamingafricasafaries.vercel.app");
+    assert.equal(valid.action, TURNSTILE_ACTIONS.CONTACT_ENQUIRY);
+  }
+
+  const replayed = await verifyTurnstileToken({
+    token: "single-use-test-token-001",
+    expectedActions: [TURNSTILE_ACTIONS.CONTACT_ENQUIRY],
+    requestHost: "roamingafricasafaries.vercel.app",
+    secretKeyOverride: DUMMY_PASS_SECRET,
+    fetchImpl: okFetch,
+  });
+  assert.equal(replayed.ok, false);
+  if (!replayed.ok) {
+    assert.equal(replayed.status, 403);
+    assert.equal(replayed.code, "TOKEN_REUSED");
+  }
+
+  // 4. Cloudflare timeout-or-duplicate error code rejected with retryable hint
+  const expiredFetch: typeof fetch = async () =>
+    new Response(
+      JSON.stringify({
+        success: false,
+        "error-codes": ["timeout-or-duplicate"],
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
+
+  const expired = await verifyTurnstileToken({
+    token: "expired-token-002",
+    expectedActions: [TURNSTILE_ACTIONS.SAFARI_PLANNER],
+    secretKeyOverride: DUMMY_PASS_SECRET,
+    fetchImpl: expiredFetch,
+  });
+  assert.equal(expired.ok, false);
+  if (!expired.ok) {
+    assert.equal(expired.status, 403);
+    assert.equal(expired.code, "TOKEN_EXPIRED_OR_USED");
+    assert.equal(expired.retryable, true);
+  }
+
+  // 5. Untrusted hostname rejected
+  const badHostFetch: typeof fetch = async () =>
+    new Response(
+      JSON.stringify({
+        success: true,
+        hostname: "evil-phishing-domain.example",
+        action: TURNSTILE_ACTIONS.ADMIN_LOGIN,
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
+
+  const badHost = await verifyTurnstileToken({
+    token: "bad-host-token-003",
+    expectedActions: [TURNSTILE_ACTIONS.ADMIN_LOGIN],
+    requestHost: "roamingafricasafaries.vercel.app",
+    secretKeyOverride: DUMMY_PASS_SECRET,
+    fetchImpl: badHostFetch,
+  });
+  assert.equal(badHost.ok, false);
+  if (!badHost.ok) {
+    assert.equal(badHost.status, 403);
+    assert.equal(badHost.code, "HOSTNAME_MISMATCH");
+  }
+
+  // 6. Action mismatch rejected
+  const wrongActionFetch: typeof fetch = async () =>
+    new Response(
+      JSON.stringify({
+        success: true,
+        hostname: "roamingafricasafaries.vercel.app",
+        action: TURNSTILE_ACTIONS.CONTACT_ENQUIRY,
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
+
+  const wrongAction = await verifyTurnstileToken({
+    token: "wrong-action-token-004",
+    expectedActions: [TURNSTILE_ACTIONS.ADMIN_LOGIN],
+    requestHost: "roamingafricasafaries.vercel.app",
+    secretKeyOverride: DUMMY_PASS_SECRET,
+    fetchImpl: wrongActionFetch,
+  });
+  assert.equal(wrongAction.ok, false);
+  if (!wrongAction.ok) {
+    assert.equal(wrongAction.status, 403);
+    assert.equal(wrongAction.code, "ACTION_MISMATCH");
+  }
+
+  // 7. Network / fetch error fails closed gracefully
+  const failingFetch: typeof fetch = async () => {
+    throw new Error("Simulated Cloudflare outage");
+  };
+
+  const netErr = await verifyTurnstileToken({
+    token: "net-error-token-005",
+    expectedActions: [TURNSTILE_ACTIONS.DIRECT_PAYMENT],
+    secretKeyOverride: DUMMY_PASS_SECRET,
+    fetchImpl: failingFetch,
+  });
+  assert.equal(netErr.ok, false);
+  if (!netErr.ok) {
+    assert.equal(netErr.status, 503);
+    assert.equal(netErr.code, "VERIFICATION_NETWORK_ERROR");
+  }
+
+  clearTurnstileReplayCacheForTests();
 });

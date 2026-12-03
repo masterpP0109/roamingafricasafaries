@@ -94,11 +94,16 @@ export function JourneyCard({
         <div className="mt-auto flex flex-wrap items-end justify-between gap-4 border-t border-[#E5DAC9] pt-5">
           <div>
             <p className="text-[11px] tracking-wider text-[#59524C] uppercase">
-              {isIndicativeOnly ? "Indicative activity baseline" : "From"}
+              {isIndicativeOnly ? "Activity package price" : "From"}
             </p>
             <p className="font-editorial text-2xl font-semibold text-[#161412]">
               {formatUsd(indicativePriceCents)}
             </p>
+            {isIndicativeOnly && (
+              <p className="text-[11px] text-[#59524C]">
+                Excludes accommodation &amp; park fees
+              </p>
+            )}
           </div>
           <Link
             href={`/safaris/${slug}`}

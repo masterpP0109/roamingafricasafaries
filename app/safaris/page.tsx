@@ -16,9 +16,9 @@ export default async function SafarisPage() {
   return (
     <div className="bg-[#F3ECE0]">
       <PageHero
-        eyebrow="Multi-Day Itineraries"
-        title="Signature Safari Journeys"
-        description="Structured itineraries combining our verified experiences across Victoria Falls, Zambezi National Park, and Botswana's Chobe Riverfront."
+        eyebrow="Signature Safari Journeys"
+        title="Extraordinary Journeys, Tailored to You"
+        description="Explore our thoughtfully planned African holidays, combining remarkable destinations, unforgettable experiences and personalised travel arrangements."
         image="/images/Experiences/Chobe Day Trip_/Chobe-1-1-scaled.jpg"
         imageAlt="Double-deck safari boat cruising along Botswana's Chobe River under golden sunset skies"
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Safari Journeys" }]}

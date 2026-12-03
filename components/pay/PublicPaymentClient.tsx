@@ -17,7 +17,9 @@ import {
 } from "lucide-react";
 import { BRAND, buildWhatsAppUrl } from "@/lib/brand";
 import { formatMoney } from "@/lib/payment-requests";
+import { PAYNOW_BUTTON_IMAGE_URL } from "@/lib/payments/paynow-link";
 import { BrandMark } from "@/components/ui/BrandMark";
+import { TurnstileWidget } from "@/components/security/TurnstileWidget";
 
 type GatewayMethod = {
   provider: "DPO_PAY" | "PAYNOW" | "PESEPAY" | "ZB_SMILE_PAY" | "BANK_TRANSFER";
@@ -35,6 +37,7 @@ type PaymentAllocationView = {
   currency: string;
   status: string;
   instructions: string | null;
+  redirectUrl?: string | null;
   receiptNumber: string | null;
   paidAt: string | null;
 };
@@ -62,6 +65,9 @@ type PaymentRequestPayload = {
   status: string;
   paymentDeadline: string | null;
   expiresAt: string | null;
+  isUnallocated?: boolean;
+  isDirectPayment?: boolean;
+  bookingReference?: string | null;
   items: Array<{
     id: string;
     title: string;
@@ -105,6 +111,8 @@ export function PublicPaymentClient({
   const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
   const [manualInstructions, setManualInstructions] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() =>
     typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID()
@@ -169,7 +177,7 @@ export function PublicPaymentClient({
         } else {
           setVerifyMessage(
             json.message ||
-              "Payment is awaiting final gateway confirmation. Refresh shortly or contact our Victoria Falls desk."
+              "Payment is awaiting final gateway confirmation. Refresh shortly or contact our Victoria Falls reservations team."
           );
         }
       } catch {
@@ -248,7 +256,7 @@ export function PublicPaymentClient({
         } else {
           setVerifyMessage(
             json.message ||
-              "Payment is awaiting final gateway confirmation. Refresh shortly or contact our Victoria Falls desk."
+              "Payment is awaiting final gateway confirmation. Refresh shortly or contact our Victoria Falls reservations team."
           );
         }
       })
@@ -264,6 +272,10 @@ export function PublicPaymentClient({
 
   async function handleInitiatePayment() {
     if (!selectedProvider) return;
+    if (!turnstileToken) {
+      setActionError("Please complete the security verification check before proceeding.");
+      return;
+    }
     setSubmitting(true);
     setActionError(null);
     try {
@@ -273,6 +285,7 @@ export function PublicPaymentClient({
         body: JSON.stringify({
           provider: selectedProvider,
           idempotencyKey,
+          turnstileToken,
         }),
       });
       const json = await res.json();
@@ -280,6 +293,7 @@ export function PublicPaymentClient({
         setActionError(json.error || "Unable to initiate payment.");
         // Rotate idempotency key on rejected attempt so user can pick another method
         setIdempotencyKey(`pay-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+        setTurnstileResetKey((k) => k + 1);
         return;
       }
 
@@ -290,10 +304,12 @@ export function PublicPaymentClient({
 
       if (json.instructions) {
         setManualInstructions(json.instructions);
+        setTurnstileResetKey((k) => k + 1);
         await loadRequest();
       }
     } catch {
       setActionError("Network error while initiating payment.");
+      setTurnstileResetKey((k) => k + 1);
     } finally {
       setSubmitting(false);
     }
@@ -339,6 +355,12 @@ export function PublicPaymentClient({
 
   const verifiedAllocations = data.allocations.filter(
     (a) => a.status === "VERIFIED" && a.receiptNumber
+  );
+  const pendingPaynowAllocation = data.allocations.find(
+    (a) =>
+      a.provider === "PAYNOW" &&
+      (a.status === "INITIATED" || a.status === "PENDING") &&
+      a.redirectUrl
   );
 
   const waSupportUrl = buildWhatsAppUrl(
@@ -445,6 +467,13 @@ export function PublicPaymentClient({
                 <p className="mt-4 text-sm leading-relaxed text-[#59524C]">
                   {data.description}
                 </p>
+              )}
+
+              {data.isUnallocated && (
+                <div className="mt-4 border-l-2 border-[#D96B16] bg-white px-4 py-3 text-xs leading-relaxed text-[#59524C]">
+                  Once completed, our Victoria Falls reservations team will apply
+                  this payment to your booking and send your confirmation.
+                </div>
               )}
 
               {/* Line Items Table */}
@@ -588,17 +617,17 @@ export function PublicPaymentClient({
                     Select Payment Method
                   </p>
                   <div className="space-y-2.5">
-                    {gateways.map((g) => {
+                    {gateways
+                      .filter((g) => g.configured)
+                      .map((g) => {
                       const isSelected = selectedProvider === g.provider;
                       return (
                         <label
                           key={g.provider}
                           className={`block cursor-pointer border p-3.5 transition-colors ${
-                            !g.configured
-                              ? "cursor-not-allowed border-[#E5DAC9] bg-white/60 opacity-60"
-                              : isSelected
-                                ? "border-[#D96B16] bg-white ring-1 ring-[#D96B16]"
-                                : "border-[#E5DAC9] bg-white hover:border-[#D96B16]"
+                            isSelected
+                              ? "border-[#D96B16] bg-white ring-1 ring-[#D96B16]"
+                              : "border-[#E5DAC9] bg-white hover:border-[#D96B16]"
                           }`}
                         >
                           <div className="flex items-start gap-3">
@@ -607,7 +636,6 @@ export function PublicPaymentClient({
                               name="paymentProvider"
                               value={g.provider}
                               checked={isSelected}
-                              disabled={!g.configured}
                               onChange={() => setSelectedProvider(g.provider)}
                               className="mt-1 accent-[#D96B16]"
                             />
@@ -621,21 +649,32 @@ export function PublicPaymentClient({
                                   )}
                                   {g.displayName}
                                 </span>
-                                {!g.configured && (
-                                  <span className="bg-[#F3ECE0] px-1.5 py-0.5 text-[10px] font-medium text-[#59524C]">
-                                    Pending Activation
-                                  </span>
-                                )}
                               </div>
                               <p className="mt-1 text-[11px] text-[#59524C]">
                                 {g.description}
                               </p>
+                              {g.provider === "PAYNOW" && (
+                                <div className="mt-2">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={PAYNOW_BUTTON_IMAGE_URL}
+                                    alt="Pay Now with Paynow"
+                                    className="h-8 w-auto border-0"
+                                  />
+                                </div>
+                              )}
                             </div>
                           </div>
                         </label>
                       );
                     })}
                   </div>
+
+                  <TurnstileWidget
+                    action="payment_initiate"
+                    onToken={setTurnstileToken}
+                    resetKey={turnstileResetKey}
+                  />
 
                   {actionError && (
                     <p className="text-xs font-medium text-red-700">
@@ -660,6 +699,33 @@ export function PublicPaymentClient({
                         : `Proceed to Secure Checkout (${formatMoney(data.payableNowCents, data.currency)})`}
                     </span>
                   </button>
+                </div>
+              )}
+
+              {pendingPaynowAllocation?.redirectUrl && data.canPay && (
+                <div className="mt-5 border border-[#D96B16] bg-white p-4 text-xs">
+                  <p className="font-semibold tracking-wider text-[#B4520B] uppercase">
+                    Resume Paynow Payment ({pendingPaynowAllocation.merchantReference})
+                  </p>
+                  <p className="mt-1.5 text-[#59524C]">
+                    Complete your pre-filled Paynow Zimbabwe checkout directly via the button below:
+                  </p>
+                  <div className="mt-3">
+                    <a
+                      href={pendingPaynowAllocation.redirectUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Pay Now with Paynow"
+                      className="inline-block transition-opacity hover:opacity-90"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={PAYNOW_BUTTON_IMAGE_URL}
+                        alt="Pay Now with Paynow"
+                        className="h-auto border-0"
+                      />
+                    </a>
+                  </div>
                 </div>
               )}
 

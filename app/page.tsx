@@ -5,7 +5,6 @@ import {
   Feather,
   Globe,
   HeartHandshake,
-  Lock,
   MapPin,
   ShieldCheck,
   Waves,
@@ -31,65 +30,71 @@ const MOTIVATION_ITEMS = [
   {
     key: "wildlife",
     title: "Wildlife & Nature",
-    description: "Elephants along the Chobe & Zambezi, open 4x4 drives, and riverine birding.",
+    description:
+      "Discover Africa's remarkable wildlife, from elephants along the Zambezi to unforgettable encounters in Chobe National Park.",
     href: "/experiences?motivation=wildlife",
   },
   {
     key: "adventure",
     title: "Adventure & Adrenaline",
-    description: "Batoka Gorge white-water rafting, gorge swing, zipline, and jetboating.",
+    description:
+      "Push your limits with thrilling adventures, from white-water rafting to soaring above the Batoka Gorge.",
     href: "/experiences?motivation=adventure",
   },
   {
     key: "romance",
     title: "Romance & Escape",
-    description: "Sunset and dinner cruises on the upper Zambezi, plus Flight of Angels flights.",
+    description:
+      "Reconnect with someone special through beautiful sunsets, intimate river cruises and unforgettable moments together.",
     href: "/experiences?motivation=romance",
   },
   {
     key: "family",
     title: "Family Memories",
-    description: "Age-checked river cruises, rainforest walks, elephant encounters, and Chobe.",
+    description:
+      "Share the wonder of Africa with your loved ones through exciting adventures and experiences for different ages.",
     href: "/experiences?motivation=family",
   },
   {
     key: "culture",
     title: "Culture & Discovery",
-    description: "Local Victoria Falls storytelling and evening Boma cultural hospitality.",
+    description:
+      "Discover Zimbabwe's rich heritage, traditions, stories and warm hospitality.",
     href: "/experiences?motivation=culture",
   },
   {
     key: "luxury",
     title: "Luxury & Relaxation",
-    description: "Unhurried upper-deck river cruising and extended 25-minute helicopter loops.",
+    description:
+      "Slow down and indulge in exceptional experiences, beautiful surroundings and moments of tranquillity.",
     href: "/experiences?motivation=luxury",
   },
 ];
 
-const REASSURANCE_ITEMS = [
+const FAQ_ITEMS = [
   {
-    title: "How Safari Planning Works",
-    body: "Explore individual activities or use the Personalised Safari Planner. Our Victoria Falls specialists verify operator availability before issuing a private Safari Storybook quotation.",
+    title: "How do I plan my holiday?",
+    body: "Explore our destinations, accommodation and experiences, or contact our team directly. We'll help you create a personalised itinerary based on your travel preferences.",
   },
   {
-    title: "Accommodation Arrangements",
-    body: "Activity prices are published clearly in USD. When building multi-day itineraries, accommodation is tailored to your preferred comfort tier and quoted transparently.",
+    title: "Can you arrange my accommodation?",
+    body: "Yes. We can help you find suitable hotels, lodges and other accommodation based on your budget, travel dates and preferences.",
   },
   {
-    title: "Transparent Assisted Booking",
-    body: "We never simulate live supplier inventory. Every booking passes through confirmed availability checks so you only pay once services are genuinely secured.",
+    title: "Can I customise my safari package?",
+    body: "Absolutely. Our journeys can be tailored to your interests, travel dates and preferred experiences.",
   },
   {
-    title: "Payment Security & Options",
-    body: "Checkout calculates totals strictly on the server and supports reconciled USD bank transfers alongside Zimbabwe-compatible hosted gateways (Paynow / Pesepay when merchant keys are active).",
+    title: "How do I confirm my booking?",
+    body: "Our team will check availability and provide a detailed quotation together with the applicable booking and payment instructions.",
   },
   {
-    title: "Travel & Border Preparation",
-    body: "Every confirmed traveller receives a Journey Passport detailing pickup times, visa reminders for Kazungula/Chobe crossings, and packing guidance.",
+    title: "Can you assist with cross-border trips?",
+    body: "Yes. We can assist with arrangements for trips to Chobe National Park in Botswana and provide relevant travel guidance.",
   },
   {
-    title: "Direct Local Support",
-    body: "Speak directly with our Victoria Falls team via email or WhatsApp before, during, and after your trip—never a distant call centre.",
+    title: "Can I speak directly to a travel specialist?",
+    body: "Of course. Contact our Victoria Falls team by WhatsApp, telephone or email for personalised assistance.",
   },
 ];
 
@@ -157,15 +162,16 @@ export default async function HomePage() {
             Go where the wild calls.
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-[#F3ECE0]/90 sm:text-lg">
-            Extraordinary African journeys, thoughtfully crafted around you—from the
-            first dream to the final footprint.
+            Discover Africa your way. From breathtaking wildlife encounters and
+            thrilling adventures to handpicked accommodation and tailor-made
+            holidays, we bring your African journey to life.
           </p>
           <div className="mt-8 flex flex-wrap gap-4">
             <Link
               href="/plan-my-safari"
               className="bg-[#EA7D19] px-7 py-3.5 text-xs font-semibold tracking-[0.18em] text-[#0F0D0C] uppercase transition-colors hover:bg-[#F3ECE0]"
             >
-              Find Your Safari
+              Plan Your African Journey
             </Link>
             <Link
               href="/experiences"
@@ -177,18 +183,19 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 2 — TRAVEL MOTIVATION DISCOVERY & ROAMING COMPASS */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+      {/* SECTION 2 — TRAVEL MOTIVATIONS & ROAMING COMPASS */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-            Dream &amp; Discover
+            Travel Your Way
           </p>
           <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
-            What brings you to Africa?
+            What Does Your African Adventure Look Like?
           </h2>
           <p className="mt-3 text-base text-[#59524C]">
-            Choose a travel motivation below or use The Roaming Compass to match
-            verified experiences to your pace, party, and budget.
+            Every traveller has a different story. Whether you seek adventure,
+            wildlife, romance or meaningful moments with loved ones, discover
+            experiences that speak to you.
           </p>
         </div>
 
@@ -215,27 +222,27 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 3 — AIR, LAND AND WATER */}
-      <section className="border-y border-[#E5DAC9] bg-[#FAF6EE] py-20">
+      {/* SECTION 4 — AIR, LAND AND WATER */}
+      <section className="border-y border-[#E5DAC9] bg-[#FAF6EE] py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-                Signature Perspectives
+                Three Ways to Discover Africa
               </p>
               <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
                 Air, Land &amp; Water
               </h2>
               <p className="mt-3 text-base text-[#59524C]">
-                Every Roaming Africa Safaris adventure belongs to one of three natural
-                elements around Victoria Falls, Zambezi National Park, and Chobe.
+                Experience Africa from extraordinary perspectives. Take to the skies,
+                venture into the wilderness or discover the beauty of the Zambezi River.
               </p>
             </div>
             <Link
               href="/experiences"
               className="border border-[#161412] px-5 py-2.5 text-xs font-semibold tracking-wider text-[#161412] uppercase hover:bg-[#161412] hover:text-[#F3ECE0]"
             >
-              View All {experiences.length} Experiences
+              Explore All {experiences.length} Experiences
             </Link>
           </div>
 
@@ -243,8 +250,9 @@ export default async function HomePage() {
             {[
               {
                 category: "AIR",
-                title: "See beyond the horizon.",
-                copy: "12–13 minute and 25 minute scenic helicopter flights over Victoria Falls, Batoka Gorge, and Zambezi islands.",
+                title: "Africa from Above",
+                copy: "Discover breathtaking aerial views of Victoria Falls, the winding Zambezi and the dramatic Batoka Gorge.",
+                cta: "Explore Air Experiences",
                 count: airCount,
                 image: "/images/air-helicopter-falls.jpg",
                 href: "/experiences?category=AIR",
@@ -252,8 +260,9 @@ export default async function HomePage() {
               },
               {
                 category: "LAND",
-                title: "Journey into the wild.",
-                copy: "Zambezi game drives, full-day Chobe safaris, rainforest walking tours, gorge swings, ziplining, and Boma evenings.",
+                title: "Into the Wild",
+                copy: "Venture into Africa's wilderness through wildlife safaris, guided tours, cultural encounters and thrilling adventures.",
+                cta: "Explore Land Experiences",
                 count: landCount,
                 image: "/images/land-zambezi-wildlife.jpg",
                 href: "/experiences?category=LAND",
@@ -261,8 +270,9 @@ export default async function HomePage() {
               },
               {
                 category: "WATER",
-                title: "Discover life along the river.",
-                copy: "Upper-Zambezi sunset, luxury, and dinner cruises alongside Grade IV–V white-water rafting and jetboating.",
+                title: "Follow the River",
+                copy: "From peaceful sunset cruises to exhilarating rapids, discover the many wonders of the mighty Zambezi.",
+                cta: "Explore Water Experiences",
                 count: waterCount,
                 image: "/images/water-zambezi-sunset.jpg",
                 href: "/experiences?category=WATER",
@@ -300,7 +310,7 @@ export default async function HomePage() {
                   </h3>
                   <p className="mt-2 text-sm text-[#F3ECE0]/85">{pillar.copy}</p>
                   <p className="mt-4 text-xs font-semibold tracking-wider text-[#EA7D19] uppercase">
-                    Explore {pillar.category} →
+                    {pillar.cta} →
                   </p>
                 </div>
               </Link>
@@ -309,27 +319,28 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 3B — FEATURED EXPERIENCES */}
+      {/* SECTION 5 — FEATURED EXPERIENCES */}
       {featuredExperiences.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 pt-20 pb-4 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-7xl px-4 pt-16 pb-4 sm:px-6 sm:pt-20 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-                Verified Adventures
+                Extraordinary Experiences
               </p>
               <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
-                Featured Victoria Falls &amp; Safari Experiences
+                Unforgettable Moments Await
               </h2>
               <p className="mt-3 text-base text-[#59524C]">
-                Direct local coordination across flights, game drives, river cruises,
-                and Batoka Gorge adventures—all backed by real photography.
+                From flying above one of the world&apos;s greatest natural wonders to
+                exploring Africa&apos;s remarkable wildlife, discover some of our favourite
+                experiences in Victoria Falls and beyond.
               </p>
             </div>
             <Link
               href="/experiences"
               className="text-xs font-semibold tracking-wider text-[#161412] underline decoration-[#D96B16] underline-offset-4 uppercase"
             >
-              Browse All {experiences.length} Experiences →
+              Explore All Experiences →
             </Link>
           </div>
 
@@ -354,27 +365,28 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* SECTION 4 — SIGNATURE SAFARI JOURNEYS */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+      {/* SECTION 6 — SIGNATURE SAFARI JOURNEYS */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-              Curated Frameworks
+              Journeys Designed Around You
             </p>
             <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
               Signature Safari Journeys
             </h2>
             <p className="mt-3 text-base text-[#59524C]">
-              Thoughtfully paced multi-day itineraries combining our verified Air,
-              Land &amp; Water experiences. Every journey is tailored to your dates and
-              accommodation preferences.
+              Discover thoughtfully planned African journeys that bring together
+              remarkable destinations, memorable experiences and your preferred
+              accommodation. Every itinerary can be personalised to suit your
+              interests, travel dates and budget.
             </p>
           </div>
           <Link
             href="/safaris"
             className="text-xs font-semibold tracking-wider text-[#161412] underline decoration-[#B4520B] underline-offset-4 uppercase"
           >
-            All Safari Journeys →
+            Explore Safari Journeys →
           </Link>
         </div>
 
@@ -398,20 +410,21 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 5 — EXPLORE DESTINATIONS */}
-      <section className="border-t border-[#E5DAC9] bg-[#FAF6EE] py-20">
+      {/* SECTION 7 — EXPLORE DESTINATIONS */}
+      <section className="border-t border-[#E5DAC9] bg-[#FAF6EE] py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-                Where We Operate
+                Discover Somewhere Extraordinary
               </p>
               <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
-                Explore Destinations
+                Explore Our Destinations
               </h2>
               <p className="mt-3 text-base text-[#59524C]">
-                Grounded local expertise across Victoria Falls, Zambezi National Park,
-                and cross-border Chobe National Park in Botswana.
+                From the thundering waters of Victoria Falls to the wildlife-rich
+                landscapes of Chobe, discover extraordinary destinations filled with
+                adventure, natural beauty and unforgettable encounters.
               </p>
             </div>
             <Link
@@ -439,27 +452,29 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 5B — HANDPICKED ACCOMMODATIONS */}
+      {/* SECTION 8 — HANDPICKED ACCOMMODATIONS */}
       {featuredAccommodations.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-                Where You&apos;ll Stay
+                Stay Somewhere Special
               </p>
               <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
-                Handpicked Victoria Falls Lodges
+                Handpicked Hotels &amp; Safari Lodges
               </h2>
               <p className="mt-3 text-base text-[#59524C]">
-                From Edwardian heritage overlooking the Falls Bridge to tranquil
-                Zambezi riverfront suites and family bush lodges.
+                Find the perfect place to unwind after a day of discovery. From iconic
+                luxury hotels and peaceful riverside retreats to welcoming guest lodges
+                and family-friendly accommodation, we&apos;ll help you find a stay that
+                suits your journey.
               </p>
             </div>
             <Link
               href="/accommodations"
               className="text-xs font-semibold tracking-wider text-[#161412] underline decoration-[#D96B16] underline-offset-4 uppercase"
             >
-              Browse All {accommodations.length} Properties →
+              Explore Accommodation →
             </Link>
           </div>
 
@@ -484,24 +499,28 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* SECTION 5C — MOMENTS FROM THE WILD GALLERY STRIP */}
+      {/* SECTION 9 — PHOTOGRAPHY GALLERY */}
       {featuredGallery.length > 0 && (
-        <section className="border-t border-[#E5DAC9] bg-[#FAF6EE] py-20">
+        <section className="border-t border-[#E5DAC9] bg-[#FAF6EE] py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="max-w-2xl">
                 <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-                  Photography Gallery
+                  Africa Through Our Lens
                 </p>
                 <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
-                  Moments Along the Zambezi &amp; Chobe
+                  Moments Worth Remembering
                 </h2>
+                <p className="mt-3 text-base text-[#59524C]">
+                  Take a glimpse into the landscapes, wildlife, adventures and
+                  extraordinary moments that make this corner of Africa so special.
+                </p>
               </div>
               <Link
                 href="/gallery"
                 className="border border-[#161412] px-5 py-2.5 text-xs font-semibold tracking-wider text-[#161412] uppercase hover:bg-[#161412] hover:text-[#FAF6EE]"
               >
-                Open Full Gallery ({galleryAssets.length}) →
+                Explore Our Gallery →
               </Link>
             </div>
 
@@ -540,43 +559,43 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* SECTION 6 — WHY ROAM WITH US? */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+      {/* SECTION 10 — WHY TRAVEL WITH US */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
             <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
               Why Roam With Us
             </p>
             <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412]">
-              Local presence. Clear arrangements. Human care.
+              Local Knowledge. Personal Service. Extraordinary Journeys.
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-[#59524C]">
-              Based directly in Victoria Falls, Zimbabwe, we coordinate every flight,
-              river cruise, border crossing, and safari pickup with clarity rather than
-              automated guesswork.
+              Based in Victoria Falls, we bring local knowledge and a personal touch to
+              every journey. From your first enquiry to your final farewell,
+              we&apos;re here to make your African adventure seamless and memorable.
             </p>
           </div>
           <div className="grid gap-6 sm:grid-cols-2 lg:col-span-8">
             {[
               {
                 icon: MapPin,
-                title: "Victoria Falls Local Desk",
-                body: "On-the-ground coordination across Victoria Falls, Zambezi National Park, and Kazungula transfers.",
+                title: "Local Expertise",
+                body: "Discover Africa with people who know it first-hand. Our local knowledge helps you make the most of every moment.",
               },
               {
-                icon: HeartHandshake,
-                title: "Personalised Specialist Support",
-                body: "Reach our team directly by WhatsApp, phone, or email for realistic timing and age-appropriate advice.",
+                icon: Compass,
+                title: "Personalised Travel Planning",
+                body: "No two travellers are the same. We tailor your journey around your interests, preferences and budget.",
               },
               {
                 icon: ShieldCheck,
-                title: "Published USD Activity Rates",
-                body: "Clear per-person activity pricing upfront, with any statutory park fees and terms itemised before acceptance.",
+                title: "Transparent Pricing",
+                body: "Enjoy clear quotations and straightforward booking arrangements, with no unexpected surprises.",
               },
               {
-                icon: Lock,
-                title: "Verified Booking & Payment Flow",
-                body: "Versioned Safari Storybook quotations lock agreed pricing, paired with hosted payment readiness and Journey Passport receipts.",
+                icon: HeartHandshake,
+                title: "Dedicated Travel Support",
+                body: "From planning your holiday to exploring Africa, our team is here to assist you throughout your journey.",
               },
             ].map((adv) => (
               <div
@@ -594,29 +613,31 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 7 — A DAY IN THE WILD */}
+      {/* SECTION 11 — A DAY IN THE WILD */}
       <DayInTheWild />
 
-      {/* SECTION 8 — MEET YOUR SAFARI SPECIALISTS */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+      {/* SECTION 12 — MEET YOUR LOCAL TRAVEL SPECIALISTS */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-              Human Expertise
+              The People Behind Your Journey
             </p>
             <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
-              Meet Your Safari Specialists
+              Meet Your Local Travel Specialists
             </h2>
             <p className="mt-3 text-base text-[#59524C]">
-              Every journey is reviewed by our Victoria Falls operations desk so pickup
-              windows, border timings, and activity pacing work smoothly together.
+              Behind every memorable journey is a team that understands the
+              destination. Our Victoria Falls-based travel specialists are passionate
+              about helping you discover Africa through authentic experiences and
+              personalised travel arrangements.
             </p>
           </div>
           <Link
             href="/our-guides"
             className="text-xs font-semibold tracking-wider text-[#161412] underline decoration-[#B4520B] underline-offset-4 uppercase"
           >
-            Our Guides &amp; Team →
+            Get to Know Us →
           </Link>
         </div>
 
@@ -643,57 +664,61 @@ export default async function HomePage() {
           <div className="mt-10 grid gap-6 border border-[#E5DAC9] bg-[#FAF6EE] p-8 md:grid-cols-3">
             <div>
               <p className="text-xs font-semibold tracking-[0.2em] text-[#B4520B] uppercase">
-                Victoria Falls Desk
+                Based in Victoria Falls
               </p>
               <h3 className="mt-2 font-editorial text-2xl font-semibold text-[#161412]">
-                Bookings &amp; Itinerary Coordination
+                Victoria Falls Travel Specialists
               </h3>
               <p className="mt-2 text-sm text-[#59524C]">
-                Direct email ({BRAND.email}) and WhatsApp ({BRAND.phones[0]}) support for
-                tailoring Air, Land &amp; Water combinations.
+                Direct assistance by email ({BRAND.email}) and WhatsApp (
+                {BRAND.phones[0]}) to match experiences, hotels and transfers smoothly.
               </p>
             </div>
             <div>
               <p className="text-xs font-semibold tracking-[0.2em] text-[#B4520B] uppercase">
-                Local Logistics
+                Local Insight
               </p>
               <h3 className="mt-2 font-editorial text-2xl font-semibold text-[#161412]">
-                Cross-Border &amp; Transfer Precision
+                Victoria Falls, Zambezi &amp; Chobe
               </h3>
               <p className="mt-2 text-sm text-[#59524C]">
-                Coordinated hotel pickups, Kazungula border guidance for Chobe, and
-                real-time seasonal water-level advice.
+                First-hand guidance on seasonal river levels, cross-border trips to
+                Botswana and ideal activity pacing for your travel dates.
               </p>
             </div>
             <div className="flex flex-col justify-between border-t border-[#E5DAC9] pt-4 md:border-l md:border-t-0 md:pl-6 md:pt-0">
-              <p className="text-xs text-[#59524C]">
-                Named guide portraits and personal biographies are managed in the CMS
-                and published once staff approvals are completed.
+              <p className="text-sm text-[#59524C]">
+                Speak with a specialist who knows the river, lodges and wildlife
+                first-hand before you commit.
               </p>
               <Link
                 href="/contact"
-                className="mt-4 inline-block text-xs font-semibold tracking-wider text-[#161412] uppercase underline underline-offset-4"
+                className="mt-4 inline-block text-xs font-semibold tracking-wider text-[#161412] uppercase underline decoration-[#B4520B] underline-offset-4"
               >
-                Speak to the Victoria Falls Desk →
+                Speak With a Travel Specialist →
               </Link>
             </div>
           </div>
         )}
       </section>
 
-      {/* SECTION 9 — VERIFIED GUEST STORIES */}
-      <section className="border-y border-[#E5DAC9] bg-[#FAF6EE] py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-              Verified Feedback
-            </p>
-            <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
-              Guest Stories
-            </h2>
-          </div>
+      {/* SECTION 13 — TESTIMONIALS (only displayed when genuine testimonials exist) */}
+      {reviews.length > 0 && (
+        <section className="border-y border-[#E5DAC9] bg-[#FAF6EE] py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
+                Traveller Experiences
+              </p>
+              <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
+                Stories From Those Who Roam
+              </h2>
+              <p className="mt-3 text-base text-[#59524C]">
+                Every journey leaves a story worth sharing. Discover what travellers
+                have to say about their African adventures with us.
+              </p>
+            </div>
 
-          {reviews.length > 0 ? (
             <div className="mt-10 grid gap-6 md:grid-cols-3">
               {reviews.map((rev) => (
                 <blockquote
@@ -707,48 +732,33 @@ export default async function HomePage() {
                     <p className="font-semibold text-[#161412]">{rev.guestName}</p>
                     <p>
                       {rev.guestOrigin ? `${rev.guestOrigin} · ` : ""}
-                      Verified via {rev.platformName}
+                      {rev.platformName}
                     </p>
                   </footer>
                 </blockquote>
               ))}
             </div>
-          ) : (
-            <div className="mt-8 flex flex-col items-start justify-between gap-6 border border-[#E5DAC9] bg-white p-8 md:flex-row md:items-center">
-              <div className="max-w-2xl">
-                <h3 className="font-editorial text-2xl font-semibold text-[#161412]">
-                  Verified guest stories are curated through our post-safari review workflow
-                </h3>
-                <p className="mt-2 text-sm text-[#59524C]">
-                  We publish only verified customer feedback with source attribution—never
-                  fabricated ratings or placeholder testimonials. Travelled with us recently?
-                  Share your experience directly with our Victoria Falls team.
-                </p>
-              </div>
-              <Link
-                href="/contact"
-                className="shrink-0 border border-[#161412] px-5 py-2.5 text-xs font-semibold tracking-wider text-[#161412] uppercase hover:bg-[#161412] hover:text-[#F3ECE0]"
-              >
-                Share Feedback
-              </Link>
-            </div>
-          )}
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
 
-      {/* SECTION 10 — PLANNING REASSURANCE */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+      {/* SECTION 14 — FREQUENTLY ASKED QUESTIONS */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-            Clarity Before Commitment
+            Travel With Confidence
           </p>
           <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
-            Planning Reassurance
+            Good to Know Before You Go
           </h2>
+          <p className="mt-3 text-base text-[#59524C]">
+            Planning an African adventure should be exciting, not complicated. Here are
+            answers to some frequently asked questions about travelling with us.
+          </p>
         </div>
 
         <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {REASSURANCE_ITEMS.map((item) => (
+          {FAQ_ITEMS.map((item) => (
             <div key={item.title} className="border border-[#E5DAC9] bg-[#FAF6EE] p-6">
               <h3 className="font-editorial text-2xl font-semibold text-[#161412]">
                 {item.title}
@@ -759,23 +769,27 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 11 — FINAL CONVERSION INVITATION */}
-      <section className="border-t border-[#E5DAC9] bg-[#161412] py-20 text-[#F3ECE0]">
+      {/* SECTION 15 — FINAL CALL TO ACTION */}
+      <section className="border-t border-[#E5DAC9] bg-[#161412] py-16 text-[#F3ECE0] sm:py-20">
         <div className="mx-auto flex max-w-4xl flex-col items-center px-4 text-center sm:px-6 lg:px-8">
           <Globe className="h-7 w-7 text-[#EA7D19]" />
-          <h2 className="mt-4 font-editorial text-4xl font-semibold sm:text-6xl">
-            Your story starts here.
+          <p className="mt-4 text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
+            Your Next Adventure Awaits
+          </p>
+          <h2 className="mt-3 font-editorial text-4xl font-semibold sm:text-6xl">
+            Africa Is Calling. Are You Ready?
           </h2>
           <p className="mt-4 max-w-xl text-base text-[#F3ECE0]/85">
-            Share your dates, travel style, and interests to receive a personalised
-            Safari Storybook proposal—or message our Victoria Falls desk directly.
+            Tell us where you dream of going, what you would love to experience and how
+            you like to travel. We&apos;ll take care of the details and help you create
+            an unforgettable African journey.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Link
               href="/plan-my-safari"
               className="bg-[#EA7D19] px-7 py-3.5 text-xs font-semibold tracking-[0.18em] text-[#0F0D0C] uppercase transition-colors hover:bg-[#F3ECE0]"
             >
-              Plan My Safari
+              Start Planning Your Trip
             </Link>
             <a
               href={waUrl}

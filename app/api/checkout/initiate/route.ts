@@ -28,6 +28,8 @@ import {
   renderBrandedEmailText,
 } from "@/lib/communications";
 import { recordAnalyticsEvent } from "@/lib/analytics";
+import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
+import { TURNSTILE_ACTIONS, verifyTurnstileFromRequest } from "@/lib/turnstile";
 
 const checkoutSchema = z.object({
   idempotencyKey: z.string().min(8).max(120),
@@ -59,8 +61,22 @@ const checkoutSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIpFromHeaders(request.headers);
+  const rl = checkRateLimit(`checkout-init:${ip}`, 12, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many checkout attempts. Please wait a minute and retry." },
+      { status: 429 }
+    );
+  }
+
   try {
     const json = await request.json();
+    const turnstile = await verifyTurnstileFromRequest(request, json, [
+      TURNSTILE_ACTIONS.CHECKOUT_INITIATE,
+    ]);
+    if (!turnstile.ok) return turnstile.response;
+
     const parsed = checkoutSchema.safeParse(json);
     if (!parsed.success) {
       return NextResponse.json(

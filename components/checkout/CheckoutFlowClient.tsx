@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2, Loader2, Lock, ShieldCheck } from "lucide-react";
 import { formatUsd } from "@/lib/money";
+import { TurnstileWidget } from "@/components/security/TurnstileWidget";
 
 type MethodInfo = {
   provider: "PAYNOW" | "PESEPAY" | "BANK_TRANSFER";
@@ -63,6 +64,8 @@ export function CheckoutFlowClient() {
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   useEffect(() => {
     async function init() {
@@ -134,7 +137,7 @@ export function CheckoutFlowClient() {
           }
         } else {
           setLoadError(
-            "Checkout opens from an approved Safari Storybook quotation or your Journey Passport balance link."
+            "Checkout opens from an approved personalised safari quotation or your Journey Passport balance link."
           );
         }
       } finally {
@@ -191,6 +194,10 @@ export function CheckoutFlowClient() {
   const remainingAfterPaymentCents = Math.max(0, version.totalCents - dueTodayCents);
 
   async function submitCheckout() {
+    if (!turnstileToken) {
+      setSubmitError("Please complete the security verification check before paying.");
+      return;
+    }
     setSubmitting(true);
     setSubmitError(null);
     try {
@@ -213,11 +220,13 @@ export function CheckoutFlowClient() {
             country: country || undefined,
             dietaryOrNotes: dietaryOrNotes || undefined,
           },
+          turnstileToken,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
         setSubmitError(data.error || "Unable to initiate payment.");
+        setTurnstileResetKey((k) => k + 1);
         return;
       }
 
@@ -229,6 +238,7 @@ export function CheckoutFlowClient() {
       router.push(data.confirmationUrl);
     } catch {
       setSubmitError("Network error while initiating checkout. Your entered details are preserved.");
+      setTurnstileResetKey((k) => k + 1);
     } finally {
       setSubmitting(false);
     }
@@ -476,8 +486,8 @@ export function CheckoutFlowClient() {
 
                 <p className="text-xs text-[#59524C]">
                   We never collect or store raw card numbers or CVC codes on our servers.
-                  Online gateways redirect to their hosted checkout when merchant keys are
-                  active; USD Bank Transfer generates an immediate verified payment reference.
+                  Online gateways redirect to their hosted checkout; USD Bank Transfer
+                  generates an immediate payment reference.
                 </p>
 
                 <div className="space-y-3">
@@ -519,6 +529,12 @@ export function CheckoutFlowClient() {
                     </label>
                   ))}
                 </div>
+
+                <TurnstileWidget
+                  action="checkout_initiate"
+                  onToken={setTurnstileToken}
+                  resetKey={turnstileResetKey}
+                />
 
                 {submitError && (
                   <div className="border border-red-300 bg-red-50 p-3 text-xs text-red-900">

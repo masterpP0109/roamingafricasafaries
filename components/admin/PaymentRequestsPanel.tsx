@@ -6,6 +6,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Link2,
   Mail,
   MessageCircle,
   Plus,
@@ -43,6 +44,14 @@ type PaymentRequestRow = {
   paymentUrl: string | null;
   whatsappUrl: string | null;
   createdAt: string;
+  isUnallocated?: boolean;
+  isDirectPayment?: boolean;
+  customerSuppliedRef?: string | null;
+  booking?: {
+    id: string;
+    referenceCode: string;
+    title?: string;
+  } | null;
   items: Array<{
     id: string;
     title: string;
@@ -63,12 +72,23 @@ type PaymentRequestRow = {
   }>;
 };
 
+type BookingOption = {
+  id: string;
+  referenceCode: string;
+  title: string;
+  totalCents: number;
+  paidCents: number;
+  customer?: { email?: string; fullName?: string } | null;
+};
+
 type Kpis = {
   totalCount: number;
   activeLinksCount: number;
   totalRequestedUsdCents: number;
   totalCollectedUsdCents: number;
   totalOutstandingUsdCents: number;
+  unallocatedCount?: number;
+  unallocatedPaidUsdCents?: number;
 };
 
 export function PaymentRequestsPanel({
@@ -79,10 +99,21 @@ export function PaymentRequestsPanel({
   const [rows, setRows] = useState<PaymentRequestRow[]>([]);
   const [kpis, setKpis] = useState<Kpis | null>(null);
   const [loading, setLoading] = useState(true);
+  const [scope, setScope] = useState<"" | "unallocated">("");
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Allocate unallocated payment drawer state
+  const [allocRowId, setAllocRowId] = useState<string | null>(null);
+  const [bookingsList, setBookingsList] = useState<BookingOption[]>([]);
+  const [allocBookingId, setAllocBookingId] = useState("");
+  const [allocBookingRef, setAllocBookingRef] = useState("");
+  const [allocQuotationRef, setAllocQuotationRef] = useState("");
+  const [allocConfirmBooking, setAllocConfirmBooking] = useState(false);
+  const [allocNotes, setAllocNotes] = useState("");
+  const [allocBusy, setAllocBusy] = useState(false);
 
   // Create form state
   const [showCreate, setShowCreate] = useState(false);
@@ -117,6 +148,7 @@ export function PaymentRequestsPanel({
     setLoading(true);
     try {
       const qs = new URLSearchParams();
+      if (scope) qs.set("scope", scope);
       if (statusFilter) qs.set("status", statusFilter);
       if (search.trim()) qs.set("q", search.trim());
       const res = await fetch(`/api/admin/payment-requests?${qs.toString()}`);
@@ -128,11 +160,12 @@ export function PaymentRequestsPanel({
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, search]);
+  }, [scope, statusFilter, search]);
 
   useEffect(() => {
     let active = true;
     const qs = new URLSearchParams();
+    if (scope) qs.set("scope", scope);
     if (statusFilter) qs.set("status", statusFilter);
     if (search.trim()) qs.set("q", search.trim());
     fetch(`/api/admin/payment-requests?${qs.toString()}`)
@@ -148,7 +181,7 @@ export function PaymentRequestsPanel({
     return () => {
       active = false;
     };
-  }, [statusFilter, search]);
+  }, [scope, statusFilter, search]);
 
   const subtotalCents = items.reduce((acc, it) => {
     const unit = Math.round((Number(it.unitPriceDollars) || 0) * 100);
@@ -278,6 +311,65 @@ export function PaymentRequestsPanel({
     }
   }
 
+  async function openAllocateDrawer(row: PaymentRequestRow) {
+    if (allocRowId === row.id) {
+      setAllocRowId(null);
+      return;
+    }
+    setAllocRowId(row.id);
+    setAllocBookingId("");
+    setAllocBookingRef(row.customerSuppliedRef || "");
+    setAllocQuotationRef("");
+    setAllocConfirmBooking(false);
+    setAllocNotes("");
+
+    if (bookingsList.length === 0) {
+      const res = await fetch("/api/admin/bookings");
+      if (res.ok) {
+        const data = await res.json();
+        setBookingsList((data.bookings as BookingOption[]) || []);
+      }
+    }
+  }
+
+  async function submitAllocation(row: PaymentRequestRow, e: React.FormEvent) {
+    e.preventDefault();
+    setAllocBusy(true);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/admin/payment-requests/${row.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "ALLOCATE_TO_BOOKING",
+          ...(allocBookingId ? { bookingId: allocBookingId } : {}),
+          ...(!allocBookingId && allocBookingRef.trim()
+            ? { bookingReference: allocBookingRef.trim() }
+            : {}),
+          ...(allocQuotationRef.trim()
+            ? { quotationReference: allocQuotationRef.trim() }
+            : {}),
+          confirmBooking: allocConfirmBooking,
+          notes: allocNotes.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setNotice(data.error || "Unable to allocate payment.");
+        return;
+      }
+      setAllocRowId(null);
+      setNotice(
+        data.allocatedBookingReference
+          ? `Payment ${row.referenceCode} allocated to booking ${data.allocatedBookingReference}.`
+          : `Payment ${row.referenceCode} allocated to quotation ${data.allocatedQuotationReference}.`
+      );
+      await loadRequests();
+    } finally {
+      setAllocBusy(false);
+    }
+  }
+
   async function cancelLink(row: PaymentRequestRow) {
     if (!window.confirm(`Cancel payment link ${row.referenceCode}?`)) return;
     const res = await fetch(`/api/admin/payment-requests/${row.id}`, {
@@ -298,7 +390,7 @@ export function PaymentRequestsPanel({
     <div className="space-y-6">
       {/* KPI Cards */}
       {kpis && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-5">
             <p className="text-[11px] font-semibold tracking-wider text-[#B4520B] uppercase">
               Active Payment Links
@@ -334,12 +426,57 @@ export function PaymentRequestsPanel({
               {formatMoney(kpis.totalOutstandingUsdCents, "USD")}
             </p>
           </div>
+          <button
+            type="button"
+            onClick={() =>
+              setScope((prev) => (prev === "unallocated" ? "" : "unallocated"))
+            }
+            className={`border p-5 text-left transition-colors ${
+              scope === "unallocated"
+                ? "border-[#D96B16] bg-amber-50/70"
+                : (kpis.unallocatedCount ?? 0) > 0
+                  ? "border-amber-400 bg-[#FAF6EE] hover:border-[#D96B16]"
+                  : "border-[#E5DAC9] bg-[#FAF6EE] hover:border-[#D96B16]"
+            }`}
+          >
+            <p className="text-[11px] font-semibold tracking-wider text-[#B4520B] uppercase">
+              Unallocated Payments
+            </p>
+            <p className="mt-1 font-editorial text-3xl font-semibold text-[#B4520B]">
+              {kpis.unallocatedCount ?? 0}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[#59524C]">
+              Paid: {formatMoney(kpis.unallocatedPaidUsdCents ?? 0, "USD")}
+            </p>
+          </button>
         </div>
       )}
 
       {/* Action Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border border-[#E5DAC9] bg-[#FAF6EE] p-4">
         <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex border border-[#E5DAC9] bg-white p-0.5 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => setScope("")}
+              className={`px-3 py-1 ${
+                scope === "" ? "bg-[#161412] text-[#FAF6EE]" : "text-[#59524C]"
+              }`}
+            >
+              All Payments &amp; Links
+            </button>
+            <button
+              type="button"
+              onClick={() => setScope("unallocated")}
+              className={`px-3 py-1 ${
+                scope === "unallocated"
+                  ? "bg-[#D96B16] text-white"
+                  : "text-[#59524C]"
+              }`}
+            >
+              Unallocated ({kpis?.unallocatedCount ?? 0})
+            </button>
+          </div>
           <input
             type="search"
             value={search}
@@ -768,9 +905,26 @@ export function PaymentRequestsPanel({
           >
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <p className="font-semibold text-[#B4520B] uppercase">
-                  {row.referenceCode} · {row.paymentMode} · {row.status.replaceAll("_", " ")}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold text-[#B4520B] uppercase">
+                    {row.referenceCode} · {row.paymentMode} · {row.status.replaceAll("_", " ")}
+                  </p>
+                  {row.isUnallocated && (
+                    <span className="border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900 uppercase">
+                      Unallocated — Review Required
+                    </span>
+                  )}
+                  {row.isDirectPayment && (
+                    <span className="border border-[#E5DAC9] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#161412] uppercase">
+                      Direct Customer Payment
+                    </span>
+                  )}
+                  {row.booking && (
+                    <span className="border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-900 uppercase">
+                      Allocated → {row.booking.referenceCode}
+                    </span>
+                  )}
+                </div>
                 <h4 className="mt-0.5 font-editorial text-2xl font-semibold text-[#161412]">
                   {row.title}
                 </h4>
@@ -778,6 +932,11 @@ export function PaymentRequestsPanel({
                   Client: <strong>{row.clientName}</strong> ({row.clientEmail})
                   {row.clientPhone ? ` · ${row.clientPhone}` : ""}
                 </p>
+                {row.customerSuppliedRef && (
+                  <p className="mt-0.5 text-[11px] font-medium text-[#B4520B]">
+                    Customer entered ref (unverified): {row.customerSuppliedRef}
+                  </p>
+                )}
               </div>
               <div className="text-right">
                 <p className="text-[#59524C]">
@@ -869,6 +1028,19 @@ export function PaymentRequestsPanel({
                 </button>
               )}
 
+              {canFinance && !row.booking && row.status !== "CANCELLED" && (
+                <button
+                  type="button"
+                  onClick={() => void openAllocateDrawer(row)}
+                  className="inline-flex items-center gap-1 border border-[#D96B16] bg-white px-3 py-1.5 font-semibold text-[#B4520B] hover:bg-[#D96B16] hover:text-white"
+                >
+                  <Link2 className="h-3.5 w-3.5" />
+                  <span>
+                    {allocRowId === row.id ? "Close Allocation" : "Allocate to Booking"}
+                  </span>
+                </button>
+              )}
+
               {row.paidCents === 0 && row.status !== "CANCELLED" && (
                 <button
                   type="button"
@@ -880,6 +1052,114 @@ export function PaymentRequestsPanel({
                 </button>
               )}
             </div>
+
+            {/* Inline Allocation Form */}
+            {allocRowId === row.id && (
+              <form
+                onSubmit={(e) => void submitAllocation(row, e)}
+                className="space-y-3 border border-[#D96B16] bg-white p-4"
+              >
+                <p className="text-xs font-semibold text-[#161412]">
+                  Allocate {row.referenceCode} to an Existing Booking or Quotation
+                </p>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="block text-[10px] font-semibold text-[#59524C] uppercase">
+                      Select Booking
+                    </label>
+                    <select
+                      value={allocBookingId}
+                      onChange={(e) => setAllocBookingId(e.target.value)}
+                      className="mt-1 w-full border border-[#E5DAC9] px-2.5 py-1.5 text-xs"
+                    >
+                      <option value="">-- Choose booking or enter ref --</option>
+                      {[...bookingsList]
+                        .sort((a, b) => {
+                          const am =
+                            a.customer?.email?.toLowerCase() ===
+                            row.clientEmail.toLowerCase()
+                              ? 0
+                              : 1;
+                          const bm =
+                            b.customer?.email?.toLowerCase() ===
+                            row.clientEmail.toLowerCase()
+                              ? 0
+                              : 1;
+                          return am - bm;
+                        })
+                        .map((b) => {
+                          const isMatch =
+                            b.customer?.email?.toLowerCase() ===
+                            row.clientEmail.toLowerCase();
+                          return (
+                            <option key={b.id} value={b.id}>
+                              {isMatch ? "[Email Match] " : ""}
+                              {b.referenceCode} — {b.title}
+                            </option>
+                          );
+                        })}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-[#59524C] uppercase">
+                      Or Booking Ref
+                    </label>
+                    <input
+                      value={allocBookingRef}
+                      onChange={(e) => setAllocBookingRef(e.target.value)}
+                      disabled={Boolean(allocBookingId)}
+                      placeholder="RAS-B-..."
+                      className="mt-1 w-full border border-[#E5DAC9] px-2.5 py-1.5 text-xs disabled:bg-[#F3ECE0]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-[#59524C] uppercase">
+                      Optional Quotation Ref
+                    </label>
+                    <input
+                      value={allocQuotationRef}
+                      onChange={(e) => setAllocQuotationRef(e.target.value)}
+                      placeholder="RAS-Q-..."
+                      className="mt-1 w-full border border-[#E5DAC9] px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <input
+                    value={allocNotes}
+                    onChange={(e) => setAllocNotes(e.target.value)}
+                    placeholder="Reconciliation / allocation note (optional)"
+                    className="border border-[#E5DAC9] px-2.5 py-1.5 text-xs"
+                  />
+                  <label className="inline-flex items-center gap-2 text-xs text-[#161412]">
+                    <input
+                      type="checkbox"
+                      checked={allocConfirmBooking}
+                      onChange={(e) => setAllocConfirmBooking(e.target.checked)}
+                    />
+                    <span>Also mark booking as Confirmed</span>
+                  </label>
+                </div>
+
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAllocRowId(null)}
+                    className="border border-[#E5DAC9] px-3 py-1.5 text-xs font-semibold text-[#59524C]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={allocBusy}
+                    className="bg-[#161412] px-4 py-1.5 text-xs font-semibold text-[#FAF6EE] hover:bg-[#D96B16] disabled:opacity-60"
+                  >
+                    {allocBusy ? "Allocating..." : "Confirm Allocation"}
+                  </button>
+                </div>
+              </form>
+            )}
 
             {/* Transaction Ledger */}
             {row.allocations.length > 0 && (

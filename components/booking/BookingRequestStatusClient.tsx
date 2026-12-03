@@ -102,8 +102,8 @@ export function BookingRequestStatusClient({ reference }: { reference: string })
           <p className="mt-2 text-sm leading-relaxed text-[#59524C]">
             Thank you for planning your adventure with Roaming Africa Safaris,{" "}
             <strong>{booking.customer.fullName}</strong>. Our Victoria Falls team is
-            checking supplier availability for your selected experiences. Once verified,
-            we will send your personalised <strong>Safari Storybook</strong> with final
+            checking supplier availability for your selected experiences. Once confirmed,
+            we will send your <strong>personalised safari quotation</strong> with final
             pricing and payment options to <strong>{booking.customer.email}</strong>.
           </p>
 
@@ -114,7 +114,7 @@ export function BookingRequestStatusClient({ reference }: { reference: string })
                 <CheckCircle2 className="h-4 w-4" />
                 <span>Request Received</span>
               </p>
-              <p className="mt-1 text-xs text-[#59524C]">Logged in Victoria Falls CMS</p>
+              <p className="mt-1 text-xs text-[#59524C]">Received by our Victoria Falls team</p>
             </div>
             <div className="border border-[#B4520B] bg-white p-4">
               <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B4520B] uppercase">
@@ -131,7 +131,7 @@ export function BookingRequestStatusClient({ reference }: { reference: string })
               </p>
               <p className="mt-1 text-xs text-[#59524C]">
                 {hasQuote
-                  ? `Storybook ${booking.quotation?.referenceCode} (${booking.quotation?.status})`
+                  ? `Quotation ${booking.quotation?.referenceCode} (${booking.quotation?.status})`
                   : "Pending availability confirmation"}
               </p>
             </div>
@@ -166,7 +166,7 @@ export function BookingRequestStatusClient({ reference }: { reference: string })
             </div>
             <div className="mt-4 flex justify-between border-t border-[#E5DAC9] pt-4 text-sm">
               <span className="text-[#59524C]">
-                Estimated Activity Subtotal (statutory fees confirmed on Storybook)
+                Estimated Activity Subtotal (statutory fees confirmed on quotation)
               </span>
               <span className="font-editorial text-2xl font-semibold text-[#161412]">
                 {formatUsd(booking.totalCents)}

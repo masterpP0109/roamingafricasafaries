@@ -48,7 +48,7 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
 
         {isCheckoutOrQuote ? (
           <div className="flex items-center gap-4 text-xs text-[#59524C]">
-            <span className="hidden sm:inline">Verified Victoria Falls Desk</span>
+            <span className="hidden sm:inline">Victoria Falls Travel Specialists</span>
             <Link
               href="/contact"
               className="border border-[#E5DAC9] bg-white px-3 py-1.5 font-semibold text-[#161412] hover:border-[#D96B16]"
@@ -275,7 +275,7 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
                 onClick={() => setMobileOpen(false)}
                 className="border border-[#E5DAC9] bg-white px-3 py-2 text-center text-xs font-medium text-[#161412]"
               >
-                Contact Desk
+                Contact Us
               </Link>
             </div>
           </nav>

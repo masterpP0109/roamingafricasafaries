@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AlertCircle, CheckCircle2, Clock } from "lucide-react";
 import { db } from "@/lib/db";
 import { formatUsd } from "@/lib/money";
+import { PAYNOW_BUTTON_IMAGE_URL } from "@/lib/payments/paynow-link";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { PaymentStatusPoller } from "@/components/booking/PaymentStatusPoller";
 
@@ -58,6 +59,7 @@ async function ConfirmationContent({
               status: true,
               amountCents: true,
               instructions: true,
+              redirectUrl: true,
               payment: { select: { receiptNumber: true } },
             },
           }
@@ -70,6 +72,7 @@ async function ConfirmationContent({
               status: true,
               amountCents: true,
               instructions: true,
+              redirectUrl: true,
               payment: { select: { receiptNumber: true } },
             },
           },
@@ -192,10 +195,42 @@ async function ConfirmationContent({
             </div>
           </div>
 
+          {latestAttempt?.provider === "PAYNOW" &&
+            latestAttempt.redirectUrl &&
+            !isPaid && (
+              <div className="mt-6 border border-[#EA7D19] bg-white p-5">
+                <p className="text-xs font-semibold tracking-wider text-[#B4520B] uppercase">
+                  Pay Now via Paynow Zimbabwe ({latestAttempt.merchantReference})
+                </p>
+                <p className="mt-1.5 text-xs text-[#59524C]">
+                  Click below to open Paynow&apos;s hosted checkout with your booking
+                  reference and amount pre-filled:
+                </p>
+                <div className="mt-3">
+                  <a
+                    href={latestAttempt.redirectUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Pay Now with Paynow"
+                    className="inline-block transition-opacity hover:opacity-90"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={PAYNOW_BUTTON_IMAGE_URL}
+                      alt="Pay Now with Paynow"
+                      className="h-auto border-0"
+                    />
+                  </a>
+                </div>
+              </div>
+            )}
+
           {latestAttempt?.instructions && (
             <div className="mt-6 border border-[#E5DAC9] bg-white p-5">
               <p className="text-xs font-semibold tracking-wider text-[#161412] uppercase">
-                Bank Transfer / EFT Settlement Instructions ({latestAttempt.merchantReference})
+                {latestAttempt.provider === "PAYNOW"
+                  ? `Paynow Payment Link Instructions (${latestAttempt.merchantReference})`
+                  : `Bank Transfer / EFT Settlement Instructions (${latestAttempt.merchantReference})`}
               </p>
               <pre className="mt-3 whitespace-pre-wrap font-sans text-xs leading-relaxed text-[#231F1C]">
                 {latestAttempt.instructions}

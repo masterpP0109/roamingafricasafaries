@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { SafariStorybookClient } from "@/components/quote/SafariStorybookClient";
 
 export const metadata: Metadata = {
-  title: "Private Safari Storybook",
+  title: "Personalised Safari Quotation",
   robots: { index: false, follow: false },
 };
 

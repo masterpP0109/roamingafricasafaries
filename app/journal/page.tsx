@@ -18,7 +18,7 @@ export default async function JournalPage() {
       <PageHero
         eyebrow="Field Notes & Guides"
         title="Travel Journal"
-        description="Editorial field guides, seasonal river notes, and practical safari intelligence from Victoria Falls."
+        description="Editorial field guides, seasonal river notes, and practical travel tips from Victoria Falls."
         image="/images/day-game-drive.jpg"
         imageAlt="Open 4x4 safari vehicle observing a young elephant at a bush waterhole"
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Journal" }]}

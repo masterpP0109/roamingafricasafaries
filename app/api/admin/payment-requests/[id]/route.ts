@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
+  BookingStatus,
   PaymentAttemptStatus,
   PaymentProvider,
   PaymentRequestStatus,
+  PaymentStatus,
+  Prisma,
   UserRole,
 } from "@prisma/client";
 import {
@@ -114,6 +117,14 @@ const patchActionSchema = z.discriminatedUnion("action", [
     paymentDeadline: z.string().optional().nullable(),
     expiresAt: z.string().optional().nullable(),
   }),
+  z.object({
+    action: z.literal("ALLOCATE_TO_BOOKING"),
+    bookingId: z.string().trim().min(1).optional(),
+    bookingReference: z.string().trim().min(3).max(60).optional(),
+    quotationReference: z.string().trim().min(3).max(60).optional(),
+    confirmBooking: z.boolean().default(false),
+    notes: z.string().trim().max(500).optional(),
+  }),
 ]);
 
 export async function PATCH(
@@ -132,7 +143,10 @@ export async function PATCH(
   const { id } = await params;
   const req = await db.paymentRequest.findUnique({
     where: { id },
-    include: { items: { orderBy: { sortOrder: "asc" } } },
+    include: {
+      items: { orderBy: { sortOrder: "asc" } },
+      allocations: { orderBy: { createdAt: "desc" } },
+    },
   });
 
   if (!req) {
@@ -404,6 +418,226 @@ export async function PATCH(
         },
         paymentUrl,
         whatsappUrl,
+      });
+    }
+
+    if (action.action === "ALLOCATE_TO_BOOKING") {
+      if (!canAccessFinance(auth.user.role)) {
+        return NextResponse.json(
+          { error: "Only Finance or Admin staff may allocate payments." },
+          { status: 403 }
+        );
+      }
+
+      if (
+        !action.bookingId &&
+        !action.bookingReference &&
+        !action.quotationReference
+      ) {
+        return NextResponse.json(
+          { error: "Select a booking or enter a booking/quotation reference." },
+          { status: 400 }
+        );
+      }
+
+      if ((action.bookingId || action.bookingReference) && req.bookingId) {
+        return NextResponse.json(
+          { error: "This payment request is already allocated to a booking." },
+          { status: 409 }
+        );
+      }
+
+      const booking = action.bookingId
+        ? await db.booking.findUnique({
+            where: { id: action.bookingId },
+            include: { customer: true },
+          })
+        : action.bookingReference
+          ? await db.booking.findUnique({
+              where: { referenceCode: action.bookingReference.toUpperCase() },
+              include: { customer: true },
+            })
+          : null;
+
+      if ((action.bookingId || action.bookingReference) && !booking) {
+        return NextResponse.json(
+          { error: "Matching booking not found." },
+          { status: 404 }
+        );
+      }
+
+      const quotation = action.quotationReference
+        ? await db.quotation.findUnique({
+            where: { referenceCode: action.quotationReference.toUpperCase() },
+          })
+        : null;
+
+      if (action.quotationReference && !quotation) {
+        return NextResponse.json(
+          { error: "Matching quotation not found." },
+          { status: 404 }
+        );
+      }
+
+      if (
+        booking &&
+        req.currency.toUpperCase() !== booking.currency.toUpperCase()
+      ) {
+        return NextResponse.json(
+          {
+            error: `Currency mismatch (${req.currency} vs booking ${booking.currency}).`,
+          },
+          { status: 409 }
+        );
+      }
+
+      const verifiedAllocations = req.allocations.filter(
+        (a) => a.status === PaymentAttemptStatus.VERIFIED
+      );
+      const allocationSummary = `Allocated by ${auth.user.name} on ${new Date()
+        .toISOString()
+        .slice(0, 10)}${booking ? ` → ${booking.referenceCode}` : ""}${
+        quotation ? ` (Quote ${quotation.referenceCode})` : ""
+      }${action.notes ? ` · Note: ${action.notes}` : ""}`;
+      const nextInternalNotes = req.internalNotes
+        ? `${req.internalNotes}\n${allocationSummary}`
+        : allocationSummary;
+
+      if (booking) {
+        const addedCents = verifiedAllocations.reduce(
+          (sum, a) => sum + a.amountCents,
+          0
+        );
+        const nextPaidCents = booking.paidCents + addedCents;
+        const nextPaymentStatus =
+          addedCents === 0
+            ? booking.paymentStatus
+            : nextPaidCents >= booking.totalCents
+              ? PaymentStatus.FULLY_PAID
+              : nextPaidCents >= booking.depositRequiredCents
+                ? PaymentStatus.DEPOSIT_RECEIVED
+                : PaymentStatus.PARTIALLY_PAID;
+
+        const txOps: Prisma.PrismaPromise<unknown>[] = [
+          db.paymentRequest.update({
+            where: { id: req.id },
+            data: {
+              bookingId: booking.id,
+              quotationId:
+                quotation?.id ?? booking.quotationId ?? req.quotationId,
+              internalNotes: nextInternalNotes,
+            },
+          }),
+          db.booking.update({
+            where: { id: booking.id },
+            data: {
+              ...(addedCents > 0
+                ? {
+                    paidCents: nextPaidCents,
+                    paymentStatus: nextPaymentStatus,
+                  }
+                : {}),
+              ...(action.confirmBooking
+                ? {
+                    bookingStatus: BookingStatus.CONFIRMED,
+                    confirmedAt: booking.confirmedAt || new Date(),
+                  }
+                : {}),
+            },
+          }),
+          db.auditLog.create({
+            data: {
+              actorId: auth.user.id,
+              actorEmail: auth.user.email,
+              action: "PAYMENT_ALLOCATED_TO_BOOKING",
+              entityType: "PaymentRequest",
+              entityId: req.id,
+              details: {
+                bookingId: booking.id,
+                bookingReference: booking.referenceCode,
+                quotationId: quotation?.id ?? booking.quotationId ?? null,
+                addedCents,
+                confirmBooking: action.confirmBooking,
+                notes: action.notes || null,
+              },
+            },
+          }),
+        ];
+
+        for (const a of verifiedAllocations) {
+          txOps.push(
+            db.payment.create({
+              data: {
+                bookingId: booking.id,
+                provider: a.provider,
+                providerRef: a.gatewayRef || a.merchantReference,
+                amountCents: a.amountCents,
+                currency: a.currency,
+                paymentType: req.paymentMode,
+                receiptNumber: `${a.receiptNumber || a.merchantReference}-ALLOC`,
+                paidAt: a.paidAt || new Date(),
+                reconciledBy: auth.user.name,
+                notes: action.notes || `Allocated from ${req.referenceCode}`,
+              },
+            })
+          );
+        }
+
+        await db.$transaction(txOps);
+
+        if (addedCents > 0) {
+          await logAndDispatchTransactionalEmail({
+            recipient: booking.customer.email,
+            subject: `Payment Applied to Booking ${booking.referenceCode}`,
+            templateKey: "PAYMENT_ALLOCATED",
+            bodyPreview: renderBrandedEmailText(
+              `Payment Applied (${booking.referenceCode})`,
+              [
+                `Dear ${booking.customer.fullName},`,
+                `Our reservations team has applied your verified payment of ${formatMoney(addedCents, req.currency)} (ref ${req.referenceCode}) to your booking ${booking.referenceCode} (${booking.title}).`,
+                `Total Paid on Booking: ${formatMoney(nextPaidCents, booking.currency)}`,
+                `Remaining Balance: ${formatMoney(Math.max(0, booking.totalCents - nextPaidCents), booking.currency)}`,
+              ].join("\n\n")
+            ),
+            bookingId: booking.id,
+            paymentRequestId: req.id,
+          });
+        }
+
+        return NextResponse.json({
+          ok: true,
+          allocatedBookingReference: booking.referenceCode,
+          addedCents,
+        });
+      }
+
+      await db.$transaction([
+        db.paymentRequest.update({
+          where: { id: req.id },
+          data: {
+            quotationId: quotation!.id,
+            internalNotes: nextInternalNotes,
+          },
+        }),
+        db.auditLog.create({
+          data: {
+            actorId: auth.user.id,
+            actorEmail: auth.user.email,
+            action: "PAYMENT_ALLOCATED_TO_QUOTATION",
+            entityType: "PaymentRequest",
+            entityId: req.id,
+            details: {
+              quotationId: quotation!.id,
+              quotationReference: quotation!.referenceCode,
+              notes: action.notes || null,
+            },
+          },
+        }),
+      ]);
+
+      return NextResponse.json({
+        ok: true,
+        allocatedQuotationReference: quotation!.referenceCode,
       });
     }
 

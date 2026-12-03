@@ -580,6 +580,19 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
                       Pending bank transfers: {String(stats.pendingBankReconciliations ?? 0)}
                     </p>
                   </div>
+                  <div className="border border-amber-300 bg-[#FAF6EE] p-5">
+                    <p className="text-xs text-[#59524C] uppercase">Unallocated Payments</p>
+                    <p className="mt-1 font-editorial text-4xl font-semibold text-[#B4520B]">
+                      {String(stats.unallocatedPaymentsCount ?? 0)}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setTab("PAYMENT_LINKS")}
+                      className="mt-1 text-xs font-semibold text-[#161412] underline underline-offset-4"
+                    >
+                      Review &amp; Allocate →
+                    </button>
+                  </div>
                 </>
               )}
             </div>

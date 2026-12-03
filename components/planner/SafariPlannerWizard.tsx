@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { formatUsd } from "@/lib/money";
 import { buildWhatsAppUrl } from "@/lib/brand";
+import { TurnstileWidget } from "@/components/security/TurnstileWidget";
 
 type PlannerState = {
   motivation: string;
@@ -85,6 +86,8 @@ export function SafariPlannerWizard() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState<{
     referenceCode: string;
@@ -213,6 +216,10 @@ export function SafariPlannerWizard() {
 
   async function submitProposalRequest(e: React.FormEvent) {
     e.preventDefault();
+    if (!turnstileToken) {
+      setError("Please complete the security verification check before submitting.");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -239,11 +246,13 @@ export function SafariPlannerWizard() {
           preferredStyle: state.preferredStyle,
           selectedSlugs: state.selectedSlugs,
           message: notes || undefined,
+          turnstileToken,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "Unable to submit planning request.");
+        setTurnstileResetKey((k) => k + 1);
         return;
       }
       setSubmitted({
@@ -252,6 +261,7 @@ export function SafariPlannerWizard() {
       });
     } catch {
       setError("Network error while saving your safari plan.");
+      setTurnstileResetKey((k) => k + 1);
     } finally {
       setSubmitting(false);
     }
@@ -697,9 +707,9 @@ export function SafariPlannerWizard() {
                 Tailored Proposal Request Received ({submitted.referenceCode})
               </p>
               <p className="text-sm text-[#59524C]">
-                Thank you, {fullName}. Our Victoria Falls desk has logged your plan and
-                will check supplier availability before sending your personalised Safari
-                Storybook link to <strong>{email}</strong>.
+                Thank you, {fullName}. Our Victoria Falls specialists have received your plan and
+                will check availability before sending your personalised safari quotation
+                link to <strong>{email}</strong>.
               </p>
               <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-4 text-xs">
                 <p className="font-semibold text-[#161412]">
@@ -731,7 +741,7 @@ export function SafariPlannerWizard() {
             <>
               <div>
                 <h2 className="font-editorial text-3xl font-semibold text-[#161412]">
-                  6. Request Your Safari Storybook Proposal
+                  6. Request Your Personalised Safari Quotation
                 </h2>
                 <p className="mt-1 text-sm text-[#59524C]">
                   Selected items: {state.selectedSlugs.length || "Specialist recommendations"} ·{" "}
@@ -756,7 +766,7 @@ export function SafariPlannerWizard() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#161412] uppercase">
-                      Email for Safari Storybook Link *
+                      Email for Personalised Quotation Link *
                     </label>
                     <input
                       required
@@ -791,6 +801,12 @@ export function SafariPlannerWizard() {
                     className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm"
                   />
                 </div>
+
+                <TurnstileWidget
+                  action="safari_planner"
+                  onToken={setTurnstileToken}
+                  resetKey={turnstileResetKey}
+                />
 
                 {error && <p className="text-sm text-red-700">{error}</p>}
 

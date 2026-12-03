@@ -91,11 +91,13 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
             <span>The Roaming Compass</span>
           </p>
           <h3 className="mt-1 font-editorial text-2xl font-semibold text-[#161412] sm:text-3xl">
-            Follow your sense of adventure
+            Find Experiences That Feel Like You
           </h3>
           {!compact && (
-            <p className="mt-1 text-sm text-[#59524C]">
-              Deterministic recommendations respecting age minimums, accessibility, and budget.
+            <p className="mt-1 max-w-2xl text-sm text-[#59524C]">
+              Tell us a little about yourself, what you enjoy and how you like to
+              travel. We&apos;ll help you discover experiences suited to your
+              interests, budget and travel companions.
             </p>
           )}
         </div>
@@ -113,10 +115,11 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
             htmlFor="compass-motivation"
             className="block text-xs font-semibold tracking-wider text-[#161412] uppercase"
           >
-            Travel Motivation
+            What inspires you?
           </label>
           <select
             id="compass-motivation"
+            aria-label="Travel interests"
             value={motivation}
             onChange={(e) => setMotivation(e.target.value)}
             className="mt-2 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm text-[#231F1C]"
@@ -134,10 +137,11 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
             htmlFor="compass-intensity"
             className="block text-xs font-semibold tracking-wider text-[#161412] uppercase"
           >
-            Pace &amp; Intensity
+            How do you like to travel?
           </label>
           <select
             id="compass-intensity"
+            aria-label="Travel style"
             value={intensity}
             onChange={(e) =>
               setIntensity(
@@ -146,7 +150,7 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
             }
             className="mt-2 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm text-[#231F1C]"
           >
-            <option value="ANY">Any pace</option>
+            <option value="ANY">Any travel style</option>
             <option value="RELAXED">Relaxed &amp; Scenic</option>
             <option value="MODERATE">Balanced &amp; Active</option>
             <option value="ADVENTUROUS">High Adrenaline</option>
@@ -158,14 +162,14 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
             htmlFor="compass-budget"
             className="block text-xs font-semibold tracking-wider text-[#161412] uppercase"
           >
-            Max Per Activity (USD)
+            Budget per activity (USD)
           </label>
           <input
             id="compass-budget"
             type="number"
             min="50"
             step="10"
-            placeholder="No limit"
+            placeholder="Enter your preferred budget"
             value={maxBudgetDollars}
             onChange={(e) => setMaxBudgetDollars(e.target.value)}
             className="mt-2 w-full border border-[#EA7D19] bg-white px-3 py-2 text-sm text-[#231F1C]"
@@ -180,7 +184,7 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
               onChange={(e) => setFamilyWithChildren(e.target.checked)}
               className="h-4 w-4 accent-[#161412]"
             />
-            <span>Travelling with children</span>
+            <span>I&apos;m travelling with children</span>
           </label>
 
           {familyWithChildren && (
@@ -207,7 +211,7 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
               onChange={(e) => setRequiresAccessible(e.target.checked)}
               className="h-4 w-4 accent-[#161412]"
             />
-            <span>Step-free / accessible priority</span>
+            <span>I have accessibility requirements</span>
           </label>
         </div>
       </div>
@@ -224,7 +228,7 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
           ) : (
             <Sparkles className="h-4 w-4 text-[#EA7D19]" />
           )}
-          <span>Reveal Matching Experiences</span>
+          <span>Find My Experiences</span>
         </button>
         {error && <p className="text-sm text-red-700">{error}</p>}
       </div>
@@ -233,20 +237,20 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
         <div className="mt-8 border-t border-[#E5DAC9] pt-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="font-editorial text-xl font-semibold text-[#161412]">
-              Recommended for You ({result.experiences.length})
+              Personalised Recommendations ({result.experiences.length})
             </h4>
             {result.excludedCount > 0 && (
               <p className="text-xs text-[#59524C]">
-                {result.excludedCount} unsuitable item(s) automatically filtered by age,
-                accessibility, or budget rules.
+                {result.excludedCount} option(s) set aside to match your age,
+                accessibility, and budget preferences.
               </p>
             )}
           </div>
 
           {result.experiences.length === 0 ? (
             <p className="mt-4 text-sm text-[#59524C]">
-              No individual experiences matched every strict filter. Try relaxing your maximum
-              per-activity budget or speak with our specialists for a tailored plan.
+              No individual experiences matched every selected preference. Try adjusting
+              your budget or speak with our local travel specialists for a tailored plan.
             </p>
           ) : (
             <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">

@@ -5,9 +5,9 @@ import { getPublishedJournalArticles } from "@/lib/data/public";
 import { PageHero } from "@/components/ui/PageHero";
 
 export const metadata: Metadata = {
-  title: "Travel Guide & Safari Intelligence Hub",
+  title: "Travel Guide",
   description:
-    "Seasonal guidance, Kazungula/Chobe border checklists, packing advice, and wildlife knowledge from Victoria Falls specialists.",
+    "Discover helpful travel advice, destination insights and inspiration for planning your African adventure.",
 };
 
 export default async function TravelGuidePage() {
@@ -16,9 +16,9 @@ export default async function TravelGuidePage() {
   return (
     <div className="bg-[#F3ECE0]">
       <PageHero
-        eyebrow="Safari Intelligence Hub"
-        title="Travel Guide"
-        description="Practical, locally verified intelligence on Victoria Falls water seasons, Chobe border crossings, currency, and safari preparation."
+        eyebrow="Travel Guide"
+        title="Your Guide to Exploring Africa"
+        description="Discover helpful travel advice, destination insights and inspiration for planning your African adventure."
         image="/images/hero-victoria-falls.jpg"
         imageAlt="Aerial mist rising over Victoria Falls and the Zambezi River"
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Travel Guide" }]}

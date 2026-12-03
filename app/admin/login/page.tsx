@@ -5,33 +5,42 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Lock, Loader2 } from "lucide-react";
 import { BrandMark } from "@/components/ui/BrandMark";
+import { TurnstileWidget } from "@/components/security/TurnstileWidget";
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!turnstileToken) {
+      setError("Please complete the security verification check before signing in.");
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, turnstileToken }),
       });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "Sign-in failed.");
+        setTurnstileResetKey((k) => k + 1);
         return;
       }
       router.push("/admin");
       router.refresh();
     } catch {
       setError("Network error during login.");
+      setTurnstileResetKey((k) => k + 1);
     } finally {
       setLoading(false);
     }
@@ -81,6 +90,11 @@ export default function AdminLoginPage() {
               className="mt-1.5 w-full border border-[#EA7D19] bg-white px-3 py-2.5 text-sm"
             />
           </div>
+          <TurnstileWidget
+            action="admin_login"
+            onToken={setTurnstileToken}
+            resetKey={turnstileResetKey}
+          />
           {error && <p className="text-xs text-red-700">{error}</p>}
           <button
             type="submit"

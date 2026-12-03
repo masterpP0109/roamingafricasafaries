@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Loader2, MessageCircle } from "lucide-react";
 import { buildWhatsAppUrl } from "@/lib/brand";
+import { TurnstileWidget } from "@/components/security/TurnstileWidget";
 
 export function AccommodationEnquiryPanel({
   propertyName,
@@ -29,6 +30,8 @@ export function AccommodationEnquiryPanel({
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
   const [notes, setNotes] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refCode, setRefCode] = useState<string | null>(null);
@@ -46,6 +49,10 @@ export function AccommodationEnquiryPanel({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!turnstileToken) {
+      setError("Please complete the security verification check before submitting.");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -71,19 +78,22 @@ export function AccommodationEnquiryPanel({
           childrenCount: children,
           startDate: checkIn || undefined,
           endDate: checkOut || undefined,
-          travelDateMode: checkIn ? "EXACT" : "FLEXIBLE",
+          travelDateMode: checkIn ? "SPECIFIC" : "FLEXIBLE",
           selectedSlugs: [propertySlug],
           message,
+          turnstileToken,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "Unable to submit accommodation enquiry.");
+        setTurnstileResetKey((k) => k + 1);
         return;
       }
       setRefCode(data.referenceCode);
     } catch {
       setError("Network error while sending your enquiry.");
+      setTurnstileResetKey((k) => k + 1);
     } finally {
       setSubmitting(false);
     }
@@ -98,8 +108,8 @@ export function AccommodationEnquiryPanel({
         Enquire About {propertyName}
       </h2>
       <p className="mt-1 text-xs text-[#59524C]">
-        Nightly rates depend on travel season, room tier, and meal plan. Our
-        Victoria Falls desk verifies live room availability before quoting.
+        Nightly rates depend on travel season, room type, and meal plan. Our
+        Victoria Falls travel specialists confirm live room availability before quoting.
       </p>
 
       {refCode ? (
@@ -249,6 +259,12 @@ export function AccommodationEnquiryPanel({
               className="mt-1 w-full border border-[#E5DAC9] bg-white px-3 py-2 text-sm"
             />
           </div>
+
+          <TurnstileWidget
+            action="accommodation_enquiry"
+            onToken={setTurnstileToken}
+            resetKey={turnstileResetKey}
+          />
 
           {error && <p className="text-xs text-red-700">{error}</p>}
 

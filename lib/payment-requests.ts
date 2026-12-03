@@ -18,7 +18,7 @@ export function formatMoney(
   cents: number | null | undefined,
   currency: string = "USD"
 ): string {
-  if (cents === null || cents === undefined) return "Tailored on request";
+  if (cents === null || cents === undefined) return "Price on request";
   const upper = (currency || "USD").toUpperCase();
   if (upper === "USD") return formatUsd(cents);
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
+import { TurnstileWidget } from "@/components/security/TurnstileWidget";
 
 export function ContactFormClient() {
   const [fullName, setFullName] = useState("");
@@ -9,12 +10,18 @@ export function ContactFormClient() {
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
   const [consent, setConsent] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [referenceCode, setReferenceCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!turnstileToken) {
+      setError("Please complete the security verification check before sending.");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -29,16 +36,19 @@ export function ContactFormClient() {
           contactChannel: "WEB",
           leadSource: "CONTACT_PAGE",
           marketingConsent: consent,
+          turnstileToken,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "Unable to submit message.");
+        setTurnstileResetKey((k) => k + 1);
         return;
       }
       setReferenceCode(data.referenceCode);
     } catch {
       setError("Network error submitting your message.");
+      setTurnstileResetKey((k) => k + 1);
     } finally {
       setSubmitting(false);
     }
@@ -133,6 +143,12 @@ export function ContactFormClient() {
           about your enquiry are always sent regardless).
         </span>
       </label>
+
+      <TurnstileWidget
+        action="contact_enquiry"
+        onToken={setTurnstileToken}
+        resetKey={turnstileResetKey}
+      />
 
       {error && <p className="text-sm text-red-700">{error}</p>}
 

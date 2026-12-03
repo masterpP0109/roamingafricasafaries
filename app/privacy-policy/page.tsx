@@ -18,25 +18,23 @@ export default function PrivacyPolicyPage() {
       <div className="mt-6 space-y-4 text-sm leading-relaxed text-[#231F1C]">
         <p>
           {BRAND.registeredTradingName} (&ldquo;{BRAND.displayName}&rdquo;) collects
-          only the traveller details operationally required to verify activity
-          availability, prepare tailored Safari Storybook quotations, coordinate
-          transfers, and issue booking receipts.
+          only the traveller details required to confirm activity availability, prepare
+          your personalised safari quotation, coordinate transfers, and issue booking
+          receipts.
         </p>
         <p>
-          <strong>Payment Security:</strong> Raw card numbers and CVC codes are never
-          stored in our application database, logs, or analytics. When online card
-          gateways are active, transactions execute via hosted gateway interfaces.
+          <strong>Payment Security:</strong> Card numbers and security codes are never
+          stored in our database or logs. Online payments execute directly through
+          encrypted hosted checkout pages.
         </p>
         <p>
-          <strong>Analytics &amp; Communications:</strong> Analytics events strictly
-          exclude names, email addresses, and passport details. Essential booking and
-          payment notifications are kept separate from optional marketing updates.
+          <strong>Analytics &amp; Communications:</strong> Analytics never include
+          names, email addresses, or passport details. Essential booking and payment
+          updates are kept separate from optional marketing messages.
         </p>
         <p>
           For privacy or data deletion enquiries, contact{" "}
-          <strong>{BRAND.email}</strong>. Final legal review against applicable
-          Zimbabwean Cyber and Data Protection Act obligations is noted for
-          pre-launch company sign-off.
+          <strong>{BRAND.email}</strong>.
         </p>
       </div>
     </div>

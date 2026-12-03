@@ -6,6 +6,8 @@ import {
   SESSION_COOKIE_NAME,
   verifyPassword,
 } from "@/lib/auth";
+import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
+import { TURNSTILE_ACTIONS, verifyTurnstileFromRequest } from "@/lib/turnstile";
 
 const loginSchema = z.object({
   email: z.string().trim().email(),
@@ -13,8 +15,22 @@ const loginSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIpFromHeaders(request.headers);
+  const rl = checkRateLimit(`auth-login:${ip}`, 10, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many sign-in attempts. Please wait a minute and retry." },
+      { status: 429 }
+    );
+  }
+
   try {
     const json = await request.json();
+    const turnstile = await verifyTurnstileFromRequest(request, json, [
+      TURNSTILE_ACTIONS.ADMIN_LOGIN,
+    ]);
+    if (!turnstile.ok) return turnstile.response;
+
     const parsed = loginSchema.safeParse(json);
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid email or password format." }, { status: 400 });

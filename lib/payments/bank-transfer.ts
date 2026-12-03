@@ -9,9 +9,9 @@ import type {
 
 export class BankTransferAdapter implements PaymentGatewayAdapter {
   readonly provider = PaymentProvider.BANK_TRANSFER;
-  readonly displayName = "Bank Transfer / EFT (Finance-Reconciled)";
+  readonly displayName = "Bank Transfer / EFT";
   readonly description =
-    "Reserve with a unique server-generated payment reference and settle via direct USD bank transfer, reconciled by our Victoria Falls finance desk.";
+    "Reserve with a unique payment reference and settle via direct USD bank transfer, confirmed by our Victoria Falls travel specialists.";
 
   isConfigured(): boolean {
     return true;
@@ -34,7 +34,7 @@ export class BankTransferAdapter implements PaymentGatewayAdapter {
       `Bank: ${bankName}`,
       `Account Number: ${accountNumber}`,
       `SWIFT / Branch: ${swiftCode}`,
-      `Important: Quote ${input.merchantReference} on your transfer narration and email proof of payment to ${BRAND.email}. Your booking status advances once our finance desk verifies settlement.`,
+      `Important: Quote ${input.merchantReference} on your transfer narration and email proof of payment to ${BRAND.email}. Your booking status updates once our team confirms your payment.`,
     ].join("\n");
 
     return {
@@ -50,7 +50,7 @@ export class BankTransferAdapter implements PaymentGatewayAdapter {
     return {
       valid: false,
       paid: false,
-      reason: "Bank transfers require authenticated finance staff reconciliation.",
+      reason: "Bank transfers require payment confirmation by our team.",
     };
   }
 }

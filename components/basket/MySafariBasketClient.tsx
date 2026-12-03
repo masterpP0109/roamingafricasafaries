@@ -21,6 +21,7 @@ import {
 } from "@/components/saved/SavedProvider";
 import { formatUsd } from "@/lib/money";
 import { detectBasketConflicts } from "@/lib/pricing";
+import { TurnstileWidget } from "@/components/security/TurnstileWidget";
 
 export function MySafariBasketClient() {
   const router = useRouter();
@@ -49,6 +50,8 @@ export function MySafariBasketClient() {
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   // Support opening a shared basket URL (?share=...)
   useEffect(() => {
@@ -108,6 +111,10 @@ export function MySafariBasketClient() {
   async function submitBookingRequest(e: React.FormEvent) {
     e.preventDefault();
     if (hasBlockingConflict || basketItems.length === 0) return;
+    if (!turnstileToken) {
+      setSubmitError("Please complete the security verification check before submitting.");
+      return;
+    }
     setSubmitting(true);
     setSubmitError(null);
     try {
@@ -138,17 +145,20 @@ export function MySafariBasketClient() {
             accommodationNotBooked,
             specialRequirements: specialRequirements || undefined,
           },
+          turnstileToken,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
         setSubmitError(data.error || "Unable to submit your availability request.");
+        setTurnstileResetKey((k) => k + 1);
         return;
       }
       clearBasket();
       router.push(data.statusUrl);
     } catch {
       setSubmitError("Network error submitting your booking request. Your details are preserved.");
+      setTurnstileResetKey((k) => k + 1);
     } finally {
       setSubmitting(false);
     }
@@ -544,6 +554,12 @@ export function MySafariBasketClient() {
                 />
               </div>
 
+              <TurnstileWidget
+                action="booking_request"
+                onToken={setTurnstileToken}
+                resetKey={turnstileResetKey}
+              />
+
               {submitError && (
                 <div className="border border-red-300 bg-red-50 p-3 text-xs text-red-900">
                   {submitError}
@@ -614,8 +630,8 @@ export function MySafariBasketClient() {
                   Continue to Traveller Details →
                 </button>
                 <p className="text-center text-[11px] text-[#59524C]">
-                  No payment required until availability is verified in your Safari
-                  Storybook.
+                  No payment required until availability is confirmed in your
+                  personalised safari quotation.
                 </p>
               </div>
             )}

@@ -16,9 +16,9 @@ export default async function DestinationsPage() {
   return (
     <div className="bg-[#F3ECE0]">
       <PageHero
-        eyebrow="Verified Region Guides"
-        title="Destinations"
-        description="Our operations centre on Victoria Falls, Zambezi National Park, and cross-border Chobe National Park in Botswana—regions our local desk coordinates daily."
+        eyebrow="Destinations"
+        title="Discover the Heart of Africa"
+        description="Explore breathtaking landscapes, abundant wildlife and extraordinary destinations across Zimbabwe and Botswana."
         image="/images/Experiences/Flight of Angels/Heli-8-scaled.jpg"
         imageAlt="Aerial panorama of Victoria Falls, Batoka Gorge, Victoria Falls Bridge, and the Zambezi River"
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Destinations" }]}

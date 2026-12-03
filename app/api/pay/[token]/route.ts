@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PaymentRequestStatus } from "@prisma/client";
 import { hashToken } from "@/lib/auth";
+import {
+  isUnallocatedPaymentRequest,
+  parseDirectPaymentMeta,
+} from "@/lib/customer-portal-token";
 import { db } from "@/lib/db";
 import {
   computePayableAmountCents,
@@ -34,6 +38,7 @@ export async function GET(
     where: { tokenHash: hashToken(token) },
     include: {
       items: { orderBy: { sortOrder: "asc" } },
+      booking: { select: { referenceCode: true, title: true } },
       allocations: {
         where: {
           status: {
@@ -50,6 +55,7 @@ export async function GET(
           currency: true,
           status: true,
           instructions: true,
+          redirectUrl: true,
           receiptNumber: true,
           paidAt: true,
           createdAt: true,
@@ -83,6 +89,7 @@ export async function GET(
 
   const payable = computePayableAmountCents(req);
   const outstandingCents = Math.max(0, req.totalCents - req.paidCents);
+  const directMeta = parseDirectPaymentMeta(req.internalNotes);
 
   return NextResponse.json({
     paymentRequest: {
@@ -108,6 +115,10 @@ export async function GET(
       status: req.status,
       paymentDeadline: req.paymentDeadline,
       expiresAt: req.expiresAt,
+      isUnallocated: isUnallocatedPaymentRequest(req),
+      isDirectPayment:
+        directMeta.isDirectPayment || req.referenceCode.startsWith("RAS-DIR-"),
+      bookingReference: req.booking?.referenceCode ?? null,
       items: req.items,
       allocations: req.allocations,
     },

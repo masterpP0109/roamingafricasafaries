@@ -6,10 +6,11 @@ import {
   PaymentProvider,
   PaymentRequestStatus,
   PaymentStatus,
+  Prisma,
 } from "@prisma/client";
 import { db } from "@/lib/db";
-import { BRAND } from "@/lib/brand";
 import { getPaymentAdapter } from "@/lib/payments/registry";
+import { isUnallocatedPaymentRequest } from "@/lib/customer-portal-token";
 import {
   formatMoney,
   recalculatePaymentRequestStatus,
@@ -39,7 +40,11 @@ export async function settlePaymentAllocation(params: {
 }> {
   const allocation = await db.paymentAllocation.findUnique({
     where: { id: params.allocationId },
-    include: { paymentRequest: true },
+    include: {
+      paymentRequest: {
+        include: { booking: true },
+      },
+    },
   });
 
   if (!allocation) {
@@ -146,8 +151,9 @@ export async function settlePaymentAllocation(params: {
   });
   const remainingCents = Math.max(0, req.totalCents - nextPaidCents);
   const receiptNumber = `RCP-PR-${Date.now().toString(36).toUpperCase()}`;
+  const isUnallocated = isUnallocatedPaymentRequest(req);
 
-  await db.$transaction([
+  const txOps: Prisma.PrismaPromise<unknown>[] = [
     db.paymentAllocation.update({
       where: { id: allocation.id },
       data: {
@@ -184,13 +190,68 @@ export async function settlePaymentAllocation(params: {
           nextPaidCents,
           remainingCents,
           nextStatus,
+          isUnallocated,
         },
       },
     }),
-  ]);
+  ];
+
+  // If linked to an existing booking, mirror verified funds onto the booking ledger
+  // without auto-confirming unallocated payments.
+  if (
+    req.bookingId &&
+    req.booking &&
+    req.currency.toUpperCase() === req.booking.currency.toUpperCase()
+  ) {
+    const nextBookingPaid = req.booking.paidCents + allocation.amountCents;
+    const nextBookingPaymentStatus =
+      nextBookingPaid >= req.booking.totalCents
+        ? PaymentStatus.FULLY_PAID
+        : nextBookingPaid >= req.booking.depositRequiredCents
+          ? PaymentStatus.DEPOSIT_RECEIVED
+          : PaymentStatus.PARTIALLY_PAID;
+
+    txOps.push(
+      db.payment.create({
+        data: {
+          bookingId: req.bookingId,
+          provider: allocation.provider,
+          providerRef: params.gatewayRef || allocation.merchantReference,
+          amountCents: allocation.amountCents,
+          currency: allocation.currency,
+          paymentType: req.paymentMode,
+          receiptNumber: `${receiptNumber}-B`,
+          reconciledBy: params.recordedBy,
+          notes: `Settled via payment request ${req.referenceCode}`,
+        },
+      }),
+      db.booking.update({
+        where: { id: req.bookingId },
+        data: {
+          paidCents: nextBookingPaid,
+          paymentStatus: nextBookingPaymentStatus,
+        },
+      })
+    );
+  }
+
+  await db.$transaction(txOps);
 
   const paidStr = formatMoney(allocation.amountCents, req.currency);
   const remainingStr = formatMoney(remainingCents, req.currency);
+
+  const receiptLines = [
+    `Dear ${req.clientName},`,
+    `We have verified your payment of ${paidStr} against payment reference ${req.referenceCode} (${req.title}).`,
+    `Total Paid to Date: ${formatMoney(nextPaidCents, req.currency)}`,
+    `Remaining Balance: ${remainingStr}`,
+    `Status: ${nextStatus.replaceAll("_", " ")}`,
+  ];
+  if (isUnallocated) {
+    receiptLines.push(
+      "Our Victoria Falls reservations team has been notified and will apply this payment to your booking shortly."
+    );
+  }
 
   await logAndDispatchTransactionalEmail({
     recipient: req.clientEmail,
@@ -198,26 +259,33 @@ export async function settlePaymentAllocation(params: {
     templateKey: "PAYMENT_RECEIPT",
     bodyPreview: renderBrandedEmailText(
       `Payment Receipt (${receiptNumber})`,
-      [
-        `Dear ${req.clientName},`,
-        `We have verified your payment of ${paidStr} against payment request ${req.referenceCode} (${req.title}).`,
-        `Total Paid to Date: ${formatMoney(nextPaidCents, req.currency)}`,
-        `Remaining Balance: ${remainingStr}`,
-        `Status: ${nextStatus.replaceAll("_", " ")}`,
-      ].join("\n\n")
+      receiptLines.join("\n\n")
     ),
     paymentRequestId: req.id,
+    ...(req.bookingId ? { bookingId: req.bookingId } : {}),
   });
 
   await logAndDispatchTransactionalEmail({
-    recipient: BRAND.email,
-    subject: `[Finance Alert] Payment Received ${receiptNumber} (${req.referenceCode})`,
+    recipient: getAdminNotificationRecipient(),
+    replyTo: req.clientEmail,
+    subject: isUnallocated
+      ? `[Unallocated Payment Received] ${receiptNumber} (${req.referenceCode})`
+      : `[Finance Alert] Payment Received ${receiptNumber} (${req.referenceCode})`,
     templateKey: "ADMIN_PAYMENT_ALERT",
     bodyPreview: renderBrandedEmailText(
-      `Payment Received — ${req.referenceCode}`,
-      `Client ${req.clientName} settled ${paidStr} via ${allocation.provider}. Remaining balance: ${remainingStr}.`
+      isUnallocated
+        ? `Unallocated Payment Received — ${req.referenceCode}`
+        : `Payment Received — ${req.referenceCode}`,
+      [
+        `Client ${req.clientName} (${req.clientEmail}) paid ${paidStr} via ${allocation.provider}.`,
+        `Remaining balance on link: ${remainingStr}.`,
+        isUnallocated
+          ? "This payment is currently unallocated (not yet linked to a booking). Please review it under Admin CMS → Payment Links / Unallocated Payments and allocate it to the customer's booking."
+          : `Linked Booking ID: ${req.bookingId}`,
+      ].join("\n\n")
     ),
     paymentRequestId: req.id,
+    ...(req.bookingId ? { bookingId: req.bookingId } : {}),
   });
 
   await recordAnalyticsEvent({

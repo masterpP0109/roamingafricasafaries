@@ -26,6 +26,8 @@ import {
   renderBrandedEmailText,
 } from "@/lib/communications";
 import { recordAnalyticsEvent } from "@/lib/analytics";
+import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
+import { TURNSTILE_ACTIONS, verifyTurnstileFromRequest } from "@/lib/turnstile";
 
 const basketItemSchema = z.object({
   id: z.string().optional(),
@@ -108,8 +110,22 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIpFromHeaders(request.headers);
+  const rl = checkRateLimit(`booking-req:${ip}`, 10, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many booking requests. Please wait a minute and retry." },
+      { status: 429 }
+    );
+  }
+
   try {
     const json = await request.json();
+    const turnstile = await verifyTurnstileFromRequest(request, json, [
+      TURNSTILE_ACTIONS.BOOKING_REQUEST,
+    ]);
+    if (!turnstile.ok) return turnstile.response;
+
     const parsed = requestSchema.safeParse(json);
     if (!parsed.success) {
       return NextResponse.json(
@@ -373,7 +389,7 @@ export async function POST(request: NextRequest) {
           depositPercent: effectiveDepositPercent,
           depositRequiredCents: depositCents,
           cancellationTerms:
-            "Subject to individual supplier availability and operator cancellation rules confirmed in your Safari Storybook.",
+            "Subject to individual supplier availability and operator cancellation rules confirmed in your personalised safari quotation.",
           pickupDetails: pickupText,
           itinerarySnapshot: resolvedItems.map((it, idx) => ({
             day: idx + 1,

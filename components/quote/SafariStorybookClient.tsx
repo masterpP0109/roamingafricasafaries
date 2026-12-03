@@ -71,7 +71,7 @@ export function SafariStorybookClient({ reference }: { reference: string }) {
         );
         const data = await res.json();
         if (!res.ok) {
-          setError(data.error || "Unable to open this Safari Storybook.");
+          setError(data.error || "Unable to open this safari quotation.");
           return;
         }
         setQuote(data.quotation);
@@ -88,7 +88,7 @@ export function SafariStorybookClient({ reference }: { reference: string }) {
   if (loading) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-20 text-center text-sm text-[#59524C]">
-        Verifying secure Safari Storybook link...
+        Loading your personalised safari quotation...
       </div>
     );
   }
@@ -99,7 +99,7 @@ export function SafariStorybookClient({ reference }: { reference: string }) {
         <div className="border border-[#EA7D19] bg-[#FAF6EE] p-8 text-center">
           <Lock className="mx-auto h-8 w-8 text-[#B4520B]" />
           <h1 className="mt-3 font-editorial text-3xl font-semibold text-[#161412]">
-            Private Safari Storybook
+            Personalised Safari Quotation
           </h1>
           <p className="mt-2 text-sm text-[#59524C]">
             {error ||
@@ -180,7 +180,7 @@ export function SafariStorybookClient({ reference }: { reference: string }) {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-xs font-semibold tracking-[0.24em] text-[#EA7D19] uppercase">
-                The Safari Storybook · {quote.referenceCode}
+                Personalised Safari Quotation · {quote.referenceCode}
               </p>
               <h1 className="mt-2 font-editorial text-4xl font-semibold sm:text-5xl">
                 {quote.title}

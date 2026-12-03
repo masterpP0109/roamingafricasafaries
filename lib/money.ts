@@ -1,6 +1,6 @@
 export function formatUsd(cents: number | null | undefined): string {
   if (cents === null || cents === undefined) {
-    return "Tailored on request";
+    return "Price on request";
   }
   const dollars = cents / 100;
   return new Intl.NumberFormat("en-US", {

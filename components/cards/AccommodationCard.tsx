@@ -44,7 +44,7 @@ export function AccommodationCard({
             {starRatingLabel || style}
           </span>
           <span className="bg-[#FAF6EE]/95 px-2.5 py-1 text-[10px] font-semibold tracking-wider text-[#161412] uppercase">
-            {roomCount} {roomCount === 1 ? "Room Tier" : "Room Tiers"}
+            {roomCount} {roomCount === 1 ? "Room Type" : "Room Types"}
           </span>
         </div>
       </div>
@@ -87,7 +87,7 @@ export function AccommodationCard({
         <div className="mt-auto flex items-center justify-between border-t border-[#E5DAC9] pt-4">
           <span className="inline-flex items-center gap-1.5 text-xs text-[#59524C]">
             <BedDouble className="h-3.5 w-3.5 text-[#B4520B]" />
-            Quoted per dates
+            Request rates
           </span>
           <Link
             href={`/accommodations/${slug}`}

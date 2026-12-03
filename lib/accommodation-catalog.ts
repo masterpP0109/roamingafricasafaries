@@ -165,7 +165,7 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
     description:
       "Set along tranquil tree-lined banks of the Zambezi River roughly four kilometres upstream from the Falls, The Palm River Hotel combines breezy Queenslander architecture with expansive riverfront lawns and an infinity pool.",
     priceGuideNote:
-      "Nightly rates vary by room tier (Deluxe, Suite, Honeymoon, Villa) and season; confirmed on quotation.",
+      "Nightly rates vary by room type (Deluxe, Suite, Honeymoon, Villa) and season; confirmed on quotation.",
     facilities: [
       "Riverfront infinity swimming pool & dedicated children's pool",
       "Palm Restaurant & Riverside Bar overlooking the Zambezi",
@@ -707,7 +707,7 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/pioneers/Family Rooms/387255.jpg",
           "/images/accomodation/pioneers/Family Rooms/453930.jpg",
         ],
-        indicativePriceNote: "Family room tier — quoted per party size",
+        indicativePriceNote: "Family room type — request rates for your group",
         sortOrder: 2,
       },
     ],
@@ -783,7 +783,7 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/Elephant Hills/Starndard Room/Elephant-Hills-Standard-room-2.jpg",
           "/images/accomodation/Elephant Hills/Starndard Room/Elephant-Hills-Room-view.jpg",
         ],
-        indicativePriceNote: "Resort room tier — quoted per dates",
+        indicativePriceNote: "Resort room type — request rates for your dates",
         sortOrder: 1,
       },
       {
