@@ -105,11 +105,6 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/travel-guide" className="hover:text-[#EA7D19]">
-                  Travel Guide
-                </Link>
-              </li>
-              <li>
                 <Link href="/about" className="hover:text-[#EA7D19]">
                   Our Story &amp; Local Team
                 </Link>

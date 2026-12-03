@@ -22,7 +22,6 @@ const PRIMARY_NAV = [
   { href: "/experiences", label: "Experiences" },
   { href: "/safaris", label: "Safari Journeys" },
   { href: "/gallery", label: "Gallery" },
-  { href: "/travel-guide", label: "Travel Guide" },
 ];
 
 export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
