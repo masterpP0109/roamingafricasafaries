@@ -983,8 +983,8 @@ async function main() {
       practicalInfo: "Bring personal binoculars (8x42 or 10x42 recommended) and neutral clothing.",
       motivations: ["wildlife", "culture"],
       featuredImage: "/images/land-zambezi-wildlife.jpg",
-      isFeatured: false,
-      sortOrder: 14,
+      isFeatured: true,
+      sortOrder: 0,
     },
     {
       slug: "gorge-swing",
@@ -1146,17 +1146,29 @@ async function main() {
 
     const existing = await prisma.experience.findUnique({
       where: { slug: exp.slug },
-      select: { id: true, featuredImage: true, operatorName: true },
+      select: {
+        id: true,
+        featuredImage: true,
+        operatorName: true,
+        isFeatured: true,
+        sortOrder: true,
+      },
     });
 
     if (existing) {
       const needsMediaUpgrade = legacyPlaceholderImages.has(existing.featuredImage);
       const needsAttribution = !existing.operatorName && Boolean(media);
-      if (needsMediaUpgrade || needsAttribution) {
+      const needsPrioritySync =
+        exp.slug === "bird-watching" &&
+        (existing.isFeatured !== exp.isFeatured || existing.sortOrder !== exp.sortOrder);
+      if (needsMediaUpgrade || needsAttribution || needsPrioritySync) {
         await prisma.experience.update({
           where: { id: existing.id },
           data: {
             ...(needsMediaUpgrade ? { featuredImage, galleryImages } : {}),
+            ...(needsPrioritySync
+              ? { isFeatured: exp.isFeatured, sortOrder: exp.sortOrder }
+              : {}),
             ...(needsAttribution && media
               ? {
                   operatorName: media.operatorName,
