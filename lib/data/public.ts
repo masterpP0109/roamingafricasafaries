@@ -2,6 +2,13 @@ import { cacheLife, cacheTag } from "next/cache";
 import { PublishStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 
+export async function getCachedPricingReferenceIso(): Promise<string> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("experiences");
+  return new Date().toISOString();
+}
+
 export async function getPublishedDestinations() {
   "use cache";
   cacheLife("minutes");
@@ -44,6 +51,15 @@ export async function getDestinationBySlug(slug: string) {
           category: true,
           durationLabel: true,
           priceCents: true,
+          approvedSellingPriceCents: true,
+          priceDisplayMode: true,
+          priceRangeMaxCents: true,
+          pricingModel: true,
+          statutoryFeeCents: true,
+          compulsoryFeesConfirmed: true,
+          promoPriceCents: true,
+          promoValidFrom: true,
+          promoValidTo: true,
           currency: true,
           pricingNote: true,
           bookingMode: true,
@@ -102,7 +118,7 @@ export async function getPublishedExperiences() {
   cacheLife("minutes");
   cacheTag("experiences");
 
-  // Explicitly select only public-safe columns (never supplierNetCents or internalNotes)
+  // Explicitly select only public-safe columns (never supplierNetCents, internalNotes, or pricingApprovalNotes)
   return db.experience.findMany({
     where: { status: PublishStatus.PUBLISHED },
     orderBy: { sortOrder: "asc" },
@@ -116,16 +132,30 @@ export async function getPublishedExperiences() {
       durationLabel: true,
       durationHours: true,
       priceCents: true,
+      approvedSellingPriceCents: true,
+      priceDisplayMode: true,
+      priceRangeMaxCents: true,
       currency: true,
       pricingModel: true,
       pricingNote: true,
       statutoryFeeCents: true,
+      compulsoryFeesConfirmed: true,
+      feeBreakdownNote: true,
+      optionalChargesNote: true,
+      promoPriceCents: true,
+      promoValidFrom: true,
+      promoValidTo: true,
+      promoLabel: true,
+      rateValidFrom: true,
+      rateValidTo: true,
+      pricingApprovalStatus: true,
       bookingMode: true,
       intensity: true,
       familySuitable: true,
       accessibleFriendly: true,
       minAge: true,
       maxAge: true,
+      minGroupSize: true,
       motivations: true,
       featuredImage: true,
       isFeatured: true,
@@ -160,10 +190,26 @@ export async function getExperienceBySlug(slug: string) {
       durationLabel: true,
       durationHours: true,
       priceCents: true,
+      rackRateCents: true,
+      approvedSellingPriceCents: true,
+      priceDisplayMode: true,
+      priceRangeMaxCents: true,
       currency: true,
       pricingModel: true,
       pricingNote: true,
       statutoryFeeCents: true,
+      compulsoryFeesConfirmed: true,
+      feeBreakdownNote: true,
+      optionalChargesNote: true,
+      residencyPricing: true,
+      promoPriceCents: true,
+      promoValidFrom: true,
+      promoValidTo: true,
+      promoLabel: true,
+      rateValidFrom: true,
+      rateValidTo: true,
+      pricingVerifiedAt: true,
+      pricingApprovalStatus: true,
       bookingMode: true,
       intensity: true,
       familySuitable: true,
@@ -191,6 +237,34 @@ export async function getExperienceBySlug(slug: string) {
       ogTitle: true,
       ogDescription: true,
       ogImage: true,
+      ageBands: {
+        orderBy: { minAge: "asc" },
+        select: {
+          id: true,
+          label: true,
+          minAge: true,
+          maxAge: true,
+          percentOfAdult: true,
+          fixedPriceCents: true,
+          requiresConfirmation: true,
+          note: true,
+        },
+      },
+      variants: {
+        where: { isActive: true },
+        orderBy: { sortOrder: "asc" },
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          durationLabel: true,
+          priceCents: true,
+          statutoryFeeCents: true,
+          minParticipants: true,
+          isDefault: true,
+          isActive: true,
+        },
+      },
       destination: {
         select: {
           id: true,

@@ -18,7 +18,7 @@ async function ConfirmationContent({
 }: {
   searchParams: Promise<{ ref?: string; attempt?: string; passportToken?: string }>;
 }) {
-  const { ref, attempt, passportToken } = await searchParams;
+  const { ref, attempt } = await searchParams;
 
   if (!ref) {
     return (
@@ -27,13 +27,13 @@ async function ConfirmationContent({
           Booking Status Lookup
         </h1>
         <p className="mt-2 text-sm text-[#59524C]">
-          Use your Journey Passport link to view verified booking and payment status.
+          Use the Payment Portal or contact our Victoria Falls desk to check your booking and payment status.
         </p>
         <Link
-          href="/my-safari"
+          href="/pay?mode=find"
           className="mt-6 inline-block bg-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase"
         >
-          Open My Safari
+          Find My Booking
         </Link>
       </div>
     );
@@ -114,7 +114,7 @@ async function ConfirmationContent({
   if (isPaid) {
     heading = "Payment Verified";
     subCopy = latestAttempt?.payment?.receiptNumber
-      ? `Receipt ${latestAttempt.payment.receiptNumber} recorded. View your Journey Passport for vouchers and itinerary details.`
+      ? `Receipt ${latestAttempt.payment.receiptNumber} recorded. Our Victoria Falls desk will email your confirmed vouchers and itinerary details.`
       : "Your payment has been independently verified on our server.";
   } else if (isFailed) {
     heading = "Payment Unsuccessful — Booking Preserved";
@@ -240,27 +240,15 @@ async function ConfirmationContent({
 
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
-              href={
-                passportToken
-                  ? `/my-safari?ref=${encodeURIComponent(
-                      booking.referenceCode
-                    )}&token=${encodeURIComponent(passportToken)}`
-                  : `/my-safari?ref=${encodeURIComponent(booking.referenceCode)}`
+              href="/pay?mode=find"
+              className={
+                isFailed || isExpired
+                  ? "bg-[#B4520B] px-6 py-3 text-xs font-semibold tracking-wider text-white uppercase"
+                  : "bg-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase"
               }
-              className="bg-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase"
             >
-              Open My Safari — Journey Passport
+              {isFailed || isExpired ? "Retry / Find My Booking" : "View Bookings & Payments"}
             </Link>
-            {(isFailed || isExpired) && passportToken && (
-              <Link
-                href={`/checkout?bookingRef=${encodeURIComponent(
-                  booking.referenceCode
-                )}&passportToken=${encodeURIComponent(passportToken)}`}
-                className="bg-[#B4520B] px-6 py-3 text-xs font-semibold tracking-wider text-white uppercase"
-              >
-                Retry / Resume Payment
-              </Link>
-            )}
             <Link
               href="/experiences"
               className="border border-[#161412] px-6 py-3 text-xs font-semibold tracking-wider text-[#161412] uppercase"

@@ -1,6 +1,5 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
-import { JourneyPassportClient } from "@/components/passport/JourneyPassportClient";
+import { notFound } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "My Safari — Journey Passport",
@@ -8,9 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function MySafariPage() {
-  return (
-    <Suspense fallback={<div className="p-16 text-center text-sm">Loading Journey Passport...</div>}>
-      <JourneyPassportClient />
-    </Suspense>
-  );
+  notFound();
 }

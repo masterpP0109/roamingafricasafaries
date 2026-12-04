@@ -10,7 +10,7 @@ import {
   Loader2,
   MessageSquare,
 } from "lucide-react";
-import { formatUsd } from "@/lib/money";
+import { formatExperiencePriceDisplay } from "@/lib/money";
 import { buildWhatsAppUrl } from "@/lib/brand";
 import { TurnstileWidget } from "@/components/security/TurnstileWidget";
 
@@ -59,6 +59,15 @@ type RecResponse = {
       destinationName: string;
       durationLabel: string;
       priceCents: number | null;
+      approvedSellingPriceCents?: number | null;
+      priceDisplayMode?: "FIXED" | "FROM" | "RANGE" | "ON_REQUEST";
+      priceRangeMaxCents?: number | null;
+      pricingModel?: "PER_PERSON" | "PER_GROUP" | "PER_VEHICLE" | "PER_BOAT";
+      statutoryFeeCents?: number;
+      compulsoryFeesConfirmed?: boolean;
+      promoPriceCents?: number | null;
+      promoValidFrom?: string | null;
+      promoValidTo?: string | null;
       minAge: number;
     };
     matchReasons: string[];
@@ -73,6 +82,7 @@ type RecResponse = {
     matchReasons: string[];
   }>;
   excludedCount: number;
+  referenceIso?: string;
 };
 
 export function SafariPlannerWizard() {
@@ -668,7 +678,7 @@ export function SafariPlannerWizard() {
                         <div className="mt-3 flex justify-between border-t border-[#E5DAC9] pt-2 text-xs">
                           <span>{item.durationLabel}</span>
                           <span className="font-semibold text-[#161412]">
-                            {formatUsd(item.priceCents)}
+                            {formatExperiencePriceDisplay(item, recs.referenceIso).headline}
                           </span>
                         </div>
                       </button>

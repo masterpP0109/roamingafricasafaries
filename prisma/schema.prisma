@@ -48,6 +48,21 @@ enum PricingModel {
   PER_PERSON
   PER_GROUP
   PER_VEHICLE
+  PER_BOAT
+}
+
+enum PricingApprovalStatus {
+  PENDING_APPROVAL
+  APPROVED
+  NEEDS_REVISION
+  EXPIRED
+}
+
+enum PriceDisplayMode {
+  FIXED
+  FROM
+  RANGE
+  ON_REQUEST
 }
 
 enum EnquiryStage {
@@ -281,26 +296,45 @@ model Supplier {
 }
 
 model Experience {
-  id                   String             @id @default(cuid())
-  slug                 String             @unique
-  title                String
-  subtitle             String
-  category             ExperienceCategory
-  destinationId        String
-  supplierId           String?
-  supplierRef          String?
-  shortDescription     String
-  overview             String
-  whySpecial           String
-  durationLabel        String
-  durationHours        Float              @default(2)
-  priceCents           Int?
-  currency             String             @default("USD")
-  pricingModel         PricingModel       @default(PER_PERSON)
-  pricingNote          String?
-  supplierNetCents     Int?
-  statutoryFeeCents    Int                @default(0)
-  bookingMode          BookingMode        @default(ASSISTED)
+  id                        String                @id @default(cuid())
+  slug                      String                @unique
+  title                     String
+  subtitle                  String
+  category                  ExperienceCategory
+  destinationId             String
+  supplierId                String?
+  supplierRef               String?
+  supplierProductCode       String?
+  shortDescription          String
+  overview                  String
+  whySpecial                String
+  durationLabel             String
+  durationHours             Float                 @default(2)
+  priceCents                Int?
+  rackRateCents             Int?
+  approvedSellingPriceCents Int?
+  priceDisplayMode          PriceDisplayMode      @default(FIXED)
+  priceRangeMaxCents        Int?
+  currency                  String                @default("USD")
+  pricingModel              PricingModel          @default(PER_PERSON)
+  pricingNote               String?
+  supplierNetCents          Int?
+  statutoryFeeCents         Int                   @default(0)
+  compulsoryFeesConfirmed   Boolean               @default(false)
+  feeBreakdownNote          String?
+  optionalChargesNote       String?
+  residencyPricing          Json?
+  promoPriceCents           Int?
+  promoValidFrom            DateTime?
+  promoValidTo              DateTime?
+  promoLabel                String?
+  rateValidFrom             DateTime?
+  rateValidTo               DateTime?
+  pricingApprovalStatus     PricingApprovalStatus @default(PENDING_APPROVAL)
+  pricingApprovedAt         DateTime?
+  pricingApprovedBy         String?
+  pricingApprovalNotes      String?
+  bookingMode               BookingMode           @default(ASSISTED)
   intensity            ActivityIntensity  @default(MODERATE)
   familySuitable       Boolean            @default(true)
   accessibleFriendly   Boolean            @default(false)
@@ -351,14 +385,18 @@ model Experience {
 }
 
 model ProductVariant {
-  id               String  @id @default(cuid())
-  experienceId     String
-  name             String
-  description      String?
-  priceCents       Int
-  supplierNetCents Int?
-  isDefault        Boolean @default(false)
-  isActive         Boolean @default(true)
+  id                String  @id @default(cuid())
+  experienceId      String
+  name              String
+  description       String?
+  durationLabel     String?
+  priceCents        Int
+  supplierNetCents  Int?
+  statutoryFeeCents Int     @default(0)
+  minParticipants   Int?
+  sortOrder         Int     @default(0)
+  isDefault         Boolean @default(false)
+  isActive          Boolean @default(true)
 
   experience Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
 
@@ -381,12 +419,15 @@ model SeasonalRate {
 }
 
 model AgeBand {
-  id            String @id @default(cuid())
-  experienceId  String
-  label         String
-  minAge        Int
-  maxAge        Int
-  percentOfAdult Int   @default(100)
+  id                   String  @id @default(cuid())
+  experienceId         String
+  label                String
+  minAge               Int
+  maxAge               Int
+  percentOfAdult       Int     @default(100)
+  fixedPriceCents      Int?
+  requiresConfirmation Boolean @default(true)
+  note                 String?
 
   experience Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
 

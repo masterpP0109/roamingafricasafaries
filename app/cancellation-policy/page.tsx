@@ -29,9 +29,8 @@ export default function CancellationPolicyPage() {
           processing.
         </p>
         <p>
-          Approved refunds are logged, confirmed by our travel specialists, and
-          reflected inside your Journey Passport. Contact <strong>{BRAND.email}</strong>{" "}
-          for assistance.
+          Approved refunds are logged and confirmed by our travel specialists by email.
+          Contact <strong>{BRAND.email}</strong> for assistance.
         </p>
       </div>
     </div>

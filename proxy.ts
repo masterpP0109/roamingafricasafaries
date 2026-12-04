@@ -13,9 +13,12 @@ const PRIVATE_PREFIXES = [
 
 const SAFE_IMAGE_PATH_RE = /\.(jpg|jpeg|png|webp|avif|gif|svg|mp4|pdf)$/i;
 
+const DEV_EVAL_DIRECTIVE =
+  process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'";
+
 const CSP_HEADER = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://www.googletagmanager.com https://vercel.live",
+  `script-src 'self' 'unsafe-inline'${DEV_EVAL_DIRECTIVE} https://challenges.cloudflare.com https://www.googletagmanager.com https://vercel.live`,
   "style-src 'self' 'unsafe-inline' https://vercel.live",
   "img-src 'self' data: blob: https://www.paynow.co.zw https://challenges.cloudflare.com https://vercel.live https://vercel.com",
   "font-src 'self' data: https://fonts.gstatic.com https://assets.vercel.com",

@@ -15,6 +15,15 @@ export type DirectoryExperience = {
   durationLabel: string;
   durationHours: number;
   priceCents: number | null;
+  approvedSellingPriceCents?: number | null;
+  priceDisplayMode?: "FIXED" | "FROM" | "RANGE" | "ON_REQUEST";
+  priceRangeMaxCents?: number | null;
+  pricingModel?: "PER_PERSON" | "PER_GROUP" | "PER_VEHICLE" | "PER_BOAT";
+  statutoryFeeCents?: number;
+  compulsoryFeesConfirmed?: boolean;
+  promoPriceCents?: number | null;
+  promoValidFrom?: Date | string | null;
+  promoValidTo?: Date | string | null;
   intensity: "RELAXED" | "MODERATE" | "ADVENTUROUS";
   familySuitable: boolean;
   accessibleFriendly: boolean;
@@ -31,10 +40,12 @@ export type DirectoryExperience = {
 export function ExperiencesDirectoryClient({
   experiences,
   destinations,
+  referenceIso,
   initialFilters,
 }: {
   experiences: DirectoryExperience[];
   destinations: Array<{ slug: string; name: string }>;
+  referenceIso?: string;
   initialFilters: {
     q?: string;
     category?: string;
@@ -102,8 +113,13 @@ export function ExperiencesDirectoryClient({
       if (intensity !== "ALL" && exp.intensity !== intensity) return false;
       if (familyOnly && !exp.familySuitable) return false;
       if (accessibleOnly && !exp.accessibleFriendly) return false;
-      if (budgetCents !== null && exp.priceCents !== null && exp.priceCents > budgetCents)
-        return false;
+      if (budgetCents !== null && exp.priceCents !== null) {
+        const effectiveTotal =
+          exp.compulsoryFeesConfirmed && exp.statutoryFeeCents
+            ? exp.priceCents + exp.statutoryFeeCents
+            : exp.priceCents;
+        if (effectiveTotal > budgetCents) return false;
+      }
 
       if (query) {
         const hay = `${exp.title} ${exp.subtitle} ${exp.shortDescription} ${exp.destination.name}`.toLowerCase();
@@ -359,6 +375,16 @@ export function ExperiencesDirectoryClient({
               destinationName={exp.destination.name}
               durationLabel={exp.durationLabel}
               priceCents={exp.priceCents}
+              approvedSellingPriceCents={exp.approvedSellingPriceCents}
+              priceDisplayMode={exp.priceDisplayMode}
+              priceRangeMaxCents={exp.priceRangeMaxCents}
+              pricingModel={exp.pricingModel}
+              statutoryFeeCents={exp.statutoryFeeCents}
+              compulsoryFeesConfirmed={exp.compulsoryFeesConfirmed}
+              promoPriceCents={exp.promoPriceCents}
+              promoValidFrom={exp.promoValidFrom}
+              promoValidTo={exp.promoValidTo}
+              referenceIso={referenceIso}
               shortDescription={exp.shortDescription}
               featuredImage={exp.featuredImage}
               minAge={exp.minAge}

@@ -4,14 +4,29 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2, MessageSquare, ShoppingBag } from "lucide-react";
-import { formatUsd } from "@/lib/money";
+import {
+  formatExperiencePriceDisplay,
+  formatPricingUnitLabel,
+  formatUsd,
+  formatUsdWithPrefix,
+} from "@/lib/money";
 import { buildWhatsAppUrl } from "@/lib/brand";
+import type { ResidencyFeeOption, ResidencyTierKey } from "@/lib/experience-pricing-catalog";
 import {
   SaveButton,
   TimeSlotPreference,
   useSaved,
 } from "@/components/saved/SavedProvider";
 import { TurnstileWidget } from "@/components/security/TurnstileWidget";
+
+type BookingPanelVariant = {
+  id: string;
+  name: string;
+  durationLabel: string | null;
+  priceCents: number;
+  minParticipants: number | null;
+  isDefault: boolean;
+};
 
 export function ExperienceBookingPanel({
   experience,
@@ -25,16 +40,46 @@ export function ExperienceBookingPanel({
     durationLabel: string;
     durationHours?: number;
     priceCents: number | null;
+    approvedSellingPriceCents?: number | null;
+    priceDisplayMode?: "FIXED" | "FROM" | "RANGE" | "ON_REQUEST";
+    priceRangeMaxCents?: number | null;
+    pricingModel?: "PER_PERSON" | "PER_GROUP" | "PER_VEHICLE" | "PER_BOAT";
+    statutoryFeeCents?: number;
+    compulsoryFeesConfirmed?: boolean;
+    promoPriceCents?: number | null;
+    promoValidFrom?: string | null;
+    promoValidTo?: string | null;
+    promoLabel?: string | null;
+    pricingApprovalStatus?: string;
     minAge: number;
     minGroupSize: number;
     maxCapacity: number;
     bookingMode: "ASSISTED" | "INSTANT";
     featuredImage: string;
+    residencyPricing?: ResidencyFeeOption[];
+    variants?: BookingPanelVariant[];
+    referenceIso?: string;
   };
 }) {
   const router = useRouter();
   const { addToBasket, basketItems } = useSaved();
-  const [adults, setAdults] = useState(Math.max(2, experience.minGroupSize));
+  const variants = experience.variants ?? [];
+  const residencyOptions = experience.residencyPricing ?? [];
+
+  const defaultVariantId =
+    (variants.find((v) => v.isDefault) || variants[0])?.id ?? "";
+  const [selectedVariantId, setSelectedVariantId] = useState(defaultVariantId);
+  const [residencyTier, setResidencyTier] = useState<ResidencyTierKey>(
+    residencyOptions.length > 0 ? "INTERNATIONAL" : "INTERNATIONAL"
+  );
+
+  const selectedVariant = variants.find((v) => v.id === selectedVariantId) ?? null;
+  const effectiveMinGroup = Math.max(
+    experience.minGroupSize,
+    selectedVariant?.minParticipants ?? 1
+  );
+
+  const [adults, setAdults] = useState(Math.max(2, effectiveMinGroup));
   const [children, setChildren] = useState(0);
   const [childAgesStr, setChildAgesStr] = useState("");
   const [preferredDate, setPreferredDate] = useState("");
@@ -51,11 +96,22 @@ export function ExperienceBookingPanel({
 
   const [quoteCalc, setQuoteCalc] = useState<{
     subtotalCents: number;
+    statutoryFeesCents: number;
     totalCents: number;
     depositCents: number;
     balanceCents: number;
     depositPercent: number;
     within30DaysOfTravel?: boolean;
+    isQuoteOnly?: boolean;
+    hasUnknownChildRates?: boolean;
+    compulsoryFeesConfirmed?: boolean;
+    autoCheckoutEligibility?: { eligible: boolean; reasons: string[] };
+    lineItems?: Array<{
+      title: string;
+      quantity: number;
+      unitPriceCents: number;
+      totalCents: number;
+    }>;
   } | null>(null);
   const [calcError, setCalcError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -70,6 +126,23 @@ export function ExperienceBookingPanel({
     .filter(Boolean)
     .map((n) => Number(n))
     .filter((n) => Number.isFinite(n) && n >= 0 && n <= 17);
+
+  const display = formatExperiencePriceDisplay({
+    priceCents: selectedVariant ? selectedVariant.priceCents : experience.priceCents,
+    approvedSellingPriceCents: selectedVariant
+      ? null
+      : experience.approvedSellingPriceCents,
+    priceDisplayMode: selectedVariant ? "FIXED" : experience.priceDisplayMode,
+    priceRangeMaxCents: selectedVariant ? null : experience.priceRangeMaxCents,
+    pricingModel: experience.pricingModel,
+    statutoryFeeCents: experience.statutoryFeeCents,
+    compulsoryFeesConfirmed: experience.compulsoryFeesConfirmed,
+    promoPriceCents: selectedVariant ? null : experience.promoPriceCents,
+    promoValidFrom: experience.promoValidFrom,
+    promoValidTo: experience.promoValidTo,
+    promoLabel: experience.promoLabel,
+    pricingApprovalStatus: experience.pricingApprovalStatus,
+  }, experience.referenceIso);
 
   useEffect(() => {
     let active = true;
@@ -91,6 +164,8 @@ export function ExperienceBookingPanel({
             childrenCount: children,
             childAges: children > 0 ? ages : [],
             travelDate: preferredDate || undefined,
+            variantId: selectedVariantId || undefined,
+            residencyTier: residencyOptions.length > 0 ? residencyTier : undefined,
           }),
         });
         const data = await res.json();
@@ -110,7 +185,16 @@ export function ExperienceBookingPanel({
     return () => {
       active = false;
     };
-  }, [experience.id, adults, children, childAgesStr, preferredDate]);
+  }, [
+    experience.id,
+    adults,
+    children,
+    childAgesStr,
+    preferredDate,
+    selectedVariantId,
+    residencyTier,
+    residencyOptions.length,
+  ]);
 
   function handleAddToBasket() {
     if (calcError) return;
@@ -127,9 +211,13 @@ export function ExperienceBookingPanel({
       adultsCount: adults,
       childrenCount: children,
       childAges: parsedChildAges,
-      unitPriceCents: experience.priceCents,
+      variantId: selectedVariant?.id ?? null,
+      variantName: selectedVariant?.name ?? null,
+      residencyTier: residencyOptions.length > 0 ? residencyTier : null,
+      unitPriceCents: display.displayedAdultTotalCents,
       estimatedSubtotalCents:
-        quoteCalc?.totalCents ?? (experience.priceCents ?? 0) * (adults + children),
+        quoteCalc?.totalCents ??
+        (display.displayedAdultTotalCents ?? 0) * (adults + children),
       durationHours: experience.durationHours ?? 2,
       minAge: experience.minAge,
     });
@@ -162,7 +250,9 @@ export function ExperienceBookingPanel({
           selectedSlugs: [experience.slug],
           message:
             notes ||
-            `Requesting availability for ${experience.title} (${adults} adults, ${children} children, ${timeSlot} window).`,
+            `Requesting availability for ${experience.title}${
+              selectedVariant ? ` (${selectedVariant.name})` : ""
+            }${residencyOptions.length > 0 ? ` [${residencyTier} entry]` : ""} (${adults} adults, ${children} children, ${timeSlot} window).`,
           turnstileToken,
         }),
       });
@@ -182,16 +272,25 @@ export function ExperienceBookingPanel({
   }
 
   const waUrl = buildWhatsAppUrl(
-    `Hello Roaming Africa Safaris, I'd like to check availability for ${experience.title} (${adults} adults${
-      children > 0 ? `, ${children} children` : ""
-    }${preferredDate ? ` on ${preferredDate}` : ""}).`
+    `Hello Roaming Africa Safaris, I'd like to check availability for ${experience.title}${
+      selectedVariant ? ` (${selectedVariant.name})` : ""
+    } (${adults} adults${children > 0 ? `, ${children} children` : ""}${
+      preferredDate ? ` on ${preferredDate}` : ""
+    }).`
   );
 
+  const canInstantCheckout =
+    experience.bookingMode === "INSTANT" &&
+    Boolean(quoteCalc?.autoCheckoutEligibility?.eligible);
+
   const handleInstantProceed = () => {
+    if (!canInstantCheckout) return;
     const params = new URLSearchParams({
       experienceSlug: experience.slug,
       adults: String(adults),
       children: String(children),
+      ...(selectedVariantId ? { variantId: selectedVariantId } : {}),
+      ...(residencyOptions.length > 0 ? { residencyTier } : {}),
       ...(preferredDate ? { date: preferredDate } : {}),
     });
     router.push(`/checkout?${params.toString()}`);
@@ -203,17 +302,27 @@ export function ExperienceBookingPanel({
         <div className="flex items-start justify-between gap-2 border-b border-[#E5DAC9] pb-4">
           <div>
             <p className="text-[11px] font-semibold tracking-[0.2em] text-[#B4520B] uppercase">
-              {experience.bookingMode === "INSTANT"
+              {canInstantCheckout
                 ? "Instant Booking Eligible"
                 : "Specialist-Confirmed Availability"}
             </p>
             <p className="mt-1 font-editorial text-3xl font-semibold text-[#161412]">
-              {formatUsd(experience.priceCents)}
-              <span className="font-sans text-xs font-normal text-[#59524C]">
-                {" "}
-                / adult
-              </span>
+              {display.compactAmount}
+              {!display.isOnRequest && (
+                <span className="font-sans text-xs font-normal text-[#59524C]">
+                  {" "}
+                  / {formatPricingUnitLabel(experience.pricingModel).replace("per ", "")}
+                </span>
+              )}
             </p>
+            {display.promoBadge && (
+              <p className="mt-0.5 text-[11px] font-semibold text-[#B4520B]">
+                {display.promoBadge}
+              </p>
+            )}
+            {display.sublabel && (
+              <p className="mt-0.5 text-[11px] text-[#59524C]">{display.sublabel}</p>
+            )}
           </div>
           <SaveButton
             compact
@@ -223,12 +332,50 @@ export function ExperienceBookingPanel({
               title: experience.title,
               subtitle: experience.destinationName,
               image: experience.featuredImage,
-              priceCents: experience.priceCents,
+              priceCents: display.displayedAdultTotalCents,
             }}
           />
         </div>
 
         <div className="mt-5 space-y-4">
+          {variants.length > 0 && (
+            <div>
+              <label className="block text-xs font-semibold text-[#161412] uppercase">
+                Excursion Option
+              </label>
+              <select
+                value={selectedVariantId}
+                onChange={(e) => setSelectedVariantId(e.target.value)}
+                className="mt-1 w-full border border-[#EA7D19] bg-white px-2.5 py-2 text-sm"
+              >
+                {variants.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name} — {formatUsdWithPrefix(v.priceCents)} pp
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {residencyOptions.length > 0 && (
+            <div>
+              <label className="block text-xs font-semibold text-[#161412] uppercase">
+                Park Entry Residency Tier
+              </label>
+              <select
+                value={residencyTier}
+                onChange={(e) => setResidencyTier(e.target.value as ResidencyTierKey)}
+                className="mt-1 w-full border border-[#EA7D19] bg-white px-2.5 py-2 text-sm"
+              >
+                {residencyOptions.map((opt) => (
+                  <option key={opt.tier} value={opt.tier}>
+                    {opt.label} (+{formatUsdWithPrefix(opt.feeCents)} entry)
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-[#161412] uppercase">
@@ -310,20 +457,46 @@ export function ExperienceBookingPanel({
           ) : (
             quoteCalc && (
               <div className="border border-[#E5DAC9] bg-white p-4 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-[#59524C]">Estimated Activity Subtotal</span>
-                  <span className="font-semibold text-[#161412]">
-                    {formatUsd(quoteCalc.totalCents)}
-                  </span>
-                </div>
-                <p className="mt-1 text-[11px] text-[#59524C]">
-                  Park fees and final availability to be confirmed.{" "}
-                  {quoteCalc.within30DaysOfTravel
-                    ? "Within 30 days of travel: full settlement applies on confirmation."
-                    : `Standard ${quoteCalc.depositPercent}% deposit (${formatUsd(
-                        quoteCalc.depositCents
-                      )}) once verified.`}
-                </p>
+                {quoteCalc.isQuoteOnly ? (
+                  <p className="text-xs text-[#59524C]">
+                    <strong>Price on request:</strong> Add to your Safari Basket or submit a quick
+                    request to receive confirmed operator pricing.
+                  </p>
+                ) : (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-[#59524C]">Estimated Subtotal</span>
+                      <span className="font-semibold text-[#161412]">
+                        {formatUsd(quoteCalc.totalCents)}
+                      </span>
+                    </div>
+                    {quoteCalc.lineItems && quoteCalc.lineItems.length > 0 && (
+                      <ul className="mt-2 space-y-1 border-t border-[#E5DAC9] pt-2 text-[11px] text-[#59524C]">
+                        {quoteCalc.lineItems.map((li, idx) => (
+                          <li key={idx} className="flex justify-between gap-2">
+                            <span className="truncate">{li.title}</span>
+                            <span className="shrink-0 font-medium text-[#161412]">
+                              {formatUsd(li.totalCents)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <p className="mt-2 text-[11px] text-[#59524C]">
+                      {quoteCalc.compulsoryFeesConfirmed
+                        ? "Confirmed statutory fees included above. "
+                        : "Additional park/operator fees & availability confirmed prior to payment. "}
+                      {quoteCalc.hasUnknownChildRates
+                        ? "Child rates require supplier confirmation on quotation. "
+                        : ""}
+                      {quoteCalc.within30DaysOfTravel
+                        ? "Within 30 days of travel: full settlement applies on confirmation."
+                        : `Standard ${quoteCalc.depositPercent}% deposit (${formatUsd(
+                            quoteCalc.depositCents
+                          )}) once verified.`}
+                    </p>
+                  </>
+                )}
               </div>
             )
           )}
@@ -372,7 +545,7 @@ export function ExperienceBookingPanel({
             </div>
           ) : (
             <>
-              {experience.bookingMode === "INSTANT" ? (
+              {canInstantCheckout ? (
                 <button
                   type="button"
                   disabled={Boolean(calcError)}
@@ -470,9 +643,11 @@ export function ExperienceBookingPanel({
       {/* Mobile sticky non-obstructive CTA */}
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-[#EA7D19] bg-[#FAF6EE]/95 px-4 py-3 backdrop-blur-sm lg:hidden">
         <div>
-          <p className="text-[10px] tracking-wider text-[#59524C] uppercase">Per adult</p>
+          <p className="text-[10px] tracking-wider text-[#59524C] uppercase">
+            {formatPricingUnitLabel(experience.pricingModel)}
+          </p>
           <p className="font-editorial text-xl font-semibold text-[#161412]">
-            {formatUsd(experience.priceCents)}
+            {display.compactAmount}
           </p>
         </div>
         <button

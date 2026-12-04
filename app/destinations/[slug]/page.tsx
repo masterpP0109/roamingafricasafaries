@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+  getCachedPricingReferenceIso,
   getDestinationBySlug,
   getPublishedDestinations,
 } from "@/lib/data/public";
@@ -45,7 +46,10 @@ async function DestinationContent({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const dest = await getDestinationBySlug(slug);
+  const [dest, pricingReferenceIso] = await Promise.all([
+    getDestinationBySlug(slug),
+    getCachedPricingReferenceIso(),
+  ]);
   if (!dest) notFound();
 
   const faqs = Array.isArray(dest.faqs)
@@ -259,6 +263,16 @@ async function DestinationContent({
                   destinationName={dest.name}
                   durationLabel={exp.durationLabel}
                   priceCents={exp.priceCents}
+                  approvedSellingPriceCents={exp.approvedSellingPriceCents}
+                  priceDisplayMode={exp.priceDisplayMode}
+                  priceRangeMaxCents={exp.priceRangeMaxCents}
+                  pricingModel={exp.pricingModel}
+                  statutoryFeeCents={exp.statutoryFeeCents}
+                  compulsoryFeesConfirmed={exp.compulsoryFeesConfirmed}
+                  promoPriceCents={exp.promoPriceCents}
+                  promoValidFrom={exp.promoValidFrom}
+                  promoValidTo={exp.promoValidTo}
+                  referenceIso={pricingReferenceIso}
                   shortDescription={exp.shortDescription}
                   featuredImage={exp.featuredImage}
                   minAge={exp.minAge}

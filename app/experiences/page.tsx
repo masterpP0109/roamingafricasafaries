@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import {
+  getCachedPricingReferenceIso,
   getPublishedDestinations,
   getPublishedExperiences,
 } from "@/lib/data/public";
@@ -19,9 +20,10 @@ async function ExperiencesLoader({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  const [experiences, destinations] = await Promise.all([
+  const [experiences, destinations, pricingReferenceIso] = await Promise.all([
     getPublishedExperiences(),
     getPublishedDestinations(),
+    getCachedPricingReferenceIso(),
   ]);
 
   const str = (v: string | string[] | undefined) =>
@@ -31,6 +33,7 @@ async function ExperiencesLoader({
     <ExperiencesDirectoryClient
       experiences={experiences}
       destinations={destinations.map((d) => ({ slug: d.slug, name: d.name }))}
+      referenceIso={pricingReferenceIso}
       initialFilters={{
         q: str(sp.q),
         category: str(sp.category)?.toUpperCase(),

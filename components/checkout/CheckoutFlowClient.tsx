@@ -137,7 +137,7 @@ export function CheckoutFlowClient() {
           }
         } else {
           setLoadError(
-            "Checkout opens from an approved personalised safari quotation or your Journey Passport balance link."
+            "Checkout opens from an approved personalised safari quotation or a payment link from our team."
           );
         }
       } finally {
@@ -172,10 +172,10 @@ export function CheckoutFlowClient() {
               Plan My Safari
             </Link>
             <Link
-              href="/my-safari"
+              href="/pay?mode=find"
               className="border border-[#161412] px-5 py-2.5 text-xs font-semibold tracking-wider text-[#161412] uppercase"
             >
-              Open Journey Passport
+              Find My Booking
             </Link>
           </div>
         </div>

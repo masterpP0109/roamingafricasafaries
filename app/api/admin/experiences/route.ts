@@ -19,20 +19,34 @@ export async function GET() {
 
   const includeCommercial = canAccessFinance(auth.user.role);
   const experiences = await db.experience.findMany({
+    where: { status: { not: PublishStatus.ARCHIVED } },
     orderBy: { sortOrder: "asc" },
     include: {
       destination: { select: { id: true, name: true, slug: true } },
-      supplier: includeCommercial
-        ? { select: { id: true, name: true } }
-        : false,
+      supplier: { select: { id: true, name: true, websiteUrl: true } },
+      ageBands: { orderBy: { minAge: "asc" } },
+      variants: { orderBy: { sortOrder: "asc" } },
     },
   });
 
   const sanitized = experiences.map((e) => {
     if (!includeCommercial) {
-      const { supplierNetCents: _net, ...rest } = e;
+      const {
+        supplierNetCents: _net,
+        internalNotes: _notes,
+        pricingApprovalNotes: _approvalNotes,
+        ...rest
+      } = e;
       void _net;
-      return rest;
+      void _notes;
+      void _approvalNotes;
+      return {
+        ...rest,
+        variants: rest.variants.map(({ supplierNetCents: _vNet, ...vRest }) => {
+          void _vNet;
+          return vRest;
+        }),
+      };
     }
     return e;
   });

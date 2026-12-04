@@ -1,0 +1,47 @@
+-- Idempotent migration: Experience Pricing Management, Approval Workflow, Child Bands & Variants
+-- Baseline: 2026-12-04
+
+DO $$ BEGIN
+  ALTER TYPE "PricingModel" ADD VALUE IF NOT EXISTS 'PER_BOAT';
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE TYPE "PricingApprovalStatus" AS ENUM ('PENDING_APPROVAL', 'APPROVED', 'NEEDS_REVISION', 'EXPIRED');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE TYPE "PriceDisplayMode" AS ENUM ('FIXED', 'FROM', 'RANGE', 'ON_REQUEST');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+ALTER TABLE "Experience"
+  ADD COLUMN IF NOT EXISTS "supplierProductCode" TEXT,
+  ADD COLUMN IF NOT EXISTS "rackRateCents" INTEGER,
+  ADD COLUMN IF NOT EXISTS "approvedSellingPriceCents" INTEGER,
+  ADD COLUMN IF NOT EXISTS "priceDisplayMode" "PriceDisplayMode" NOT NULL DEFAULT 'FIXED',
+  ADD COLUMN IF NOT EXISTS "priceRangeMaxCents" INTEGER,
+  ADD COLUMN IF NOT EXISTS "compulsoryFeesConfirmed" BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS "feeBreakdownNote" TEXT,
+  ADD COLUMN IF NOT EXISTS "optionalChargesNote" TEXT,
+  ADD COLUMN IF NOT EXISTS "residencyPricing" JSONB,
+  ADD COLUMN IF NOT EXISTS "promoPriceCents" INTEGER,
+  ADD COLUMN IF NOT EXISTS "promoValidFrom" TIMESTAMP(3),
+  ADD COLUMN IF NOT EXISTS "promoValidTo" TIMESTAMP(3),
+  ADD COLUMN IF NOT EXISTS "promoLabel" TEXT,
+  ADD COLUMN IF NOT EXISTS "rateValidFrom" TIMESTAMP(3),
+  ADD COLUMN IF NOT EXISTS "rateValidTo" TIMESTAMP(3),
+  ADD COLUMN IF NOT EXISTS "pricingApprovalStatus" "PricingApprovalStatus" NOT NULL DEFAULT 'PENDING_APPROVAL',
+  ADD COLUMN IF NOT EXISTS "pricingApprovedAt" TIMESTAMP(3),
+  ADD COLUMN IF NOT EXISTS "pricingApprovedBy" TEXT,
+  ADD COLUMN IF NOT EXISTS "pricingApprovalNotes" TEXT;
+
+ALTER TABLE "AgeBand"
+  ADD COLUMN IF NOT EXISTS "fixedPriceCents" INTEGER,
+  ADD COLUMN IF NOT EXISTS "requiresConfirmation" BOOLEAN NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS "note" TEXT;
+
+ALTER TABLE "ProductVariant"
+  ADD COLUMN IF NOT EXISTS "durationLabel" TEXT,
+  ADD COLUMN IF NOT EXISTS "minParticipants" INTEGER,
+  ADD COLUMN IF NOT EXISTS "statutoryFeeCents" INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS "sortOrder" INTEGER NOT NULL DEFAULT 0;
+

@@ -16,12 +16,18 @@ import {
   UserRole,
 } from "@prisma/client";
 import { ACCOMMODATION_SEED_DATA } from "../lib/accommodation-catalog";
+import {
+  EXPERIENCE_PRICING_CATALOG,
+  SUPPLIER_SEED_CATALOG,
+} from "../lib/experience-pricing-catalog";
 import { EXTRA_EXPERIENCES_SEED } from "../lib/extra-experiences-catalog";
 import {
   EXPERIENCE_MEDIA_MAP,
   GALLERY_SEED_ITEMS,
 } from "../lib/media-catalog";
+import { formatUsdWithPrefix } from "../lib/money";
 import { encryptPaymentToken } from "../lib/payment-requests";
+import { calculateJourneyPackageTotals } from "../lib/pricing";
 
 const prisma = new PrismaClient();
 
@@ -341,6 +347,28 @@ async function main() {
         "Placeholder supplier record representing contracted Victoria Falls air, land, and water operators. Confirm individual supplier net rates and contracts in CMS.",
     },
   });
+
+  // 4b. Official Verified Supplier Reference Records (Baseline: 4 December 2026)
+  for (const sup of SUPPLIER_SEED_CATALOG) {
+    await prisma.supplier.upsert({
+      where: { id: sup.id },
+      update: {
+        name: sup.name,
+        websiteUrl: sup.websiteUrl,
+        verificationStatus: sup.verificationStatus,
+        cancellationPolicy: sup.cancellationPolicy,
+        internalNotes: sup.internalNotes,
+      },
+      create: {
+        id: sup.id,
+        name: sup.name,
+        websiteUrl: sup.websiteUrl,
+        verificationStatus: sup.verificationStatus,
+        cancellationPolicy: sup.cancellationPolicy,
+        internalNotes: sup.internalNotes,
+      },
+    });
+  }
 
   // 5. All 17 Verified Experiences from roamingafricansafaris.co.zw
   const experiencesSeed = [
@@ -1141,122 +1169,323 @@ async function main() {
 
   for (const exp of experiencesSeed) {
     const media = EXPERIENCE_MEDIA_MAP[exp.slug];
+    const pricing = EXPERIENCE_PRICING_CATALOG[exp.slug];
     const featuredImage = media?.featuredImage || exp.featuredImage;
     const galleryImages = media?.galleryImages || [exp.featuredImage];
+    const destId =
+      pricing?.destinationSlugOverride
+        ? destinationSlugMap.get(pricing.destinationSlugOverride) || exp.destinationId
+        : exp.destinationId;
+
+    const commonPricingData = pricing
+      ? {
+          destinationId: destId,
+          supplierId: pricing.supplierId,
+          supplierProductCode: pricing.supplierProductCode,
+          operatorName: pricing.operatorName,
+          sourceUrl: pricing.sourceUrl,
+          priceCents: pricing.priceCents,
+          rackRateCents: pricing.rackRateCents,
+          approvedSellingPriceCents: pricing.approvedSellingPriceCents,
+          priceDisplayMode: pricing.priceDisplayMode,
+          priceRangeMaxCents: pricing.priceRangeMaxCents ?? null,
+          pricingModel: pricing.pricingModel,
+          statutoryFeeCents: pricing.statutoryFeeCents,
+          compulsoryFeesConfirmed: pricing.compulsoryFeesConfirmed,
+          feeBreakdownNote: pricing.feeBreakdownNote,
+          optionalChargesNote: pricing.optionalChargesNote ?? null,
+          pricingNote: pricing.pricingNote,
+          residencyPricing: pricing.residencyPricing ?? undefined,
+          promoPriceCents: pricing.promoPriceCents ?? null,
+          promoValidFrom: pricing.promoValidFrom ? new Date(pricing.promoValidFrom) : null,
+          promoValidTo: pricing.promoValidTo ? new Date(pricing.promoValidTo) : null,
+          promoLabel: pricing.promoLabel ?? null,
+          rateValidFrom: new Date(pricing.rateValidFrom),
+          rateValidTo: new Date(pricing.rateValidTo),
+          pricingVerifiedAt: new Date(pricing.pricingVerifiedAt),
+          pricingApprovalStatus: pricing.pricingApprovalStatus,
+          verificationStatus: pricing.verificationStatus,
+          internalNotes: pricing.internalNotes,
+          bookingMode: BookingMode.ASSISTED,
+          ...(typeof pricing.minGroupSize === "number"
+            ? { minGroupSize: pricing.minGroupSize }
+            : {}),
+          ...(typeof pricing.minAge === "number" ? { minAge: pricing.minAge } : {}),
+          ...(pricing.durationLabel ? { durationLabel: pricing.durationLabel } : {}),
+          ...(typeof pricing.durationHours === "number"
+            ? { durationHours: pricing.durationHours }
+            : {}),
+          ...(pricing.subtitleOverride ? { subtitle: pricing.subtitleOverride } : {}),
+          ...(pricing.shortDescriptionOverride
+            ? { shortDescription: pricing.shortDescriptionOverride }
+            : {}),
+          ...(pricing.overviewOverride ? { overview: pricing.overviewOverride } : {}),
+          ...(pricing.practicalInfoOverride
+            ? { practicalInfo: pricing.practicalInfoOverride }
+            : {}),
+          ...(pricing.inclusionsOverride ? { inclusions: pricing.inclusionsOverride } : {}),
+          ...(pricing.exclusionsOverride ? { exclusions: pricing.exclusionsOverride } : {}),
+        }
+      : {};
 
     const existing = await prisma.experience.findUnique({
       where: { slug: exp.slug },
       select: {
         id: true,
         featuredImage: true,
-        operatorName: true,
-        isFeatured: true,
-        sortOrder: true,
       },
     });
 
+    let experienceId: string;
     if (existing) {
-      const needsMediaUpgrade = legacyPlaceholderImages.has(existing.featuredImage);
-      const needsAttribution = !existing.operatorName && Boolean(media);
-      const needsPrioritySync =
-        exp.slug === "bird-watching" &&
-        (existing.isFeatured !== exp.isFeatured || existing.sortOrder !== exp.sortOrder);
-      if (needsMediaUpgrade || needsAttribution || needsPrioritySync) {
-        await prisma.experience.update({
-          where: { id: existing.id },
-          data: {
-            ...(needsMediaUpgrade ? { featuredImage, galleryImages } : {}),
-            ...(needsPrioritySync
-              ? { isFeatured: exp.isFeatured, sortOrder: exp.sortOrder }
-              : {}),
-            ...(needsAttribution && media
-              ? {
-                  operatorName: media.operatorName,
-                  sourceUrl: media.sourceUrl,
-                  verificationStatus: media.verificationStatus,
-                  verifiedAt: new Date(),
-                }
-              : {}),
-          },
-        });
-      }
-      experienceMap.set(exp.slug, existing.id);
+      const needsMediaUpgrade =
+        legacyPlaceholderImages.has(existing.featuredImage) ||
+        (exp.slug === "dinner-cruise" &&
+          existing.featuredImage ===
+            "/images/Experiences/Standard Cruise_/Standard-2-scaled.jpg");
+      const updated = await prisma.experience.update({
+        where: { id: existing.id },
+        data: {
+          ...commonPricingData,
+          ...(needsMediaUpgrade ? { featuredImage, galleryImages } : {}),
+          ...(exp.slug === "bird-watching"
+            ? { isFeatured: true, sortOrder: 0 }
+            : {}),
+        },
+        select: { id: true },
+      });
+      experienceId = updated.id;
     } else {
       const record = await prisma.experience.create({
         data: {
           ...exp,
           featuredImage,
           galleryImages,
-          operatorName: media?.operatorName,
-          sourceUrl: media?.sourceUrl,
-          verificationStatus: media?.verificationStatus || "NEEDS_OPERATOR_CONFIRMATION",
-          verifiedAt: media?.verificationStatus === "VERIFIED" ? new Date() : null,
-          supplierId: localOpsSupplier.id,
+          operatorName: pricing?.operatorName || media?.operatorName,
+          sourceUrl: pricing?.sourceUrl || media?.sourceUrl,
+          verificationStatus:
+            pricing?.verificationStatus ||
+            media?.verificationStatus ||
+            "NEEDS_OPERATOR_CONFIRMATION",
+          verifiedAt:
+            (pricing?.verificationStatus || media?.verificationStatus) === "VERIFIED"
+              ? new Date()
+              : null,
+          supplierId: pricing?.supplierId || localOpsSupplier.id,
           bookingMode: BookingMode.ASSISTED,
-          pricingModel: "PER_PERSON",
+          pricingModel: pricing?.pricingModel || "PER_PERSON",
           pricingNote:
+            pricing?.pricingNote ||
             "Published USD per-person activity rate; statutory park/aviation fees and bespoke transfer arrangements confirmed on quotation.",
           status: PublishStatus.PUBLISHED,
           relatedSlugs: [],
+          ...commonPricingData,
         },
+        select: { id: true },
       });
-      experienceMap.set(exp.slug, record.id);
+      experienceId = record.id;
     }
+
+    if (pricing?.ageBands) {
+      await prisma.ageBand.deleteMany({ where: { experienceId } });
+      await prisma.ageBand.createMany({
+        data: pricing.ageBands.map((b) => ({
+          experienceId,
+          label: b.label,
+          minAge: b.minAge,
+          maxAge: b.maxAge,
+          percentOfAdult: b.percentOfAdult,
+          fixedPriceCents: b.fixedPriceCents,
+          requiresConfirmation: b.requiresConfirmation,
+          note: b.note,
+        })),
+      });
+    }
+
+    if (pricing?.variants) {
+      await prisma.productVariant.deleteMany({ where: { experienceId } });
+      await prisma.productVariant.createMany({
+        data: pricing.variants.map((v) => ({
+          experienceId,
+          name: v.name,
+          description: v.description,
+          durationLabel: v.durationLabel,
+          priceCents: v.priceCents,
+          statutoryFeeCents: v.statutoryFeeCents ?? 0,
+          minParticipants: v.minParticipants ?? null,
+          sortOrder: v.sortOrder,
+          isDefault: Boolean(v.isDefault),
+          isActive: true,
+        })),
+      });
+    }
+
+    experienceMap.set(exp.slug, experienceId);
   }
 
   // 5b. Additional catalogued experiences discovered in local /public/images/Experiences
   for (const extra of EXTRA_EXPERIENCES_SEED) {
-    const destId = destinationSlugMap.get(extra.destinationSlug) || victoriaFalls.id;
+    const pricing = EXPERIENCE_PRICING_CATALOG[extra.slug];
+    const destId =
+      destinationSlugMap.get(pricing?.destinationSlugOverride || extra.destinationSlug) ||
+      victoriaFalls.id;
+
     const record = await prisma.experience.upsert({
       where: { slug: extra.slug },
       update: {
-        pricingNote:
-          "Price on request — retail USD pricing confirmed with operator prior to booking.",
+        destinationId: destId,
         featuredImage: extra.featuredImage,
         galleryImages: extra.galleryImages,
+        ...(pricing
+          ? {
+              supplierId: pricing.supplierId,
+              supplierProductCode: pricing.supplierProductCode,
+              operatorName: pricing.operatorName,
+              sourceUrl: pricing.sourceUrl,
+              priceCents: pricing.priceCents,
+              rackRateCents: pricing.rackRateCents,
+              approvedSellingPriceCents: pricing.approvedSellingPriceCents,
+              priceDisplayMode: pricing.priceDisplayMode,
+              priceRangeMaxCents: pricing.priceRangeMaxCents ?? null,
+              pricingModel: pricing.pricingModel,
+              statutoryFeeCents: pricing.statutoryFeeCents,
+              compulsoryFeesConfirmed: pricing.compulsoryFeesConfirmed,
+              feeBreakdownNote: pricing.feeBreakdownNote,
+              optionalChargesNote: pricing.optionalChargesNote ?? null,
+              pricingNote: pricing.pricingNote,
+              promoPriceCents: pricing.promoPriceCents ?? null,
+              promoValidFrom: pricing.promoValidFrom
+                ? new Date(pricing.promoValidFrom)
+                : null,
+              promoValidTo: pricing.promoValidTo ? new Date(pricing.promoValidTo) : null,
+              promoLabel: pricing.promoLabel ?? null,
+              rateValidFrom: new Date(pricing.rateValidFrom),
+              rateValidTo: new Date(pricing.rateValidTo),
+              pricingVerifiedAt: new Date(pricing.pricingVerifiedAt),
+              pricingApprovalStatus: pricing.pricingApprovalStatus,
+              verificationStatus: pricing.verificationStatus,
+              internalNotes: pricing.internalNotes,
+              bookingMode: BookingMode.ASSISTED,
+              ...(typeof pricing.minGroupSize === "number"
+                ? { minGroupSize: pricing.minGroupSize }
+                : {}),
+              ...(typeof pricing.minAge === "number" ? { minAge: pricing.minAge } : {}),
+              ...(pricing.durationLabel ? { durationLabel: pricing.durationLabel } : {}),
+              ...(typeof pricing.durationHours === "number"
+                ? { durationHours: pricing.durationHours }
+                : {}),
+              ...(pricing.subtitleOverride ? { subtitle: pricing.subtitleOverride } : {}),
+              ...(pricing.shortDescriptionOverride
+                ? { shortDescription: pricing.shortDescriptionOverride }
+                : {}),
+              ...(pricing.overviewOverride ? { overview: pricing.overviewOverride } : {}),
+              ...(pricing.practicalInfoOverride
+                ? { practicalInfo: pricing.practicalInfoOverride }
+                : {}),
+              ...(pricing.inclusionsOverride
+                ? { inclusions: pricing.inclusionsOverride }
+                : {}),
+              ...(pricing.exclusionsOverride
+                ? { exclusions: pricing.exclusionsOverride }
+                : {}),
+            }
+          : {
+              pricingNote:
+                "Price on request — retail USD pricing confirmed with operator prior to booking.",
+            }),
       },
       create: {
         slug: extra.slug,
         title: extra.title,
-        subtitle: extra.subtitle,
+        subtitle: pricing?.subtitleOverride || extra.subtitle,
         category: extra.category,
         destinationId: destId,
-        supplierId: localOpsSupplier.id,
-        shortDescription: extra.shortDescription,
-        overview: extra.overview,
+        supplierId: pricing?.supplierId || localOpsSupplier.id,
+        supplierProductCode: pricing?.supplierProductCode,
+        shortDescription: pricing?.shortDescriptionOverride || extra.shortDescription,
+        overview: pricing?.overviewOverride || extra.overview,
         whySpecial: extra.whySpecial,
-        durationLabel: extra.durationLabel,
-        durationHours: extra.durationHours,
-        priceCents: extra.priceCents,
+        durationLabel: pricing?.durationLabel || extra.durationLabel,
+        durationHours: pricing?.durationHours ?? extra.durationHours,
+        priceCents: pricing ? pricing.priceCents : extra.priceCents,
+        rackRateCents: pricing?.rackRateCents ?? null,
+        approvedSellingPriceCents: pricing?.approvedSellingPriceCents ?? null,
+        priceDisplayMode: pricing?.priceDisplayMode ?? "ON_REQUEST",
+        priceRangeMaxCents: pricing?.priceRangeMaxCents ?? null,
         currency: "USD",
-        pricingModel: "PER_PERSON",
+        pricingModel: pricing?.pricingModel || "PER_PERSON",
+        statutoryFeeCents: pricing?.statutoryFeeCents ?? 0,
+        compulsoryFeesConfirmed: pricing?.compulsoryFeesConfirmed ?? false,
+        feeBreakdownNote: pricing?.feeBreakdownNote ?? null,
+        optionalChargesNote: pricing?.optionalChargesNote ?? null,
         pricingNote:
+          pricing?.pricingNote ||
           "Price on request — retail USD pricing confirmed with operator prior to booking.",
+        rateValidFrom: pricing ? new Date(pricing.rateValidFrom) : null,
+        rateValidTo: pricing ? new Date(pricing.rateValidTo) : null,
+        pricingVerifiedAt: pricing ? new Date(pricing.pricingVerifiedAt) : null,
+        pricingApprovalStatus: pricing?.pricingApprovalStatus ?? "PENDING_APPROVAL",
         bookingMode: BookingMode.ASSISTED,
         intensity: extra.intensity,
         familySuitable: extra.familySuitable,
         accessibleFriendly: extra.accessibleFriendly,
-        minAge: extra.minAge,
+        minAge: pricing?.minAge ?? extra.minAge,
+        minGroupSize: pricing?.minGroupSize ?? 1,
         departureSchedule: extra.departureSchedule,
         seasonalAvailability: extra.seasonalAvailability,
         highlights: extra.highlights,
         timeline: extra.timeline,
-        inclusions: extra.inclusions,
-        exclusions: extra.exclusions,
-        practicalInfo: extra.practicalInfo,
+        inclusions: pricing?.inclusionsOverride || extra.inclusions,
+        exclusions: pricing?.exclusionsOverride || extra.exclusions,
+        practicalInfo: pricing?.practicalInfoOverride || extra.practicalInfo,
         motivations: extra.motivations,
         featuredImage: extra.featuredImage,
         galleryImages: extra.galleryImages,
         relatedSlugs: [],
-        operatorName: extra.operatorName,
-        sourceUrl: extra.sourceUrl,
-        verificationStatus: extra.verificationStatus,
-        internalNotes: extra.internalNotes,
+        operatorName: pricing?.operatorName || extra.operatorName,
+        sourceUrl: pricing?.sourceUrl || extra.sourceUrl,
+        verificationStatus: pricing?.verificationStatus || extra.verificationStatus,
+        internalNotes: pricing?.internalNotes || extra.internalNotes,
         status: PublishStatus.PUBLISHED,
         isFeatured: false,
         sortOrder: extra.sortOrder,
       },
     });
+
+    if (pricing?.ageBands) {
+      await prisma.ageBand.deleteMany({ where: { experienceId: record.id } });
+      await prisma.ageBand.createMany({
+        data: pricing.ageBands.map((b) => ({
+          experienceId: record.id,
+          label: b.label,
+          minAge: b.minAge,
+          maxAge: b.maxAge,
+          percentOfAdult: b.percentOfAdult,
+          fixedPriceCents: b.fixedPriceCents,
+          requiresConfirmation: b.requiresConfirmation,
+          note: b.note,
+        })),
+      });
+    }
+
+    if (pricing?.variants) {
+      await prisma.productVariant.deleteMany({ where: { experienceId: record.id } });
+      await prisma.productVariant.createMany({
+        data: pricing.variants.map((v) => ({
+          experienceId: record.id,
+          name: v.name,
+          description: v.description,
+          durationLabel: v.durationLabel,
+          priceCents: v.priceCents,
+          statutoryFeeCents: v.statutoryFeeCents ?? 0,
+          minParticipants: v.minParticipants ?? null,
+          sortOrder: v.sortOrder,
+          isDefault: Boolean(v.isDefault),
+          isActive: true,
+        })),
+      });
+    }
+
     experienceMap.set(extra.slug, record.id);
   }
 
@@ -1407,24 +1636,52 @@ async function main() {
     });
   }
 
-  // 6. Curated Safari Journeys (2 indicative journeys composed exclusively from verified experiences)
+  // 6. Curated Safari Journeys (recalculated dynamically from updated experience & confirmed fee benchmarks)
+  const calcJourneyPackage = (slugs: string[]) =>
+    calculateJourneyPackageTotals(
+      slugs.map((slug) => {
+        const p = EXPERIENCE_PRICING_CATALOG[slug];
+        return {
+          slug,
+          title: slug,
+          priceCents: p?.priceCents ?? 0,
+          approvedSellingPriceCents: p?.approvedSellingPriceCents ?? null,
+          pricingApprovalStatus: p?.pricingApprovalStatus ?? null,
+          statutoryFeeCents: p?.statutoryFeeCents ?? 0,
+          compulsoryFeesConfirmed: p?.compulsoryFeesConfirmed ?? false,
+          isOptional: false,
+        };
+      })
+    );
+
+  const journey1Totals = calcJourneyPackage([
+    "guided-victoria-falls-tour",
+    "sunset-cruise",
+    "game-drive-zambezi-np",
+    "12-13-min-helicopter-flight",
+    "boma-dinner",
+  ]);
+  const journey1Formatted = formatUsdWithPrefix(journey1Totals.indicativePackageTotalCents);
+
   const journey1 = await prisma.safariJourney.upsert({
     where: { slug: "victoria-falls-zambezi-escape" },
     update: {
+      indicativePriceCents: journey1Totals.indicativePackageTotalCents,
       exclusions: [
         "Accommodation (tailored & quoted to your preferred lodge style)",
-        "International/regional flights and travel insurance",
-        "National Parks & aviation fees unless itemized on quotation",
+        "International/regional flights, travel insurance & Victoria Falls Rainforest entrance fee (by residency)",
+        "Optional Day 3 gorge activities and Boma return transfers unless itemized on quotation",
       ],
-      pricingNote:
-        "Activity package price from US$535 per adult (excludes accommodation & park fees; tailored to your travel dates).",
+      pricingNote: `Indicative activity package from ${journey1Formatted} per adult (includes ${formatUsdWithPrefix(
+        journey1Totals.confirmedFeesTotalCents
+      )} confirmed park/aviation fees; excludes accommodation, Boma dinner transfers, and residency-based Victoria Falls Rainforest entry).`,
       bookingConditions:
-        "Sample curated itinerary. Final availability, accommodation, park fees, and confirmed pricing are issued in your personalised safari quotation.",
+        "Sample curated itinerary. Final availability, accommodation, residency park fees, and approved pricing are issued in your personalised safari quotation.",
       faqs: [
         {
-          question: "Is accommodation included in the US$535 activity package price?",
+          question: `Is accommodation included in the ${journey1Formatted} activity package price?`,
           answer:
-            "No—the package price covers the listed safari experiences so you can choose boutique guesthouses, river lodges, or luxury hotels to suit your budget when we tailor your quotation.",
+            "No—the indicative package total covers the core Day 1–2 safari experiences and confirmed park/aviation fees so you can pair your preferred Victoria Falls hotel or river lodge on quotation.",
         },
       ],
       featuredImage: "/images/water-zambezi-sunset.jpg",
@@ -1456,27 +1713,28 @@ async function main() {
       routeOverview: "Victoria Falls Town → Victoria Falls Rainforest → Upper Zambezi River → Zambezi National Park",
       inclusions: [
         "All featured verified experiences listed in the day-by-day itinerary",
-        "Coordinated activity pickup and return transfers in Victoria Falls",
+        "Coordinated activity pickup and return transfers where included",
         "Dedicated Victoria Falls Safari Specialist support",
       ],
       exclusions: [
         "Accommodation (tailored & quoted to your preferred lodge style)",
-        "International/regional flights and travel insurance",
-        "National Parks & aviation fees unless itemized on quotation",
+        "International/regional flights, travel insurance & Victoria Falls Rainforest entrance fee (by residency)",
+        "Optional Day 3 gorge activities and Boma return transfers unless itemized on quotation",
       ],
       seasonalNotes:
         "Operates year-round. High-water spray (Feb–May) brings dramatic rainforest mist; dry winter (Jun–Oct) pairs crisp mornings with prime Zambezi riverfront wildlife viewing.",
-      indicativePriceCents: 53500,
-      pricingNote:
-        "Activity package price from US$535 per adult (excludes accommodation & park fees; tailored to your travel dates).",
+      indicativePriceCents: journey1Totals.indicativePackageTotalCents,
+      pricingNote: `Indicative activity package from ${journey1Formatted} per adult (includes ${formatUsdWithPrefix(
+        journey1Totals.confirmedFeesTotalCents
+      )} confirmed park/aviation fees; excludes accommodation, Boma dinner transfers, and residency-based Victoria Falls Rainforest entry).`,
       isIndicativeOnly: true,
       bookingConditions:
-        "Sample curated itinerary. Final availability, accommodation, park fees, and confirmed pricing are issued in your personalised safari quotation.",
+        "Sample curated itinerary. Final availability, accommodation, residency park fees, and approved pricing are issued in your personalised safari quotation.",
       faqs: [
         {
-          question: "Is accommodation included in the US$535 activity package price?",
+          question: `Is accommodation included in the ${journey1Formatted} activity package price?`,
           answer:
-            "No—the package price covers the listed safari experiences so you can choose boutique guesthouses, river lodges, or luxury hotels to suit your budget when we tailor your quotation.",
+            "No—the indicative package total covers the core Day 1–2 safari experiences and confirmed park/aviation fees so you can pair your preferred Victoria Falls hotel or river lodge on quotation.",
         },
       ],
       motivations: ["wildlife", "romance", "family", "culture"],
@@ -1598,11 +1856,23 @@ async function main() {
     }
   }
 
+  const journey2Totals = calcJourneyPackage([
+    "guided-victoria-falls-tour",
+    "luxury-cruise",
+    "full-day-chobe-trip",
+    "25-min-helicopter-flight",
+    "dinner-cruise",
+    "game-drive-zambezi-np",
+  ]);
+  const journey2Formatted = formatUsdWithPrefix(journey2Totals.indicativePackageTotalCents);
+
   const journey2 = await prisma.safariJourney.upsert({
     where: { slug: "falls-river-chobe-discovery" },
     update: {
-      pricingNote:
-        "Activity package price from US$875 per adult (excludes accommodation and statutory border/park fees).",
+      indicativePriceCents: journey2Totals.indicativePackageTotalCents,
+      pricingNote: `Indicative activity package from ${journey2Formatted} per adult (includes ${formatUsdWithPrefix(
+        journey2Totals.confirmedFeesTotalCents
+      )} confirmed river/park fees; excludes accommodation, 25-min helicopter levies TBC, visas, and residency-based rainforest entry).`,
       bookingConditions:
         "Valid passport required for Botswana cross-border day trip. Final itinerary & pricing confirmed in your personalised safari quotation.",
       featuredImage: "/images/dest-chobe-botswana.jpg",
@@ -1642,9 +1912,10 @@ async function main() {
       ],
       seasonalNotes:
         "May–October brings extraordinary dry-season elephant concentrations in Chobe and clear skies over the gorge.",
-      indicativePriceCents: 87500,
-      pricingNote:
-        "Activity package price from US$875 per adult (excludes accommodation and statutory border/park fees).",
+      indicativePriceCents: journey2Totals.indicativePackageTotalCents,
+      pricingNote: `Indicative activity package from ${journey2Formatted} per adult (includes ${formatUsdWithPrefix(
+        journey2Totals.confirmedFeesTotalCents
+      )} confirmed river/park fees; excludes accommodation, 25-min helicopter levies TBC, visas, and residency-based rainforest entry).`,
       isIndicativeOnly: true,
       bookingConditions:
         "Valid passport required for Botswana cross-border day trip. Final itinerary & pricing confirmed in your personalised safari quotation.",

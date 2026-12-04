@@ -9,6 +9,10 @@ import { BrandMark } from "@/components/ui/BrandMark";
 import { PaymentRequestsPanel } from "@/components/admin/PaymentRequestsPanel";
 import { AccommodationsAdminPanel } from "@/components/admin/AccommodationsAdminPanel";
 import { GalleryAdminPanel } from "@/components/admin/GalleryAdminPanel";
+import {
+  ExperiencesPricingAdminPanel,
+  type AdminExperienceRow,
+} from "@/components/admin/ExperiencesPricingAdminPanel";
 
 type StaffUser = {
   id: string;
@@ -338,26 +342,6 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
       void loadTab("PAYMENTS");
     } else {
       setNotice(data.error || "Reconciliation failed.");
-    }
-  }
-
-  async function updateExperiencePrice(id: string, currentPriceCents: number | null) {
-    const input = window.prompt(
-      "Enter new USD price in dollars (e.g. 210):",
-      currentPriceCents ? String(currentPriceCents / 100) : "0"
-    );
-    if (input === null) return;
-    const cents = Math.round(Number(input) * 100);
-    if (!Number.isFinite(cents) || cents < 0) return;
-
-    const res = await fetch(`/api/admin/experiences/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ priceCents: cents }),
-    });
-    if (res.ok) {
-      setNotice("Experience rate updated & public cache revalidated.");
-      void loadTab("EXPERIENCES");
     }
   }
 
@@ -881,67 +865,13 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
         )}
 
         {tab === "EXPERIENCES" && (
-          <div className="space-y-2">
-            {experiences.map((exp) => (
-              <div
-                key={String(exp.id)}
-                className="flex flex-wrap items-center justify-between gap-4 border border-[#E5DAC9] bg-[#FAF6EE] p-4 text-sm"
-              >
-                <div>
-                  <p className="text-xs font-semibold text-[#B4520B] uppercase">
-                    {String(exp.category)} · {String(exp.bookingMode)} · {String(exp.status)} ·{" "}
-                    {String(exp.verificationStatus || "NEEDS_OPERATOR_CONFIRMATION")}
-                  </p>
-                  <p className="font-semibold text-[#161412]">{String(exp.title)}</p>
-                  {Boolean(exp.operatorName) && (
-                    <p className="text-xs text-[#59524C]">
-                      Operator: {String(exp.operatorName)}
-                    </p>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-[#161412]">
-                    {formatUsd(exp.priceCents as number | null)}
-                  </span>
-                  {isEditorOrAdmin && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateExperiencePrice(
-                            String(exp.id),
-                            exp.priceCents as number | null
-                          )
-                        }
-                        className="border border-[#161412] px-3 py-1 text-xs font-semibold uppercase"
-                      >
-                        Edit USD Rate
-                      </button>
-                      {String(exp.verificationStatus) !== "VERIFIED" && (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const r = await fetch(`/api/admin/experiences/${String(exp.id)}`, {
-                              method: "PATCH",
-                              headers: { "Content-Type": "application/json" },
-                              body: JSON.stringify({ verificationStatus: "VERIFIED" }),
-                            });
-                            if (r.ok) {
-                              setNotice("Experience marked VERIFIED.");
-                              void loadTab("EXPERIENCES");
-                            }
-                          }}
-                          className="border border-[#D96B16] px-3 py-1 text-xs font-semibold text-[#B4520B] uppercase"
-                        >
-                          Mark Verified
-                        </button>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+          <ExperiencesPricingAdminPanel
+            experiences={experiences as unknown as AdminExperienceRow[]}
+            canEdit={isEditorOrAdmin || isFinanceOrAdmin}
+            isFinanceOrAdmin={isFinanceOrAdmin}
+            onRefresh={() => void loadTab("EXPERIENCES")}
+            onNotice={(msg) => setNotice(msg)}
+          />
         )}
 
         {tab === "DESTINATIONS" && (

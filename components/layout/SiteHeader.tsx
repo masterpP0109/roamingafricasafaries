@@ -10,7 +10,6 @@ import {
   Menu,
   Search,
   ShoppingBag,
-  UserCheck,
   X,
 } from "lucide-react";
 import { useSaved } from "@/components/saved/SavedProvider";
@@ -116,14 +115,6 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
                     {items.length}
                   </span>
                 )}
-              </Link>
-
-              <Link
-                href="/my-safari"
-                className="inline-flex h-9 items-center gap-1.5 border border-[#E5DAC9] px-2.5 text-xs font-medium text-[#161412] transition-colors hover:border-[#D96B16]"
-              >
-                <UserCheck className="h-3.5 w-3.5" />
-                <span>Passport</span>
               </Link>
 
               <Link
@@ -240,13 +231,6 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
                 className="border border-[#E5DAC9] bg-white px-3 py-2 text-center text-xs font-medium text-[#161412]"
               >
                 Saved ({items.length})
-              </Link>
-              <Link
-                href="/my-safari"
-                onClick={() => setMobileOpen(false)}
-                className="border border-[#E5DAC9] bg-white px-3 py-2 text-center text-xs font-medium text-[#161412]"
-              >
-                Journey Passport
               </Link>
               <Link
                 href="/pay"

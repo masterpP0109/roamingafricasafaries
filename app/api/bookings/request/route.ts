@@ -41,6 +41,8 @@ const basketItemSchema = z.object({
   adultsCount: z.number().int().min(1).max(50),
   childrenCount: z.number().int().min(0).max(30).default(0),
   childAges: z.array(z.number().int().min(0).max(17)).default([]),
+  variantId: z.string().optional().nullable(),
+  residencyTier: z.enum(["ZIMBABWEAN", "SADC", "INTERNATIONAL"]).optional().nullable(),
 });
 
 const requestSchema = z.object({
@@ -181,11 +183,28 @@ export async function POST(request: NextRequest) {
           where: { slug: item.slug },
           include: {
             ageBands: {
+              orderBy: { minAge: "asc" },
               select: {
                 label: true,
                 minAge: true,
                 maxAge: true,
                 percentOfAdult: true,
+                fixedPriceCents: true,
+                requiresConfirmation: true,
+                note: true,
+              },
+            },
+            variants: {
+              where: { isActive: true },
+              orderBy: { sortOrder: "asc" },
+              select: {
+                id: true,
+                name: true,
+                priceCents: true,
+                statutoryFeeCents: true,
+                minParticipants: true,
+                isDefault: true,
+                isActive: true,
               },
             },
           },
@@ -203,6 +222,8 @@ export async function POST(request: NextRequest) {
           childAges: item.childAges,
           depositPercent: baseDepositPercent,
           travelDate: item.preferredDate || undefined,
+          variantId: item.variantId,
+          residencyTier: item.residencyTier,
         });
 
         const totalParticipants = item.adultsCount + item.childrenCount;
@@ -211,12 +232,14 @@ export async function POST(request: NextRequest) {
 
         resolvedItems.push({
           experienceId: exp.id,
-          title: exp.title,
+          title: calc.selectedVariantName
+            ? `${exp.title} (${calc.selectedVariantName})`
+            : exp.title,
           description: `${item.preferredDate || "Flexible date"} · ${item.timeSlot} · ${
             item.adultsCount
           } adult(s)${
             item.childrenCount > 0 ? `, ${item.childrenCount} child(ren)` : ""
-          }`,
+          }${calc.residencyTier ? ` · ${calc.residencyTier} entry tier` : ""}`,
           quantity: totalParticipants,
           unitPriceCents: perPersonApprox,
           totalCents: calc.totalCents,

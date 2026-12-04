@@ -101,9 +101,10 @@ export const EXPERIENCE_MEDIA_MAP: Record<
     verificationStatus: "VERIFIED",
   },
   "dinner-cruise": {
-    featuredImage: "/images/Experiences/Standard Cruise_/Standard-2-scaled.jpg",
+    featuredImage: "/images/gallery/WhatsApp Image 2026-12-01 at 19.53.49.jpeg",
     galleryImages: [
-      "/images/Experiences/Standard Cruise_/Standard-2-scaled.jpg",
+      "/images/gallery/WhatsApp Image 2026-12-01 at 19.53.49.jpeg",
+      "/images/Experiences/Standard Cruise_/Standard-5-scaled.jpg",
       "/images/Experiences/Sunset Cruise/signature-sunset-cruise-04.jpg",
       "/images/Experiences/Standard Cruise_/Standard-6-scaled.jpg",
     ],

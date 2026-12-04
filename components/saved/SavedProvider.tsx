@@ -33,6 +33,9 @@ export type BasketItem = {
   adultsCount: number;
   childrenCount: number;
   childAges: number[];
+  variantId?: string | null;
+  variantName?: string | null;
+  residencyTier?: "ZIMBABWEAN" | "SADC" | "INTERNATIONAL" | null;
   unitPriceCents: number | null;
   estimatedSubtotalCents: number;
   durationHours: number;

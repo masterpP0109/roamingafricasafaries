@@ -6,7 +6,9 @@ import {
   calculatePercentageCents,
   computeDepositAndBalance,
   computeRemainingBalance,
+  formatExperiencePriceDisplay,
   formatUsd,
+  formatUsdWithPrefix,
 } from "../lib/money";
 import {
   assertValidBookingTransition,
@@ -16,10 +18,16 @@ import {
 } from "../lib/state-machines";
 import {
   calculateExperiencePrice,
+  calculateJourneyPackageTotals,
   detectBasketConflicts,
+  evaluateAutomaticCheckoutEligibility,
   PricingValidationError,
   resolveEffectiveDepositPercent,
 } from "../lib/pricing";
+import {
+  EXPERIENCE_CATALOG_LIST,
+  EXPERIENCE_PRICING_CATALOG,
+} from "../lib/experience-pricing-catalog";
 import { recommendFromCompass } from "../lib/recommendations";
 import { hashToken, timingSafeTokenMatch } from "../lib/auth";
 import { generatePaynowHash, verifyPaynowHash } from "../lib/payments/paynow";
@@ -718,4 +726,336 @@ test("Cloudflare Turnstile server verifier handles valid tokens, missing/unconfi
   }
 
   clearTurnstileReplayCacheForTests();
+});
+
+test("All 26 researched experience catalog records start unapproved with accurate supplier & fee benchmarks", () => {
+  assert.equal(EXPERIENCE_CATALOG_LIST.length, 26);
+
+  const uniqueSlugs = new Set(EXPERIENCE_CATALOG_LIST.map((e) => e.slug));
+  assert.equal(uniqueSlugs.size, 26);
+
+  // Management approval checklist starts 0/26 approved
+  assert.equal(
+    EXPERIENCE_CATALOG_LIST.every((e) => e.pricingApprovalStatus === "PENDING_APPROVAL"),
+    true
+  );
+
+  // Helicopter 12-13 min: $173 base + $37 fees = $210
+  const heli12 = EXPERIENCE_PRICING_CATALOG["12-13-min-helicopter-flight"];
+  assert.equal(heli12.priceCents, 17300);
+  assert.equal(heli12.statutoryFeeCents, 3700);
+  assert.equal(heli12.compulsoryFeesConfirmed, true);
+
+  // Jetboat: normal $141 + promo $123 separate + minAge 10
+  const jet = EXPERIENCE_PRICING_CATALOG["jetboat"];
+  assert.equal(jet.priceCents, 14100);
+  assert.equal(jet.promoPriceCents, 12300);
+  assert.equal(jet.minAge, 10);
+
+  // Gorge Swing: minAge 6
+  assert.equal(EXPERIENCE_PRICING_CATALOG["gorge-swing"].minAge, 6);
+
+  // Boma Dinner: $60 dinner-only (transfers excluded)
+  assert.equal(EXPERIENCE_PRICING_CATALOG["boma-dinner"].priceCents, 6000);
+
+  // Rhino tracking: Zambia alternative ($140 + $10), NOT mapped to zambezi-national-park
+  const rhino = EXPERIENCE_PRICING_CATALOG["rhino-tracking-safari"];
+  assert.equal(rhino.priceCents, 14000);
+  assert.equal(rhino.statutoryFeeCents, 1000);
+  assert.equal(rhino.compulsoryFeesConfirmed, false);
+  assert.equal(rhino.destinationSlugOverride, "victoria-falls");
+
+  // Bird Watching preserved at featured slot & range $115-$150
+  const bird = EXPERIENCE_PRICING_CATALOG["bird-watching"];
+  assert.equal(bird.priceCents, 11500);
+  assert.equal(bird.priceRangeMaxCents, 15000);
+  assert.equal(bird.preserveFeaturedSort, true);
+
+  // Quad biking & Art & Craft Markets remain Price on request
+  assert.equal(EXPERIENCE_PRICING_CATALOG["quad-biking-adventure"].priceDisplayMode, "ON_REQUEST");
+  assert.equal(EXPERIENCE_PRICING_CATALOG["victoria-falls-craft-markets"].priceDisplayMode, "ON_REQUEST");
+});
+
+test("Standardized experience price presentation formats, promo expiry, and compulsory fee totals", () => {
+  const dec2026 = new Date("2026-12-10T12:00:00.000Z");
+  const jan2027 = new Date("2027-01-10T12:00:00.000Z");
+
+  // 12-13 min Helicopter Flight -> US$210 per person
+  const heliDisplay = formatExperiencePriceDisplay(
+    EXPERIENCE_PRICING_CATALOG["12-13-min-helicopter-flight"],
+    dec2026
+  );
+  assert.equal(heliDisplay.headline, "US$210 per person");
+  assert.equal(heliDisplay.displayedAdultTotalCents, 21000);
+
+  // Sunset Cruise -> From US$81 per person (incl. US$12 compulsory fee)
+  const sunsetDisplay = formatExperiencePriceDisplay(
+    EXPERIENCE_PRICING_CATALOG["sunset-cruise"],
+    dec2026
+  );
+  assert.equal(sunsetDisplay.headline, "From US$81 per person");
+
+  // Tiger Fishing -> From US$150 per person
+  const tigerDisplay = formatExperiencePriceDisplay(
+    EXPERIENCE_PRICING_CATALOG["zambezi-tiger-fishing"],
+    dec2026
+  );
+  assert.equal(tigerDisplay.headline, "From US$150 per person");
+
+  // Bird Watching -> US$115–150 per person
+  const birdDisplay = formatExperiencePriceDisplay(
+    EXPERIENCE_PRICING_CATALOG["bird-watching"],
+    dec2026
+  );
+  assert.equal(birdDisplay.headline, "US$115–150 per person");
+
+  // Quad Biking -> Price on request
+  const quadDisplay = formatExperiencePriceDisplay(
+    EXPERIENCE_PRICING_CATALOG["quad-biking-adventure"],
+    dec2026
+  );
+  assert.equal(quadDisplay.headline, "Price on request");
+
+  // Jetboat Promo ($123 active in Dec 2026 -> reverts to $141 in Jan 2027)
+  const jetPromoActive = formatExperiencePriceDisplay(
+    EXPERIENCE_PRICING_CATALOG["jetboat"],
+    dec2026
+  );
+  assert.equal(jetPromoActive.isPromoActive, true);
+  assert.equal(jetPromoActive.headline, "US$123 per person");
+  assert.equal(jetPromoActive.promoBadge?.includes("US$141"), true);
+
+  const jetPromoExpired = formatExperiencePriceDisplay(
+    EXPERIENCE_PRICING_CATALOG["jetboat"],
+    jan2027
+  );
+  assert.equal(jetPromoExpired.isPromoActive, false);
+  assert.equal(jetPromoExpired.headline, "US$141 per person");
+});
+
+test("Residency fees, Tiger Fishing variants, child rates, and Safari Journey totals calculate accurately", () => {
+  const dec2026 = new Date("2026-12-10T12:00:00.000Z");
+
+  // Guided Victoria Falls Tour residency totals: Zim $39, SADC $67, International $90
+  const fallsEntry = EXPERIENCE_PRICING_CATALOG["guided-victoria-falls-tour"];
+  const fallsModel = {
+    id: "exp-falls",
+    title: "Guided Victoria Falls Tour",
+    priceCents: fallsEntry.priceCents,
+    approvedSellingPriceCents: 3200,
+    priceDisplayMode: fallsEntry.priceDisplayMode,
+    statutoryFeeCents: fallsEntry.statutoryFeeCents,
+    compulsoryFeesConfirmed: true,
+    minAge: 0,
+    maxAge: null,
+    minGroupSize: 1,
+    maxCapacity: 20,
+    pricingModel: "PER_PERSON" as const,
+    pricingApprovalStatus: "APPROVED" as const,
+    verificationStatus: "VERIFIED" as const,
+    bookingMode: "INSTANT" as const,
+    residencyPricing: fallsEntry.residencyPricing,
+  };
+
+  assert.equal(
+    calculateExperiencePrice(fallsModel, {
+      adultsCount: 1,
+      childrenCount: 0,
+      residencyTier: "ZIMBABWEAN",
+      referenceNow: dec2026,
+    }).totalCents,
+    3900
+  );
+  assert.equal(
+    calculateExperiencePrice(fallsModel, {
+      adultsCount: 1,
+      childrenCount: 0,
+      residencyTier: "SADC",
+      referenceNow: dec2026,
+    }).totalCents,
+    6700
+  );
+  assert.equal(
+    calculateExperiencePrice(fallsModel, {
+      adultsCount: 1,
+      childrenCount: 0,
+      residencyTier: "INTERNATIONAL",
+      referenceNow: dec2026,
+    }).totalCents,
+    9000
+  );
+
+  // Tiger Fishing variants ($150 / $200 / $300) + min 2 guests enforcement
+  const tigerEntry = EXPERIENCE_PRICING_CATALOG["zambezi-tiger-fishing"];
+  const tigerModel = {
+    id: "exp-tiger",
+    title: "Upper Zambezi Catch-and-Release Tiger Fishing",
+    priceCents: tigerEntry.priceCents,
+    statutoryFeeCents: 0,
+    compulsoryFeesConfirmed: false,
+    minAge: 8,
+    maxAge: null,
+    minGroupSize: 2,
+    maxCapacity: 8,
+    pricingModel: "PER_PERSON" as const,
+    variants: (tigerEntry.variants || []).map((v, i) => ({
+      id: `var-${i}`,
+      name: v.name,
+      priceCents: v.priceCents,
+      statutoryFeeCents: v.statutoryFeeCents,
+      minParticipants: v.minParticipants,
+      isDefault: v.isDefault,
+      isActive: true,
+    })),
+  };
+
+  assert.throws(
+    () => calculateExperiencePrice(tigerModel, { adultsCount: 1, childrenCount: 0 }),
+    PricingValidationError
+  );
+  const halfDayCalc = calculateExperiencePrice(tigerModel, {
+    adultsCount: 2,
+    childrenCount: 0,
+    variantId: "var-1",
+    referenceNow: dec2026,
+  });
+  assert.equal(halfDayCalc.subtotalCents, 40000);
+
+  // Pure Africa Sunset Cruise fixed child rate ($35) + Cheetah Walk ($85) + Helicopter infant free ($0)
+  const sunsetEntry = EXPERIENCE_PRICING_CATALOG["sunset-cruise"];
+  const sunsetCalc = calculateExperiencePrice(
+    {
+      id: "exp-sun",
+      title: "Sunset Cruise",
+      priceCents: sunsetEntry.priceCents,
+      statutoryFeeCents: sunsetEntry.statutoryFeeCents,
+      compulsoryFeesConfirmed: true,
+      minAge: 0,
+      maxAge: null,
+      minGroupSize: 1,
+      maxCapacity: 20,
+      pricingModel: "PER_PERSON",
+      ageBands: sunsetEntry.ageBands,
+    },
+    { adultsCount: 2, childrenCount: 1, childAges: [8], referenceNow: dec2026 }
+  );
+  // 2 * $69 + 1 * $35 = $173 activity + 3 * $12 fees = $209
+  assert.equal(sunsetCalc.subtotalCents, 17300);
+  assert.equal(sunsetCalc.statutoryFeesCents, 3600);
+  assert.equal(sunsetCalc.totalCents, 20900);
+
+  // Safari Journey 1 & 2 recalculated totals
+  const j1 = calculateJourneyPackageTotals(
+    [
+      "guided-victoria-falls-tour",
+      "sunset-cruise",
+      "game-drive-zambezi-np",
+      "12-13-min-helicopter-flight",
+      "boma-dinner",
+    ].map((slug) => ({
+      slug,
+      title: slug,
+      priceCents: EXPERIENCE_PRICING_CATALOG[slug].priceCents,
+      statutoryFeeCents: EXPERIENCE_PRICING_CATALOG[slug].statutoryFeeCents,
+      compulsoryFeesConfirmed: EXPERIENCE_PRICING_CATALOG[slug].compulsoryFeesConfirmed,
+    }))
+  );
+  assert.equal(j1.indicativePackageTotalCents, 49600);
+  assert.equal(j1.confirmedFeesTotalCents, 6700);
+
+  const j2 = calculateJourneyPackageTotals(
+    [
+      "guided-victoria-falls-tour",
+      "luxury-cruise",
+      "full-day-chobe-trip",
+      "25-min-helicopter-flight",
+      "dinner-cruise",
+      "game-drive-zambezi-np",
+    ].map((slug) => ({
+      slug,
+      title: slug,
+      priceCents: EXPERIENCE_PRICING_CATALOG[slug].priceCents,
+      statutoryFeeCents: EXPERIENCE_PRICING_CATALOG[slug].statutoryFeeCents,
+      compulsoryFeesConfirmed: EXPERIENCE_PRICING_CATALOG[slug].compulsoryFeesConfirmed,
+    }))
+  );
+  assert.equal(j2.indicativePackageTotalCents, 92632);
+  assert.equal(j2.confirmedFeesTotalCents, 4200);
+});
+
+test("Server payment gate blocks unapproved, unconfirmed-fee, expired-2027, and quote-only checkouts", () => {
+  const dec2026 = new Date("2026-12-10T12:00:00.000Z");
+  const baseEligible = {
+    id: "exp-1",
+    title: "12–13 min Helicopter Flight",
+    priceCents: 17300,
+    approvedSellingPriceCents: 17300,
+    priceDisplayMode: "FIXED" as const,
+    statutoryFeeCents: 3700,
+    compulsoryFeesConfirmed: true,
+    minAge: 0,
+    maxAge: null,
+    minGroupSize: 1,
+    maxCapacity: 20,
+    pricingModel: "PER_PERSON" as const,
+    pricingApprovalStatus: "APPROVED" as const,
+    verificationStatus: "VERIFIED" as const,
+    bookingMode: "INSTANT" as const,
+    rateValidFrom: "2026-12-04T00:00:00.000Z",
+    rateValidTo: "2026-12-31T23:59:59.000Z",
+  };
+
+  assert.equal(
+    evaluateAutomaticCheckoutEligibility(baseEligible, {
+      travelDate: "2026-12-20",
+      referenceNow: dec2026,
+    }).eligible,
+    true
+  );
+
+  // Unapproved fails
+  assert.equal(
+    evaluateAutomaticCheckoutEligibility(
+      { ...baseEligible, pricingApprovalStatus: "PENDING_APPROVAL" },
+      { travelDate: "2026-12-20", referenceNow: dec2026 }
+    ).eligible,
+    false
+  );
+
+  // Unconfirmed fees fail
+  assert.equal(
+    evaluateAutomaticCheckoutEligibility(
+      { ...baseEligible, compulsoryFeesConfirmed: false },
+      { travelDate: "2026-12-20", referenceNow: dec2026 }
+    ).eligible,
+    false
+  );
+
+  // 2027 travel date outside 2026 rate validity fails
+  assert.equal(
+    evaluateAutomaticCheckoutEligibility(baseEligible, {
+      travelDate: "2027-06-15",
+      referenceNow: dec2026,
+    }).eligible,
+    false
+  );
+
+  // Unknown child rate fails
+  assert.equal(
+    evaluateAutomaticCheckoutEligibility(baseEligible, {
+      travelDate: "2026-12-20",
+      referenceNow: dec2026,
+      hasUnknownChildRates: true,
+    }).eligible,
+    false
+  );
+
+  // Public query layer must never select confidential supplierNetCents
+  const publicSource = fs.readFileSync(
+    path.join(process.cwd(), "lib", "data", "public.ts"),
+    "utf8"
+  );
+  assert.equal(publicSource.includes("supplierNetCents: true"), false);
+  assert.equal(publicSource.includes("pricingApprovalNotes: true"), false);
+  assert.equal(formatUsdWithPrefix(32802), "US$328.02");
 });

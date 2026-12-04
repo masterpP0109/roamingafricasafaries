@@ -45,10 +45,13 @@ const checkoutSchema = z.object({
   bookingReference: z.string().optional(),
   passportToken: z.string().optional(),
 
-  // Mode C: Instant Experience Checkout (only when experience.bookingMode === INSTANT)
+  // Mode C: Instant Experience Checkout (only when experience.bookingMode === INSTANT & approved/verified)
   experienceSlug: z.string().optional(),
   adultsCount: z.number().int().min(1).max(50).optional(),
   childrenCount: z.number().int().min(0).max(30).optional(),
+  childAges: z.array(z.number().int().min(0).max(17)).optional(),
+  variantId: z.string().optional(),
+  residencyTier: z.enum(["ZIMBABWEAN", "SADC", "INTERNATIONAL"]).optional(),
   travelDate: z.string().optional(),
 
   traveller: z.object({
@@ -253,10 +256,37 @@ export async function POST(request: NextRequest) {
       paymentType = "BALANCE";
       description = `${booking.title} — Balance Payment`;
     }
-    // Path C: Instant Booking (ONLY if experience.bookingMode === INSTANT)
+    // Path C: Instant Booking (ONLY if experience.bookingMode === INSTANT, pricing APPROVED, fees confirmed & not expired)
     else if (d.experienceSlug) {
       const exp = await db.experience.findUnique({
         where: { slug: d.experienceSlug },
+        include: {
+          ageBands: {
+            orderBy: { minAge: "asc" },
+            select: {
+              label: true,
+              minAge: true,
+              maxAge: true,
+              percentOfAdult: true,
+              fixedPriceCents: true,
+              requiresConfirmation: true,
+              note: true,
+            },
+          },
+          variants: {
+            where: { isActive: true },
+            orderBy: { sortOrder: "asc" },
+            select: {
+              id: true,
+              name: true,
+              priceCents: true,
+              statutoryFeeCents: true,
+              minParticipants: true,
+              isDefault: true,
+              isActive: true,
+            },
+          },
+        },
       });
       if (!exp) {
         return NextResponse.json({ error: "Experience not found" }, { status: 404 });
@@ -274,10 +304,19 @@ export async function POST(request: NextRequest) {
       const calc = calculateExperiencePrice(exp, {
         adultsCount: d.adultsCount ?? 2,
         childrenCount: d.childrenCount ?? 0,
+        childAges: d.childAges,
+        variantId: d.variantId,
+        residencyTier: d.residencyTier,
+        travelDate: d.travelDate,
       });
-      if (calc.isQuoteOnly || calc.totalCents <= 0) {
+      if (!calc.autoCheckoutEligibility.eligible || calc.isQuoteOnly || calc.totalCents <= 0) {
         return NextResponse.json(
-          { error: "This product requires a custom quotation." },
+          {
+            error:
+              calc.autoCheckoutEligibility.reasons[0] ||
+              "This product requires a custom quotation before payment.",
+            reasons: calc.autoCheckoutEligibility.reasons,
+          },
           { status: 409 }
         );
       }

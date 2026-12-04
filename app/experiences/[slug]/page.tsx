@@ -5,12 +5,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Check, Clock, MapPin, ShieldAlert, Users, X } from "lucide-react";
 import {
+  getCachedPricingReferenceIso,
   getExperienceBySlug,
   getPublishedExperiences,
 } from "@/lib/data/public";
 import { getAppUrl } from "@/lib/brand";
 import { buildPageMetadata } from "@/lib/seo";
-import { formatUsd } from "@/lib/money";
+import {
+  formatExperiencePriceDisplay,
+  formatPricingUnitLabel,
+  formatUsdWithPrefix,
+} from "@/lib/money";
+import { parseResidencyOptions } from "@/lib/pricing";
 import { ExperienceBookingPanel } from "@/components/experiences/ExperienceBookingPanel";
 import { ExperienceCard } from "@/components/cards/ExperienceCard";
 import { TrackView } from "@/components/analytics/TrackView";
@@ -46,9 +52,10 @@ async function ExperienceDetailContent({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [exp, all] = await Promise.all([
+  const [exp, all, pricingReferenceIso] = await Promise.all([
     getExperienceBySlug(slug),
     getPublishedExperiences(),
+    getCachedPricingReferenceIso(),
   ]);
 
   if (!exp) notFound();
@@ -59,6 +66,25 @@ async function ExperienceDetailContent({
   const faqs = Array.isArray(exp.faqs)
     ? (exp.faqs as Array<{ question: string; answer: string }>)
     : [];
+  const residencyOptions = parseResidencyOptions(exp.residencyPricing);
+  const priceDisplay = formatExperiencePriceDisplay({
+    priceCents: exp.priceCents,
+    approvedSellingPriceCents: exp.approvedSellingPriceCents,
+    priceDisplayMode: exp.priceDisplayMode,
+    priceRangeMaxCents: exp.priceRangeMaxCents,
+    pricingModel: exp.pricingModel,
+    statutoryFeeCents: exp.statutoryFeeCents,
+    compulsoryFeesConfirmed: exp.compulsoryFeesConfirmed,
+    promoPriceCents: exp.promoPriceCents,
+    promoValidFrom: exp.promoValidFrom,
+    promoValidTo: exp.promoValidTo,
+    promoLabel: exp.promoLabel,
+    pricingApprovalStatus: exp.pricingApprovalStatus,
+  }, pricingReferenceIso);
+  const baseDisplayedCents =
+    exp.pricingApprovalStatus === "APPROVED" && exp.approvedSellingPriceCents
+      ? exp.approvedSellingPriceCents
+      : exp.priceCents;
 
   const related = all
     .filter((item) => item.slug !== exp.slug && item.destination.slug === exp.destination.slug)
@@ -153,11 +179,21 @@ async function ExperienceDetailContent({
             <div className="grid gap-4 border border-[#E5DAC9] bg-[#FAF6EE] p-6 sm:grid-cols-4">
               <div>
                 <p className="text-[11px] font-semibold tracking-wider text-[#B4520B] uppercase">
-                  Price
+                  Price ({formatPricingUnitLabel(exp.pricingModel)})
                 </p>
                 <p className="mt-1 font-editorial text-2xl font-semibold text-[#161412]">
-                  {formatUsd(exp.priceCents)}
+                  {priceDisplay.compactAmount}
                 </p>
+                {priceDisplay.promoBadge && (
+                  <p className="mt-0.5 text-[11px] font-semibold text-[#B4520B]">
+                    {priceDisplay.promoBadge}
+                  </p>
+                )}
+                {priceDisplay.sublabel && (
+                  <p className="mt-0.5 text-[11px] text-[#59524C]">
+                    {priceDisplay.sublabel}
+                  </p>
+                )}
               </div>
               <div>
                 <p className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wider text-[#B4520B] uppercase">
@@ -187,6 +223,158 @@ async function ExperienceDetailContent({
                   {exp.intensity.toLowerCase()}
                 </p>
               </div>
+            </div>
+
+            {/* Transparent Pricing, Compulsory Fees & Policy Breakdown */}
+            <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DAC9] pb-3">
+                <h2 className="font-editorial text-2xl font-semibold text-[#161412]">
+                  Pricing, Fees &amp; Conditions Breakdown
+                </h2>
+                <span className="border border-[#E5DAC9] bg-white px-2.5 py-1 text-[10px] font-semibold tracking-wider text-[#7A542E] uppercase">
+                  {exp.pricingApprovalStatus === "APPROVED"
+                    ? "Approved Rate"
+                    : "Benchmark Rate · Quotation Confirmed"}
+                </span>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2 text-sm">
+                <div className="border border-[#E5DAC9] bg-white p-4">
+                  <p className="text-[11px] font-semibold tracking-wider text-[#B4520B] uppercase">
+                    Base Activity Rate
+                  </p>
+                  <p className="mt-1 font-editorial text-xl font-semibold text-[#161412]">
+                    {exp.priceDisplayMode === "ON_REQUEST" || baseDisplayedCents === null
+                      ? "Price on request"
+                      : exp.priceDisplayMode === "RANGE" && exp.priceRangeMaxCents
+                      ? `${formatUsdWithPrefix(baseDisplayedCents)}–${formatUsdWithPrefix(
+                          exp.priceRangeMaxCents
+                        ).replace("US$", "")} ${formatPricingUnitLabel(exp.pricingModel)}`
+                      : `${exp.priceDisplayMode === "FROM" ? "From " : ""}${formatUsdWithPrefix(
+                          baseDisplayedCents
+                        )} ${formatPricingUnitLabel(exp.pricingModel)}`}
+                  </p>
+                  {priceDisplay.isPromoActive && exp.promoLabel && (
+                    <p className="mt-1 text-xs font-semibold text-[#B4520B]">
+                      Active promo: {formatUsdWithPrefix(exp.promoPriceCents)} · {exp.promoLabel}
+                    </p>
+                  )}
+                  {exp.minGroupSize > 1 && (
+                    <p className="mt-1 text-xs text-[#59524C]">
+                      Minimum participants: {exp.minGroupSize} guests
+                    </p>
+                  )}
+                </div>
+
+                <div className="border border-[#E5DAC9] bg-white p-4">
+                  <p className="text-[11px] font-semibold tracking-wider text-[#B4520B] uppercase">
+                    Compulsory / Park Fees
+                  </p>
+                  <p className="mt-1 font-editorial text-xl font-semibold text-[#161412]">
+                    {exp.compulsoryFeesConfirmed && exp.statutoryFeeCents > 0
+                      ? `${formatUsdWithPrefix(exp.statutoryFeeCents)} confirmed`
+                      : exp.statutoryFeeCents > 0
+                      ? `${formatUsdWithPrefix(exp.statutoryFeeCents)} benchmark (TBC)`
+                      : "To be confirmed"}
+                  </p>
+                  {exp.feeBreakdownNote && (
+                    <p className="mt-1 text-xs text-[#59524C]">{exp.feeBreakdownNote}</p>
+                  )}
+                </div>
+              </div>
+
+              {residencyOptions.length > 0 && baseDisplayedCents !== null && (
+                <div className="border border-[#E5DAC9] bg-white p-4">
+                  <p className="text-xs font-semibold tracking-wider text-[#161412] uppercase">
+                    Victoria Falls Rainforest Entrance Fees (Charged Separately by Residency)
+                  </p>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-3 text-xs">
+                    {residencyOptions.map((opt) => (
+                      <div
+                        key={opt.tier}
+                        className="border border-[#E5DAC9] bg-[#FAF6EE] p-3"
+                      >
+                        <p className="font-semibold text-[#161412]">{opt.label}</p>
+                        <p className="mt-1 text-[#59524C]">
+                          Tour {formatUsdWithPrefix(baseDisplayedCents)} + Entry{" "}
+                          {formatUsdWithPrefix(opt.feeCents)}
+                        </p>
+                        <p className="mt-1 font-editorial text-lg font-semibold text-[#161412]">
+                          Total {formatUsdWithPrefix(baseDisplayedCents + opt.feeCents)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-[11px] text-[#59524C]">
+                    Confirm current ZimParks tariffs and child/residency rules prior to payment.
+                  </p>
+                </div>
+              )}
+
+              {exp.variants.length > 0 && (
+                <div className="border border-[#E5DAC9] bg-white p-4">
+                  <p className="text-xs font-semibold tracking-wider text-[#161412] uppercase">
+                    Available Excursion Options
+                  </p>
+                  <ul className="mt-2 space-y-2 text-xs">
+                    {exp.variants.map((v) => (
+                      <li
+                        key={v.id}
+                        className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DAC9] pb-2 last:border-b-0 last:pb-0"
+                      >
+                        <span>
+                          <strong className="text-[#161412]">{v.name}</strong>
+                          {v.durationLabel ? ` · ${v.durationLabel}` : ""}
+                          {v.minParticipants ? ` (min. ${v.minParticipants} guests)` : ""}
+                        </span>
+                        <span className="font-semibold text-[#161412]">
+                          {formatUsdWithPrefix(v.priceCents)} per person
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {exp.ageBands.length > 0 && (
+                <div className="border border-[#E5DAC9] bg-white p-4 text-xs">
+                  <p className="font-semibold tracking-wider text-[#161412] uppercase">
+                    Child &amp; Infant Policy
+                  </p>
+                  <ul className="mt-2 space-y-1.5 text-[#59524C]">
+                    {exp.ageBands.map((band) => (
+                      <li key={band.id}>
+                        <strong className="text-[#161412]">{band.label}:</strong>{" "}
+                        {typeof band.fixedPriceCents === "number"
+                          ? band.fixedPriceCents === 0
+                            ? "Free"
+                            : `From ${formatUsdWithPrefix(band.fixedPriceCents)}`
+                          : `${band.percentOfAdult}% of adult rate`}
+                        {band.note ? ` — ${band.note}` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {exp.optionalChargesNote && (
+                <p className="text-xs text-[#59524C]">
+                  <strong className="text-[#161412]">Optional Add-ons / Notes:</strong>{" "}
+                  {exp.optionalChargesNote}
+                </p>
+              )}
+
+              <p className="text-[11px] text-[#7A542E]">
+                Researched retail reference baseline: 4 December 2026
+                {exp.rateValidTo
+                  ? ` · Valid until ${new Date(exp.rateValidTo).toLocaleDateString("en-GB", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })} (2027 travel dates reconfirmed prior to payment)`
+                  : ""}
+                .
+              </p>
             </div>
 
             {/* Overview & Why Special */}
@@ -362,11 +550,25 @@ async function ExperienceDetailContent({
                 durationLabel: exp.durationLabel,
                 durationHours: exp.durationHours,
                 priceCents: exp.priceCents,
+                approvedSellingPriceCents: exp.approvedSellingPriceCents,
+                priceDisplayMode: exp.priceDisplayMode,
+                priceRangeMaxCents: exp.priceRangeMaxCents,
+                pricingModel: exp.pricingModel,
+                statutoryFeeCents: exp.statutoryFeeCents,
+                compulsoryFeesConfirmed: exp.compulsoryFeesConfirmed,
+                promoPriceCents: exp.promoPriceCents,
+                promoValidFrom: exp.promoValidFrom ? exp.promoValidFrom.toISOString() : null,
+                promoValidTo: exp.promoValidTo ? exp.promoValidTo.toISOString() : null,
+                promoLabel: exp.promoLabel,
+                pricingApprovalStatus: exp.pricingApprovalStatus,
                 minAge: exp.minAge,
                 minGroupSize: exp.minGroupSize,
                 maxCapacity: exp.maxCapacity,
                 bookingMode: exp.bookingMode,
                 featuredImage: exp.featuredImage,
+                residencyPricing: residencyOptions,
+                variants: exp.variants,
+                referenceIso: pricingReferenceIso,
               }}
             />
           </div>
@@ -388,6 +590,16 @@ async function ExperienceDetailContent({
                   destinationName={r.destination.name}
                   durationLabel={r.durationLabel}
                   priceCents={r.priceCents}
+                  approvedSellingPriceCents={r.approvedSellingPriceCents}
+                  priceDisplayMode={r.priceDisplayMode}
+                  priceRangeMaxCents={r.priceRangeMaxCents}
+                  pricingModel={r.pricingModel}
+                  statutoryFeeCents={r.statutoryFeeCents}
+                  compulsoryFeesConfirmed={r.compulsoryFeesConfirmed}
+                  promoPriceCents={r.promoPriceCents}
+                  promoValidFrom={r.promoValidFrom}
+                  promoValidTo={r.promoValidTo}
+                  referenceIso={pricingReferenceIso}
                   shortDescription={r.shortDescription}
                   featuredImage={r.featuredImage}
                   minAge={r.minAge}

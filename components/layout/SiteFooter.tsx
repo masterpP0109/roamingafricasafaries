@@ -95,11 +95,6 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/my-safari" className="hover:text-[#EA7D19]">
-                  My Safari — Journey Passport
-                </Link>
-              </li>
-              <li>
                 <Link href="/pay" className="hover:text-[#EA7D19]">
                   Make a Payment
                 </Link>

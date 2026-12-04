@@ -1,7 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Clock, MapPin, Users } from "lucide-react";
-import { formatUsd } from "@/lib/money";
+import {
+  formatExperiencePriceDisplay,
+  formatPricingUnitLabel,
+} from "@/lib/money";
 import { SaveButton } from "@/components/saved/SavedProvider";
 
 export type ExperienceCardProps = {
@@ -12,6 +15,16 @@ export type ExperienceCardProps = {
   destinationName: string;
   durationLabel: string;
   priceCents: number | null;
+  approvedSellingPriceCents?: number | null;
+  priceDisplayMode?: "FIXED" | "FROM" | "RANGE" | "ON_REQUEST";
+  priceRangeMaxCents?: number | null;
+  pricingModel?: "PER_PERSON" | "PER_GROUP" | "PER_VEHICLE" | "PER_BOAT";
+  statutoryFeeCents?: number;
+  compulsoryFeesConfirmed?: boolean;
+  promoPriceCents?: number | null;
+  promoValidFrom?: Date | string | null;
+  promoValidTo?: Date | string | null;
+  referenceIso?: string | null;
   shortDescription: string;
   featuredImage: string;
   minAge?: number;
@@ -25,11 +38,40 @@ export function ExperienceCard({
   destinationName,
   durationLabel,
   priceCents,
+  approvedSellingPriceCents,
+  priceDisplayMode,
+  priceRangeMaxCents,
+  pricingModel,
+  statutoryFeeCents,
+  compulsoryFeesConfirmed,
+  promoPriceCents,
+  promoValidFrom,
+  promoValidTo,
+  referenceIso,
   shortDescription,
   featuredImage,
   minAge = 0,
   bookingMode = "ASSISTED",
 }: ExperienceCardProps) {
+  const display = formatExperiencePriceDisplay({
+    priceCents,
+    approvedSellingPriceCents,
+    priceDisplayMode,
+    priceRangeMaxCents,
+    pricingModel,
+    statutoryFeeCents,
+    compulsoryFeesConfirmed,
+    promoPriceCents,
+    promoValidFrom,
+    promoValidTo,
+  }, referenceIso);
+
+  const unitText = display.isOnRequest
+    ? bookingMode === "INSTANT"
+      ? "Quoted per group"
+      : "Custom quotation"
+    : formatPricingUnitLabel(pricingModel);
+
   return (
     <article className="group flex flex-col border border-[#E5DAC9] bg-[#FAF6EE] transition-colors hover:border-[#B4520B]">
       <div className="relative aspect-[4/3] overflow-hidden bg-[#161412]/10">
@@ -52,7 +94,7 @@ export function ExperienceCard({
               title,
               subtitle: destinationName,
               image: featuredImage,
-              priceCents,
+              priceCents: display.displayedAdultTotalCents,
             }}
           />
         </div>
@@ -85,18 +127,26 @@ export function ExperienceCard({
           )}
         </div>
 
-        <div className="mt-auto flex items-end justify-between border-t border-[#E5DAC9] pt-4">
-          <div>
+        <div className="mt-auto flex items-end justify-between gap-2 border-t border-[#E5DAC9] pt-4">
+          <div className="min-w-0">
             <p className="text-[11px] tracking-wider text-[#59524C] uppercase">
-              {bookingMode === "INSTANT" ? "From" : "Per person"}
+              {unitText}
             </p>
             <p className="font-editorial text-2xl font-semibold text-[#161412]">
-              {formatUsd(priceCents)}
+              {display.compactAmount}
             </p>
+            {display.promoBadge && (
+              <p className="mt-0.5 text-[10px] font-semibold text-[#B4520B]">
+                {display.promoBadge}
+              </p>
+            )}
+            {display.sublabel && (
+              <p className="mt-0.5 text-[10px] text-[#59524C]">{display.sublabel}</p>
+            )}
           </div>
           <Link
             href={`/experiences/${slug}`}
-            className="border border-[#161412] px-4 py-2 text-xs font-semibold tracking-wider text-[#161412] uppercase transition-colors hover:bg-[#161412] hover:text-[#F3ECE0]"
+            className="shrink-0 border border-[#161412] px-4 py-2 text-xs font-semibold tracking-wider text-[#161412] uppercase transition-colors hover:bg-[#161412] hover:text-[#F3ECE0]"
           >
             Explore Experience
           </Link>

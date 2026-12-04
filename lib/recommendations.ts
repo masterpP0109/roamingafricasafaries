@@ -22,6 +22,15 @@ export type CompassCandidateExperience = {
   durationLabel: string;
   durationHours: number;
   priceCents: number | null;
+  approvedSellingPriceCents?: number | null;
+  priceDisplayMode?: "FIXED" | "FROM" | "RANGE" | "ON_REQUEST";
+  priceRangeMaxCents?: number | null;
+  pricingModel?: "PER_PERSON" | "PER_GROUP" | "PER_VEHICLE" | "PER_BOAT";
+  statutoryFeeCents?: number;
+  compulsoryFeesConfirmed?: boolean;
+  promoPriceCents?: number | null;
+  promoValidFrom?: Date | string | null;
+  promoValidTo?: Date | string | null;
   intensity: "RELAXED" | "MODERATE" | "ADVENTUROUS";
   familySuitable: boolean;
   accessibleFriendly: boolean;

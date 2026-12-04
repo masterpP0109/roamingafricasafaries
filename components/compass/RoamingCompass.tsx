@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Compass, Loader2, Sparkles } from "lucide-react";
-import { formatUsd } from "@/lib/money";
+import { formatExperiencePriceDisplay } from "@/lib/money";
 
 type CompassResult = {
   experiences: Array<{
@@ -14,6 +14,15 @@ type CompassResult = {
       destinationName: string;
       durationLabel: string;
       priceCents: number | null;
+      approvedSellingPriceCents?: number | null;
+      priceDisplayMode?: "FIXED" | "FROM" | "RANGE" | "ON_REQUEST";
+      priceRangeMaxCents?: number | null;
+      pricingModel?: "PER_PERSON" | "PER_GROUP" | "PER_VEHICLE" | "PER_BOAT";
+      statutoryFeeCents?: number;
+      compulsoryFeesConfirmed?: boolean;
+      promoPriceCents?: number | null;
+      promoValidFrom?: string | null;
+      promoValidTo?: string | null;
       minAge: number;
     };
     score: number;
@@ -29,6 +38,7 @@ type CompassResult = {
     matchReasons: string[];
   }>;
   excludedCount: number;
+  referenceIso?: string;
 };
 
 const MOTIVATIONS = [
@@ -271,7 +281,7 @@ export function RoamingCompass({ compact = false }: { compact?: boolean }) {
                   </div>
                   <div className="mt-4 flex items-center justify-between border-t border-[#E5DAC9] pt-3 text-xs">
                     <span className="font-semibold text-[#161412]">
-                      {formatUsd(item.priceCents)}
+                      {formatExperiencePriceDisplay(item, result.referenceIso).headline}
                     </span>
                     <span className="text-[#B4520B] uppercase">Explore →</span>
                   </div>

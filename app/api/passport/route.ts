@@ -4,12 +4,17 @@ import { db } from "@/lib/db";
 import { timingSafeTokenMatch } from "@/lib/auth";
 import { BRAND } from "@/lib/brand";
 
+const JOURNEY_PASSPORT_ENABLED = false as boolean;
+
 const passportQuerySchema = z.object({
   reference: z.string().trim().min(4).max(60),
   token: z.string().trim().min(10).max(200),
 });
 
 export async function POST(request: NextRequest) {
+  if (!JOURNEY_PASSPORT_ENABLED) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   try {
     const json = await request.json();
     const parsed = passportQuerySchema.safeParse(json);

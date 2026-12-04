@@ -104,7 +104,7 @@ export async function PATCH(
         `Booking ${updated.referenceCode} Confirmed`,
         `All supplier services for ${updated.title} are confirmed. Supplier Ref: ${
           updated.supplierRef || "Recorded on file"
-        }. Pickup: ${updated.pickupDetails || "See Journey Passport"}.`
+        }. Pickup: ${updated.pickupDetails || "To be confirmed by your travel specialist"}.`
       ),
       bookingId: updated.id,
     });

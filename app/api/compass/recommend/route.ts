@@ -45,6 +45,15 @@ export async function POST(request: NextRequest) {
         durationLabel: e.durationLabel,
         durationHours: e.durationHours,
         priceCents: e.priceCents,
+        approvedSellingPriceCents: e.approvedSellingPriceCents,
+        priceDisplayMode: e.priceDisplayMode,
+        priceRangeMaxCents: e.priceRangeMaxCents,
+        pricingModel: e.pricingModel,
+        statutoryFeeCents: e.statutoryFeeCents,
+        compulsoryFeesConfirmed: e.compulsoryFeesConfirmed,
+        promoPriceCents: e.promoPriceCents,
+        promoValidFrom: e.promoValidFrom,
+        promoValidTo: e.promoValidTo,
         intensity: e.intensity,
         familySuitable: e.familySuitable,
         accessibleFriendly: e.accessibleFriendly,
@@ -75,7 +84,10 @@ export async function POST(request: NextRequest) {
       })
     );
 
-    return NextResponse.json(result);
+    return NextResponse.json({
+      ...result,
+      referenceIso: new Date().toISOString(),
+    });
   } catch (err) {
     console.error("Compass error:", err);
     return NextResponse.json({ error: "Unable to run Compass matching" }, { status: 500 });

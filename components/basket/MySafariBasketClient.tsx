@@ -132,6 +132,8 @@ export function MySafariBasketClient() {
             adultsCount: it.adultsCount,
             childrenCount: it.childrenCount,
             childAges: it.childAges,
+            variantId: it.variantId ?? null,
+            residencyTier: it.residencyTier ?? null,
           })),
           traveller: {
             firstName,
@@ -295,6 +297,13 @@ export function MySafariBasketClient() {
                                 {item.title}
                               </Link>
                             </h3>
+                            {(item.variantName || item.residencyTier) && (
+                              <p className="mt-0.5 text-xs font-medium text-[#7A542E]">
+                                {[item.variantName, item.residencyTier ? `${item.residencyTier} residency fee` : null]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </p>
+                            )}
                             <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-[#59524C]">
                               <Calendar className="h-3.5 w-3.5 text-[#B4520B]" />
                               <span>

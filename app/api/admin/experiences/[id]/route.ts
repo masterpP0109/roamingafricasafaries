@@ -3,19 +3,66 @@ import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import {
   BookingMode,
+  PriceDisplayMode,
+  PricingApprovalStatus,
+  PricingModel,
   PublishStatus,
   UserRole,
   VerificationStatus,
 } from "@prisma/client";
 import { canAccessFinance, requireStaffRole } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { calculateJourneyPackageTotals, isRateExpired } from "@/lib/pricing";
+
+const residencyItemSchema = z.object({
+  tier: z.enum(["ZIMBABWEAN", "SADC", "INTERNATIONAL"]),
+  label: z.string().min(1).max(120),
+  feeCents: z.number().int().min(0),
+  confirmed: z.boolean().default(false),
+  note: z.string().max(400).default(""),
+});
+
+const ageBandSchema = z.object({
+  label: z.string().min(1).max(120),
+  minAge: z.number().int().min(0).max(17),
+  maxAge: z.number().int().min(0).max(17),
+  percentOfAdult: z.number().int().min(0).max(100).default(100),
+  fixedPriceCents: z.number().int().min(0).nullable().optional(),
+  requiresConfirmation: z.boolean().default(true),
+  note: z.string().max(400).nullable().optional(),
+});
 
 const patchExpSchema = z.object({
   title: z.string().min(2).max(150).optional(),
   subtitle: z.string().min(2).max(240).optional(),
   shortDescription: z.string().min(5).optional(),
+  supplierId: z.string().nullable().optional(),
+  operatorName: z.string().trim().max(160).nullable().optional(),
+  supplierProductCode: z.string().trim().max(120).nullable().optional(),
+  sourceUrl: z.string().trim().max(300).nullable().optional(),
+  currency: z.string().trim().min(3).max(6).optional(),
   priceCents: z.number().int().min(0).nullable().optional(),
+  rackRateCents: z.number().int().min(0).nullable().optional(),
+  approvedSellingPriceCents: z.number().int().min(0).nullable().optional(),
+  priceDisplayMode: z.nativeEnum(PriceDisplayMode).optional(),
+  priceRangeMaxCents: z.number().int().min(0).nullable().optional(),
+  pricingModel: z.nativeEnum(PricingModel).optional(),
+  minGroupSize: z.number().int().min(1).max(100).optional(),
   supplierNetCents: z.number().int().min(0).nullable().optional(),
+  statutoryFeeCents: z.number().int().min(0).optional(),
+  compulsoryFeesConfirmed: z.boolean().optional(),
+  feeBreakdownNote: z.string().trim().max(800).nullable().optional(),
+  optionalChargesNote: z.string().trim().max(800).nullable().optional(),
+  pricingNote: z.string().trim().max(800).nullable().optional(),
+  residencyPricing: z.array(residencyItemSchema).nullable().optional(),
+  promoPriceCents: z.number().int().min(0).nullable().optional(),
+  promoValidFrom: z.string().datetime().nullable().optional(),
+  promoValidTo: z.string().datetime().nullable().optional(),
+  promoLabel: z.string().trim().max(240).nullable().optional(),
+  rateValidFrom: z.string().datetime().nullable().optional(),
+  rateValidTo: z.string().datetime().nullable().optional(),
+  pricingApprovalStatus: z.nativeEnum(PricingApprovalStatus).optional(),
+  pricingApprovalNotes: z.string().trim().max(1000).nullable().optional(),
   bookingMode: z.nativeEnum(BookingMode).optional(),
   status: z.nativeEnum(PublishStatus).optional(),
   minAge: z.number().int().min(0).optional(),
@@ -23,45 +70,218 @@ const patchExpSchema = z.object({
   accessibleFriendly: z.boolean().optional(),
   featuredImage: z.string().trim().optional(),
   galleryImages: z.array(z.string()).optional(),
-  operatorName: z.string().trim().max(160).nullable().optional(),
-  sourceUrl: z.string().trim().max(300).nullable().optional(),
   verificationStatus: z.nativeEnum(VerificationStatus).optional(),
-  internalNotes: z.string().trim().max(1000).nullable().optional(),
+  internalNotes: z.string().trim().max(2000).nullable().optional(),
   seoTitle: z.string().trim().max(160).nullable().optional(),
   seoDescription: z.string().trim().max(320).nullable().optional(),
+  ageBands: z.array(ageBandSchema).optional(),
 });
 
 export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireStaffRole([UserRole.ADMIN, UserRole.EDITOR]);
+  const auth = await requireStaffRole([UserRole.ADMIN, UserRole.EDITOR, UserRole.FINANCE]);
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
   const { id } = await context.params;
+  const existing = await db.experience.findUnique({ where: { id } });
+  if (!existing) {
+    return NextResponse.json({ error: "Experience not found" }, { status: 404 });
+  }
+
   const json = await request.json();
   const parsed = patchExpSchema.safeParse(json);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid update payload" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid update payload", issues: parsed.error.issues },
+      { status: 400 }
+    );
   }
 
-  const data = { ...parsed.data };
-  if (!canAccessFinance(auth.user.role)) {
+  const { ageBands, ...rawData } = parsed.data;
+  const data = { ...rawData };
+  const isFinance = canAccessFinance(auth.user.role);
+  if (!isFinance) {
     delete data.supplierNetCents;
+    delete data.pricingApprovalNotes;
   }
 
-  const updated = await db.experience.update({
-    where: { id },
-    data: {
-      ...data,
-      ...(data.verificationStatus === VerificationStatus.VERIFIED
-        ? { verifiedAt: new Date() }
+  // Enforce strict checkout gating before enabling INSTANT mode
+  const nextBookingMode = data.bookingMode ?? existing.bookingMode;
+  const nextApprovalStatus = data.pricingApprovalStatus ?? existing.pricingApprovalStatus;
+  const nextFeesConfirmed =
+    data.compulsoryFeesConfirmed ?? existing.compulsoryFeesConfirmed;
+  const nextSellingPrice =
+    data.approvedSellingPriceCents !== undefined
+      ? data.approvedSellingPriceCents
+      : existing.approvedSellingPriceCents;
+  const nextDisplayMode = data.priceDisplayMode ?? existing.priceDisplayMode;
+  const nextRateValidFrom =
+    data.rateValidFrom !== undefined
+      ? data.rateValidFrom
+        ? new Date(data.rateValidFrom)
+        : null
+      : existing.rateValidFrom;
+  const nextRateValidTo =
+    data.rateValidTo !== undefined
+      ? data.rateValidTo
+        ? new Date(data.rateValidTo)
+        : null
+      : existing.rateValidTo;
+
+  if (nextBookingMode === BookingMode.INSTANT) {
+    if (
+      nextApprovalStatus !== PricingApprovalStatus.APPROVED ||
+      !nextFeesConfirmed ||
+      !nextSellingPrice ||
+      nextSellingPrice <= 0 ||
+      nextDisplayMode === PriceDisplayMode.ON_REQUEST ||
+      nextDisplayMode === PriceDisplayMode.RANGE ||
+      isRateExpired(nextRateValidFrom, nextRateValidTo, null)
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Cannot enable INSTANT automated checkout until pricing is APPROVED, compulsory fees are confirmed, an approved selling price > $0 is set (fixed/from), and rate validity has not expired.",
+        },
+        { status: 409 }
+      );
+    }
+  }
+
+  const updatePayload: Record<string, unknown> = {
+    ...data,
+    ...(data.promoValidFrom !== undefined
+      ? { promoValidFrom: data.promoValidFrom ? new Date(data.promoValidFrom) : null }
+      : {}),
+    ...(data.promoValidTo !== undefined
+      ? { promoValidTo: data.promoValidTo ? new Date(data.promoValidTo) : null }
+      : {}),
+    ...(data.rateValidFrom !== undefined
+      ? { rateValidFrom: data.rateValidFrom ? new Date(data.rateValidFrom) : null }
+      : {}),
+    ...(data.rateValidTo !== undefined
+      ? { rateValidTo: data.rateValidTo ? new Date(data.rateValidTo) : null }
+      : {}),
+    ...(data.residencyPricing !== undefined
+      ? { residencyPricing: data.residencyPricing ?? undefined }
+      : {}),
+    ...(data.verificationStatus === VerificationStatus.VERIFIED
+      ? { verifiedAt: new Date() }
+      : {}),
+    ...(data.priceCents !== undefined ||
+    data.approvedSellingPriceCents !== undefined ||
+    data.rackRateCents !== undefined
+      ? { pricingVerifiedAt: new Date() }
+      : {}),
+    ...(data.pricingApprovalStatus === PricingApprovalStatus.APPROVED
+      ? {
+          pricingApprovedAt: new Date(),
+          pricingApprovedBy: auth.user.email,
+        }
+      : data.pricingApprovalStatus
+        ? {
+            pricingApprovedAt: null,
+            pricingApprovedBy: null,
+          }
         : {}),
-      ...(data.priceCents !== undefined ? { pricingVerifiedAt: new Date() } : {}),
+  };
+
+  // Sync priceCents to approvedSellingPriceCents when approved & selling price provided
+  if (
+    nextApprovalStatus === PricingApprovalStatus.APPROVED &&
+    typeof nextSellingPrice === "number" &&
+    nextSellingPrice > 0 &&
+    data.priceCents === undefined
+  ) {
+    updatePayload.priceCents = nextSellingPrice;
+  }
+
+  const updated = await db.$transaction(async (tx) => {
+    const exp = await tx.experience.update({
+      where: { id },
+      data: updatePayload,
+    });
+
+    if (Array.isArray(ageBands)) {
+      await tx.ageBand.deleteMany({ where: { experienceId: id } });
+      if (ageBands.length > 0) {
+        await tx.ageBand.createMany({
+          data: ageBands.map((b) => ({
+            experienceId: id,
+            label: b.label,
+            minAge: b.minAge,
+            maxAge: b.maxAge,
+            percentOfAdult: b.percentOfAdult,
+            fixedPriceCents: b.fixedPriceCents ?? null,
+            requiresConfirmation: b.requiresConfirmation,
+            note: b.note ?? null,
+          })),
+        });
+      }
+    }
+
+    return exp;
+  });
+
+  // Recalculate affected SafariJourneys whose itinerary items reference this experience
+  const affectedJourneys = await db.safariJourney.findMany({
+    where: {
+      days: {
+        some: {
+          items: {
+            some: { experienceId: id },
+          },
+        },
+      },
+    },
+    include: {
+      days: {
+        include: {
+          items: {
+            include: {
+              experience: {
+                select: {
+                  slug: true,
+                  title: true,
+                  priceCents: true,
+                  approvedSellingPriceCents: true,
+                  pricingApprovalStatus: true,
+                  statutoryFeeCents: true,
+                  compulsoryFeesConfirmed: true,
+                },
+              },
+            },
+          },
+        },
+      },
     },
   });
+
+  for (const journey of affectedJourneys) {
+    const components = journey.days.flatMap((day) =>
+      day.items
+        .filter((item) => item.experience)
+        .map((item) => ({
+          slug: item.experience!.slug,
+          title: item.experience!.title,
+          priceCents: item.experience!.priceCents,
+          approvedSellingPriceCents: item.experience!.approvedSellingPriceCents,
+          pricingApprovalStatus: item.experience!.pricingApprovalStatus,
+          statutoryFeeCents: item.experience!.statutoryFeeCents,
+          compulsoryFeesConfirmed: item.experience!.compulsoryFeesConfirmed,
+          isOptional: item.isOptional,
+        }))
+    );
+    const recalc = calculateJourneyPackageTotals(components);
+    await db.safariJourney.update({
+      where: { id: journey.id },
+      data: { indicativePriceCents: recalc.indicativePackageTotalCents },
+    });
+  }
 
   await db.$transaction([
     db.contentRevision.create({
@@ -70,14 +290,17 @@ export async function PATCH(
         entityId: updated.id,
         snapshot: updated as object,
         changedBy: auth.user.id,
-        note: "Updated via Admin CMS",
+        note: "Updated pricing & details via Admin CMS",
       },
     }),
     db.auditLog.create({
       data: {
         actorId: auth.user.id,
         actorEmail: auth.user.email,
-        action: "EXPERIENCE_UPDATED",
+        action:
+          data.pricingApprovalStatus === PricingApprovalStatus.APPROVED
+            ? "EXPERIENCE_PRICING_APPROVED"
+            : "EXPERIENCE_UPDATED",
         entityType: "Experience",
         entityId: updated.id,
         details: data as object,
@@ -87,5 +310,21 @@ export async function PATCH(
 
   revalidateTag("experiences", "max");
   revalidateTag(`experience-${updated.slug}`, "max");
-  return NextResponse.json({ experience: updated });
+  if (affectedJourneys.length > 0) {
+    revalidateTag("journeys", "max");
+    for (const j of affectedJourneys) {
+      revalidateTag(`journey-${j.slug}`, "max");
+    }
+  }
+
+  return NextResponse.json({
+    experience: isFinance
+      ? updated
+      : {
+          ...updated,
+          supplierNetCents: undefined,
+          internalNotes: undefined,
+          pricingApprovalNotes: undefined,
+        },
+  });
 }

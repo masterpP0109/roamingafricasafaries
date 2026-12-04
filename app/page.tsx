@@ -10,6 +10,7 @@ import {
   Waves,
 } from "lucide-react";
 import {
+  getCachedPricingReferenceIso,
   getPublicGuides,
   getPublishedAccommodations,
   getPublishedDestinations,
@@ -107,6 +108,7 @@ export default async function HomePage() {
     galleryAssets,
     reviews,
     guides,
+    pricingReferenceIso,
   ] = await Promise.all([
     getPublishedDestinations(),
     getPublishedExperiences(),
@@ -115,6 +117,7 @@ export default async function HomePage() {
     getPublishedGalleryAssets(),
     getPublishedVerifiedReviews(),
     getPublicGuides(),
+    getCachedPricingReferenceIso(),
   ]);
 
   const featuredExperiences =
@@ -355,6 +358,16 @@ export default async function HomePage() {
                 destinationName={exp.destination.name}
                 durationLabel={exp.durationLabel}
                 priceCents={exp.priceCents}
+                approvedSellingPriceCents={exp.approvedSellingPriceCents}
+                priceDisplayMode={exp.priceDisplayMode}
+                priceRangeMaxCents={exp.priceRangeMaxCents}
+                pricingModel={exp.pricingModel}
+                statutoryFeeCents={exp.statutoryFeeCents}
+                compulsoryFeesConfirmed={exp.compulsoryFeesConfirmed}
+                promoPriceCents={exp.promoPriceCents}
+                promoValidFrom={exp.promoValidFrom}
+                promoValidTo={exp.promoValidTo}
+                referenceIso={pricingReferenceIso}
                 shortDescription={exp.shortDescription}
                 featuredImage={exp.featuredImage}
                 minAge={exp.minAge}
