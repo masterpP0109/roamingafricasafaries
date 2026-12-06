@@ -5,6 +5,7 @@ import {
   getPublishedDestinations,
   getPublishedExperiences,
 } from "@/lib/data/public";
+import { getSiteCmsConfig } from "@/lib/site-cms";
 import { ExperiencesDirectoryClient } from "@/components/experiences/ExperiencesDirectoryClient";
 import { PageHero } from "@/components/ui/PageHero";
 
@@ -48,19 +49,22 @@ async function ExperiencesLoader({
   );
 }
 
-export default function ExperiencesPage({
+export default async function ExperiencesPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const siteCms = await getSiteCmsConfig();
+  const hero = siteCms.content.pages.experiences;
+
   return (
     <div className="bg-[#F3ECE0]">
       <PageHero
-        eyebrow="Air · Land · Water"
-        title="Find Your Next Adventure"
-        description="Discover extraordinary experiences across Victoria Falls, the Zambezi and Chobe. From thrilling adventures to peaceful wildlife encounters, find something that inspires you."
-        image="/images/Experiences/White Water Rafting_/whitewater-rafting-images-2.jpg"
-        imageAlt="White-water rafting through dramatic basalt rapids below Victoria Falls"
+        eyebrow={hero.eyebrow}
+        title={hero.title}
+        description={hero.description}
+        image={hero.image}
+        imageAlt={hero.imageAlt}
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Experiences" }]}
       />
 

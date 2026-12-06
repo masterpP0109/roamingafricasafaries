@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { useSaved } from "@/components/saved/SavedProvider";
+import { useSiteContent } from "@/components/site-cms/SiteMediaProvider";
 import { BrandMark } from "@/components/ui/BrandMark";
 
 const PRIMARY_NAV = [
@@ -26,6 +27,7 @@ const PRIMARY_NAV = [
 export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
   const pathname = usePathname();
   const { items, basketItems } = useSaved();
+  const { brand } = useSiteContent();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -40,13 +42,13 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
   return (
     <header className="sticky top-0 z-40 border-b border-[#E5DAC9] bg-[#FAF6EE]/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-1.5 sm:px-6 sm:py-2 lg:px-8">
-        <Link href="/" aria-label="Roaming Africa Safaris Home" className="shrink-0">
+        <Link href="/" aria-label={`${brand.displayName} Home`} className="shrink-0">
           <BrandMark variant="light" size="xl" showText={false} />
         </Link>
 
         {isCheckoutOrQuote ? (
           <div className="flex items-center gap-4 text-xs text-[#59524C]">
-            <span className="hidden sm:inline">Victoria Falls Travel Specialists</span>
+            <span className="hidden sm:inline">{brand.headerSpecialistLabel}</span>
             <Link
               href="/contact"
               className="border border-[#E5DAC9] bg-white px-3 py-1.5 font-semibold text-[#161412] hover:border-[#D96B16]"
@@ -134,7 +136,7 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
                 className="inline-flex h-9 items-center gap-2 bg-[#D96B16] px-4 text-xs font-semibold tracking-wider text-white uppercase transition-colors hover:bg-[#B4520B]"
               >
                 <Compass className="h-3.5 w-3.5" />
-                <span>Plan Safari</span>
+                <span>{brand.headerCtaLabel}</span>
               </Link>
             </div>
 
@@ -163,7 +165,7 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
                 href="/plan-my-safari"
                 className="bg-[#D96B16] px-3 py-2.5 text-[11px] font-semibold tracking-wider text-white uppercase"
               >
-                Plan Safari
+                {brand.headerCtaLabel}
               </Link>
               <button
                 type="button"

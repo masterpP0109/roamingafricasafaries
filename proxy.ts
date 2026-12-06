@@ -11,7 +11,7 @@ const PRIVATE_PREFIXES = [
   "/api",
 ];
 
-const SAFE_IMAGE_PATH_RE = /\.(jpg|jpeg|png|webp|avif|gif|svg|mp4|pdf)$/i;
+const SAFE_IMAGE_PATH_RE = /\.(jpg|jpeg|png|webp|avif|gif|svg|mp4|webm|pdf)$/i;
 
 const DEV_EVAL_DIRECTIVE =
   process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'";
@@ -20,7 +20,8 @@ const CSP_HEADER = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${DEV_EVAL_DIRECTIVE} https://challenges.cloudflare.com https://www.googletagmanager.com https://vercel.live`,
   "style-src 'self' 'unsafe-inline' https://vercel.live",
-  "img-src 'self' data: blob: https://www.paynow.co.zw https://challenges.cloudflare.com https://vercel.live https://vercel.com",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
   "font-src 'self' data: https://fonts.gstatic.com https://assets.vercel.com",
   "frame-src 'self' https://challenges.cloudflare.com https://vercel.live",
   "connect-src 'self' https://challenges.cloudflare.com https://www.google-analytics.com https://region1.google-analytics.com https://vercel.live wss://ws-us3.pusher.com",
@@ -60,7 +61,10 @@ export function proxy(request: NextRequest) {
     "camera=(), microphone=(), geolocation=()"
   );
 
-  if (PRIVATE_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+  if (
+    PRIVATE_PREFIXES.some((prefix) => pathname.startsWith(prefix)) &&
+    !pathname.startsWith("/api/media/")
+  ) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     response.headers.set("Cache-Control", "private, no-store, max-age=0");
   }

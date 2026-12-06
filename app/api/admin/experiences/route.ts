@@ -125,7 +125,8 @@ export async function POST(request: NextRequest) {
       }),
     ]);
 
-    revalidateTag("experiences", "max");
+    revalidateTag("experiences", { expire: 0 });
+    revalidateTag("site-cms", { expire: 0 });
     return NextResponse.json({ experience: exp }, { status: 201 });
   } catch (err) {
     console.error("Create experience error:", err);

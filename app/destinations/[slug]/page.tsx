@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/CmsImage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -307,6 +307,9 @@ async function DestinationContent({
                   locationLabel={acc.locationLabel}
                   starRatingLabel={acc.starRatingLabel}
                   description={acc.description}
+                  startingPriceCents={acc.startingPriceCents}
+                  priceUnitLabel={acc.priceUnitLabel}
+                  priceGuideNote={acc.priceGuideNote}
                   featuredImage={acc.featuredImage}
                   amenities={acc.amenities}
                   destinationName={dest.name}

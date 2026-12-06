@@ -36,6 +36,17 @@ const patchExpSchema = z.object({
   title: z.string().min(2).max(150).optional(),
   subtitle: z.string().min(2).max(240).optional(),
   shortDescription: z.string().min(5).optional(),
+  overview: z.string().min(5).optional(),
+  whySpecial: z.string().min(5).optional(),
+  durationLabel: z.string().min(2).max(120).optional(),
+  departureSchedule: z.string().min(2).max(240).optional(),
+  seasonalAvailability: z.string().min(2).max(240).optional(),
+  highlights: z.array(z.string()).optional(),
+  inclusions: z.array(z.string()).optional(),
+  exclusions: z.array(z.string()).optional(),
+  practicalInfo: z.string().min(2).optional(),
+  isFeatured: z.boolean().optional(),
+  sortOrder: z.number().int().min(0).optional(),
   supplierId: z.string().nullable().optional(),
   operatorName: z.string().trim().max(160).nullable().optional(),
   supplierProductCode: z.string().trim().max(120).nullable().optional(),
@@ -308,12 +319,13 @@ export async function PATCH(
     }),
   ]);
 
-  revalidateTag("experiences", "max");
-  revalidateTag(`experience-${updated.slug}`, "max");
+  revalidateTag("experiences", { expire: 0 });
+  revalidateTag(`experience-${updated.slug}`, { expire: 0 });
+  revalidateTag("site-cms", { expire: 0 });
   if (affectedJourneys.length > 0) {
-    revalidateTag("journeys", "max");
+    revalidateTag("journeys", { expire: 0 });
     for (const j of affectedJourneys) {
-      revalidateTag(`journey-${j.slug}`, "max");
+      revalidateTag(`journey-${j.slug}`, { expire: 0 });
     }
   }
 

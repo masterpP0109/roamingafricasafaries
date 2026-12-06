@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublishedDestinations } from "@/lib/data/public";
+import { getSiteCmsConfig } from "@/lib/site-cms";
 import { DestinationCard } from "@/components/cards/DestinationCard";
 import { PageHero } from "@/components/ui/PageHero";
 
@@ -11,16 +12,20 @@ export const metadata: Metadata = {
 };
 
 export default async function DestinationsPage() {
-  const destinations = await getPublishedDestinations();
+  const [destinations, siteCms] = await Promise.all([
+    getPublishedDestinations(),
+    getSiteCmsConfig(),
+  ]);
+  const hero = siteCms.content.pages.destinations;
 
   return (
     <div className="bg-[#F3ECE0]">
       <PageHero
-        eyebrow="Destinations"
-        title="Discover the Heart of Africa"
-        description="Explore breathtaking landscapes, abundant wildlife and extraordinary destinations across Zimbabwe and Botswana."
-        image="/images/Experiences/Flight of Angels/Heli-8-scaled.jpg"
-        imageAlt="Aerial panorama of Victoria Falls, Batoka Gorge, Victoria Falls Bridge, and the Zambezi River"
+        eyebrow={hero.eyebrow}
+        title={hero.title}
+        description={hero.description}
+        image={hero.image}
+        imageAlt={hero.imageAlt}
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Destinations" }]}
       />
 

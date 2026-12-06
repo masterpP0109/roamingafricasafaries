@@ -8,10 +8,23 @@ import { db } from "@/lib/db";
 const patchJourneySchema = z.object({
   title: z.string().trim().min(3).max(180).optional(),
   subtitle: z.string().trim().min(3).max(240).optional(),
+  durationDays: z.number().int().min(1).max(60).optional(),
+  durationNights: z.number().int().min(0).max(59).optional(),
+  travelStyle: z.string().trim().min(2).max(120).optional(),
+  startLocation: z.string().trim().min(2).max(160).optional(),
+  endLocation: z.string().trim().min(2).max(160).optional(),
   overview: z.string().trim().min(10).optional(),
+  routeOverview: z.string().trim().min(2).optional(),
+  highlights: z.array(z.string()).optional(),
+  inclusions: z.array(z.string()).optional(),
+  exclusions: z.array(z.string()).optional(),
+  seasonalNotes: z.string().trim().optional(),
   pricingNote: z.string().trim().optional(),
   indicativePriceCents: z.number().int().min(0).nullable().optional(),
   isIndicativeOnly: z.boolean().optional(),
+  bookingConditions: z.string().trim().optional(),
+  featuredImage: z.string().trim().optional(),
+  galleryImages: z.array(z.string()).optional(),
   status: z.nativeEnum(PublishStatus).optional(),
   isFeatured: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
@@ -38,8 +51,9 @@ export async function PATCH(
     data: parsed.data,
   });
 
-  revalidateTag("journeys", "max");
-  revalidateTag(`journey-${updated.slug}`, "max");
+  revalidateTag("journeys", { expire: 0 });
+  revalidateTag(`journey-${updated.slug}`, { expire: 0 });
+  revalidateTag("site-cms", { expire: 0 });
   return NextResponse.json({ journey: updated });
 }
 
@@ -129,6 +143,26 @@ export async function POST(
     },
   });
 
-  revalidateTag("journeys", "max");
+  revalidateTag("journeys", { expire: 0 });
   return NextResponse.json({ journey: copy }, { status: 201 });
+}
+
+export async function DELETE(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireStaffRole([UserRole.ADMIN]);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
+  const { id } = await params;
+  const archived = await db.safariJourney.update({
+    where: { id },
+    data: { status: PublishStatus.ARCHIVED },
+  });
+
+  revalidateTag("journeys", { expire: 0 });
+  revalidateTag(`journey-${archived.slug}`, { expire: 0 });
+  return NextResponse.json({ ok: true });
 }

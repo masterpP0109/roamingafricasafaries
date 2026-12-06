@@ -30,6 +30,7 @@ import {
 import { recordAnalyticsEvent } from "@/lib/analytics";
 import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
 import { TURNSTILE_ACTIONS, verifyTurnstileFromRequest } from "@/lib/turnstile";
+import { getSiteWorkflowControls } from "@/lib/site-cms";
 
 const checkoutSchema = z.object({
   idempotencyKey: z.string().min(8).max(120),
@@ -105,6 +106,14 @@ export async function POST(request: NextRequest) {
         redirectUrl: existingAttempt.redirectUrl,
         instructions: existingAttempt.instructions,
       });
+    }
+
+    const workflow = await getSiteWorkflowControls();
+    if (!workflow.onlinePaymentsEnabled) {
+      return NextResponse.json(
+        { error: "Online payment initiation is temporarily unavailable." },
+        { status: 503 }
+      );
     }
 
     const adapter = getPaymentAdapter(d.provider);

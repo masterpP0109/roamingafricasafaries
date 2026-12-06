@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   images: {
     formats: ["image/avif", "image/webp"],
+    localPatterns: [{ pathname: "/images/**" }, { pathname: "/api/media/**" }],
+    remotePatterns: [{ protocol: "https", hostname: "**" }],
   },
   turbopack: {
     rules: {

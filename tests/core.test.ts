@@ -28,6 +28,10 @@ import {
   EXPERIENCE_CATALOG_LIST,
   EXPERIENCE_PRICING_CATALOG,
 } from "../lib/experience-pricing-catalog";
+import {
+  DEFAULT_SITE_FRONTEND_CONTENT,
+  normalizeSiteFrontendContent,
+} from "../lib/site-content";
 import { recommendFromCompass } from "../lib/recommendations";
 import { hashToken, timingSafeTokenMatch } from "../lib/auth";
 import { generatePaynowHash, verifyPaynowHash } from "../lib/payments/paynow";
@@ -428,35 +432,37 @@ test("DPO Pay XML builder and verifyToken response parser handle approved and de
   assert.equal(failResp.paid, false);
 });
 
-test("Every local media path referenced across catalogs exists on disk with a safe image extension", () => {
-  const allowedExt = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
-  const urls = new Set<string>();
+test("Every local media path referenced across catalogs exists on disk with a safe image or video extension", () => {
+  const allowedImageExt = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
+  const allowedVideoExt = new Set([".mp4", ".webm"]);
+  const urls = new Map<string, "IMAGE" | "VIDEO">();
 
   for (const exp of Object.values(EXPERIENCE_MEDIA_MAP)) {
-    urls.add(exp.featuredImage);
-    for (const g of exp.galleryImages) urls.add(g);
+    urls.set(exp.featuredImage, "IMAGE");
+    for (const g of exp.galleryImages) urls.set(g, "IMAGE");
   }
   for (const extra of EXTRA_EXPERIENCES_SEED) {
-    urls.add(extra.featuredImage);
-    for (const g of extra.galleryImages) urls.add(g);
+    urls.set(extra.featuredImage, "IMAGE");
+    for (const g of extra.galleryImages) urls.set(g, "IMAGE");
   }
   for (const acc of ACCOMMODATION_SEED_DATA) {
-    urls.add(acc.featuredImage);
-    for (const g of acc.galleryImages) urls.add(g);
+    urls.set(acc.featuredImage, "IMAGE");
+    for (const g of acc.galleryImages) urls.set(g, "IMAGE");
     for (const rm of acc.rooms) {
-      urls.add(rm.featuredImage);
-      for (const g of rm.galleryImages) urls.add(g);
+      urls.set(rm.featuredImage, "IMAGE");
+      for (const g of rm.galleryImages) urls.set(g, "IMAGE");
     }
   }
   for (const item of GALLERY_SEED_ITEMS) {
-    urls.add(item.url);
+    urls.set(item.url, item.mediaType ?? "IMAGE");
   }
 
-  for (const url of urls) {
+  for (const [url, kind] of urls.entries()) {
     assert.equal(url.startsWith("/images/"), true, `Expected /images/ prefix: ${url}`);
     assert.equal(/[&+#]/.test(url), false, `URL-unsafe character (&, +, #) in path: ${url}`);
     const ext = path.extname(url).toLowerCase();
-    assert.equal(allowedExt.has(ext), true, `Disallowed extension for ${url}`);
+    const allowedSet = kind === "VIDEO" ? allowedVideoExt : allowedImageExt;
+    assert.equal(allowedSet.has(ext), true, `Disallowed ${kind} extension for ${url}`);
     const diskPath = path.join(process.cwd(), "public", url.slice(1));
     assert.equal(fs.existsSync(diskPath), true, `Missing local asset on disk: ${diskPath}`);
   }
@@ -1058,4 +1064,49 @@ test("Server payment gate blocks unapproved, unconfirmed-fee, expired-2027, and 
   assert.equal(publicSource.includes("supplierNetCents: true"), false);
   assert.equal(publicSource.includes("pricingApprovalNotes: true"), false);
   assert.equal(formatUsdWithPrefix(32802), "US$328.02");
+});
+
+test("Gallery video catalog seeds all 12 verified MP4 files, accommodations include Outbound Holidays pricing, and site content CMS normalizer preserves defaults", () => {
+  const videos = GALLERY_SEED_ITEMS.filter((i) => i.mediaType === "VIDEO");
+  assert.equal(videos.length, 12);
+  assert.equal(videos.some((v) => v.isFeatured), true);
+
+  assert.equal(ACCOMMODATION_SEED_DATA.length, 12);
+  for (const acc of ACCOMMODATION_SEED_DATA) {
+    assert.equal(
+      typeof acc.startingPriceCents === "number" && acc.startingPriceCents > 0,
+      true,
+      `Missing startingPriceCents for ${acc.slug}`
+    );
+    assert.equal(
+      Boolean(acc.priceUnitLabel && acc.priceUnitLabel.trim().length > 0),
+      true,
+      `Missing priceUnitLabel for ${acc.slug}`
+    );
+    for (const rm of acc.rooms) {
+      assert.equal(
+        typeof rm.priceCents === "number" && rm.priceCents > 0,
+        true,
+        `Missing room priceCents for ${acc.slug}/${rm.slug}`
+      );
+    }
+  }
+
+  const normalized = normalizeSiteFrontendContent({
+    brand: { email: "desk@roamingafricansafaris.co.zw" },
+    home: {
+      hero: { title: "Custom Safari Headline" },
+    },
+  });
+  assert.equal(normalized.brand.email, "desk@roamingafricansafaris.co.zw");
+  assert.equal(normalized.brand.displayName, DEFAULT_SITE_FRONTEND_CONTENT.brand.displayName);
+  assert.equal(normalized.home.hero.title, "Custom Safari Headline");
+  assert.equal(
+    normalized.home.hero.primaryCtaLabel,
+    DEFAULT_SITE_FRONTEND_CONTENT.home.hero.primaryCtaLabel
+  );
+  assert.equal(
+    normalized.pages.about.heading,
+    DEFAULT_SITE_FRONTEND_CONTENT.pages.about.heading
+  );
 });

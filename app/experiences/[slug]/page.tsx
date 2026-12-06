@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/CmsImage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Check, Clock, MapPin, ShieldAlert, Users, X } from "lucide-react";

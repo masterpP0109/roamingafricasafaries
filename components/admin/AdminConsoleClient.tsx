@@ -9,10 +9,18 @@ import { BrandMark } from "@/components/ui/BrandMark";
 import { PaymentRequestsPanel } from "@/components/admin/PaymentRequestsPanel";
 import { AccommodationsAdminPanel } from "@/components/admin/AccommodationsAdminPanel";
 import { GalleryAdminPanel } from "@/components/admin/GalleryAdminPanel";
+import { SiteCmsAdminPanel } from "@/components/admin/SiteCmsAdminPanel";
 import {
   ExperiencesPricingAdminPanel,
   type AdminExperienceRow,
 } from "@/components/admin/ExperiencesPricingAdminPanel";
+import {
+  DestinationsAdminPanel,
+  JournalAdminPanel,
+  JourneysAdminPanel,
+  ReviewsAdminPanel,
+  SuppliersAdminPanel,
+} from "@/components/admin/CatalogCmsPanels";
 
 type StaffUser = {
   id: string;
@@ -34,6 +42,7 @@ type TabKey =
   | "DESTINATIONS"
   | "JOURNEYS"
   | "GALLERY"
+  | "SITE_CMS"
   | "SUPPLIERS"
   | "JOURNAL"
   | "REVIEWS"
@@ -97,6 +106,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
       DESTINATIONS: "/api/admin/destinations",
       JOURNEYS: "/api/admin/journeys",
       GALLERY: "/api/admin/gallery",
+      SITE_CMS: "/api/admin/site-cms",
       SUPPLIERS: "/api/admin/suppliers",
       JOURNAL: "/api/admin/journal",
       REVIEWS: "/api/admin/reviews",
@@ -126,7 +136,12 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
   };
 
   async function loadTab(t: TabKey) {
-    if (t === "PAYMENT_LINKS" || t === "ACCOMMODATIONS" || t === "GALLERY") {
+    if (
+      t === "PAYMENT_LINKS" ||
+      t === "ACCOMMODATIONS" ||
+      t === "GALLERY" ||
+      t === "SITE_CMS"
+    ) {
       return;
     }
     setBusy(true);
@@ -140,7 +155,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
   }
 
   useEffect(() => {
-    if (tab === "ACCOMMODATIONS") {
+    if (tab === "ACCOMMODATIONS" || tab === "EXPERIENCES") {
       fetch("/api/admin/destinations")
         .then(async (r) => (r.ok ? ((await r.json()) as Record<string, unknown>) : null))
         .then((d) => {
@@ -151,7 +166,8 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
     if (
       tab === "PAYMENT_LINKS" ||
       tab === "ACCOMMODATIONS" ||
-      tab === "GALLERY"
+      tab === "GALLERY" ||
+      tab === "SITE_CMS"
     ) {
       return;
     }
@@ -427,6 +443,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
     { key: "DESTINATIONS", label: "Destinations", show: true },
     { key: "JOURNEYS", label: "Packages", show: true },
     { key: "GALLERY", label: "Gallery", show: true },
+    { key: "SITE_CMS", label: "Website & Workflows", show: user.role === "ADMIN" },
     { key: "SUPPLIERS", label: "Suppliers", show: user.role !== "EDITOR" },
     { key: "JOURNAL", label: "Travel Journal", show: isEditorOrAdmin },
     { key: "REVIEWS", label: "Reviews", show: isEditorOrAdmin },
@@ -598,6 +615,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
         )}
 
         {tab === "GALLERY" && <GalleryAdminPanel canEdit={isEditorOrAdmin} />}
+        {tab === "SITE_CMS" && user.role === "ADMIN" && <SiteCmsAdminPanel />}
 
         {tab === "ENQUIRIES" && (
           <div className="space-y-4">
@@ -867,6 +885,10 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
         {tab === "EXPERIENCES" && (
           <ExperiencesPricingAdminPanel
             experiences={experiences as unknown as AdminExperienceRow[]}
+            destinations={destinations.map((d) => ({
+              id: String(d.id),
+              name: String(d.name),
+            }))}
             canEdit={isEditorOrAdmin || isFinanceOrAdmin}
             isFinanceOrAdmin={isFinanceOrAdmin}
             onRefresh={() => void loadTab("EXPERIENCES")}
@@ -875,120 +897,48 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
         )}
 
         {tab === "DESTINATIONS" && (
-          <div className="space-y-3">
-            {destinations.map((d) => (
-              <div key={String(d.id)} className="border border-[#E5DAC9] bg-[#FAF6EE] p-4">
-                <p className="font-editorial text-2xl font-semibold text-[#161412]">
-                  {String(d.name)} ({String(d.country)})
-                </p>
-                <p className="text-xs text-[#59524C]">{String(d.shortDescription)}</p>
-              </div>
-            ))}
-          </div>
+          <DestinationsAdminPanel
+            destinations={destinations}
+            canEdit={isEditorOrAdmin}
+            onRefresh={() => void loadTab("DESTINATIONS")}
+            onNotice={(msg) => setNotice(msg)}
+          />
         )}
 
         {tab === "JOURNEYS" && (
-          <div className="space-y-3">
-            {journeys.map((j) => (
-              <div
-                key={String(j.id)}
-                className="flex flex-wrap items-center justify-between gap-4 border border-[#E5DAC9] bg-[#FAF6EE] p-4"
-              >
-                <div>
-                  <p className="text-xs font-semibold text-[#B4520B] uppercase">
-                    {String(j.status)} · {String(j.durationDays)} days /{" "}
-                    {String(j.durationNights)} nights
-                  </p>
-                  <p className="font-editorial text-2xl font-semibold text-[#161412]">
-                    {String(j.title)}
-                  </p>
-                  <p className="text-xs text-[#59524C]">{String(j.pricingNote)}</p>
-                </div>
-                {isEditorOrAdmin && (
-                  <div className="flex flex-wrap gap-2 text-xs">
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const next =
-                          String(j.status) === "PUBLISHED" ? "DRAFT" : "PUBLISHED";
-                        const r = await fetch(`/api/admin/journeys/${String(j.id)}`, {
-                          method: "PATCH",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ status: next }),
-                        });
-                        if (r.ok) {
-                          setNotice(`Package updated to ${next}.`);
-                          void loadTab("JOURNEYS");
-                        }
-                      }}
-                      className="border border-[#161412] bg-white px-3 py-1.5 font-semibold uppercase"
-                    >
-                      {String(j.status) === "PUBLISHED" ? "Unpublish" : "Publish"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const r = await fetch(`/api/admin/journeys/${String(j.id)}`, {
-                          method: "POST",
-                        });
-                        if (r.ok) {
-                          setNotice("Package duplicated as draft.");
-                          void loadTab("JOURNEYS");
-                        }
-                      }}
-                      className="bg-[#161412] px-3 py-1.5 font-semibold text-[#FAF6EE] uppercase"
-                    >
-                      Duplicate
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
+          <JourneysAdminPanel
+            journeys={journeys}
+            canEdit={isEditorOrAdmin}
+            onRefresh={() => void loadTab("JOURNEYS")}
+            onNotice={(msg) => setNotice(msg)}
+          />
         )}
 
         {tab === "SUPPLIERS" && (
-          <div className="space-y-3">
-            {suppliers.map((s) => (
-              <div key={String(s.id)} className="border border-[#E5DAC9] bg-[#FAF6EE] p-4 text-sm">
-                <p className="font-semibold text-[#161412]">{String(s.name)}</p>
-                <p className="text-xs text-[#59524C]">
-                  Status: {String(s.verificationStatus)} · {String(s.internalNotes || "")}
-                </p>
-              </div>
-            ))}
-          </div>
+          <SuppliersAdminPanel
+            suppliers={suppliers}
+            canEdit={isFinanceOrAdmin}
+            onRefresh={() => void loadTab("SUPPLIERS")}
+            onNotice={(msg) => setNotice(msg)}
+          />
         )}
 
         {tab === "JOURNAL" && (
-          <div className="space-y-3">
-            {articles.map((a) => (
-              <div key={String(a.id)} className="border border-[#E5DAC9] bg-[#FAF6EE] p-4">
-                <p className="text-xs text-[#B4520B] uppercase">{String(a.category)}</p>
-                <p className="font-editorial text-2xl font-semibold text-[#161412]">
-                  {String(a.title)}
-                </p>
-              </div>
-            ))}
-          </div>
+          <JournalAdminPanel
+            articles={articles}
+            canEdit={isEditorOrAdmin}
+            onRefresh={() => void loadTab("JOURNAL")}
+            onNotice={(msg) => setNotice(msg)}
+          />
         )}
 
         {tab === "REVIEWS" && (
-          <div className="space-y-3">
-            {reviews.length === 0 ? (
-              <p className="border border-[#E5DAC9] bg-[#FAF6EE] p-6 text-sm text-[#59524C]">
-                No verified reviews stored yet. Add verified reviews with source links via{" "}
-                <code>POST /api/admin/reviews</code>.
-              </p>
-            ) : (
-              reviews.map((r) => (
-                <div key={String(r.id)} className="border border-[#E5DAC9] bg-[#FAF6EE] p-4 text-sm">
-                  <p className="font-semibold">{String(r.guestName)}</p>
-                  <p className="text-xs text-[#59524C]">{String(r.quote)}</p>
-                </div>
-              ))
-            )}
-          </div>
+          <ReviewsAdminPanel
+            reviews={reviews}
+            canEdit={isEditorOrAdmin}
+            onRefresh={() => void loadTab("REVIEWS")}
+            onNotice={(msg) => setNotice(msg)}
+          />
         )}
 
         {tab === "NOTIFICATIONS" && (

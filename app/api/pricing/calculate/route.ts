@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { calculateExperiencePrice, PricingValidationError } from "@/lib/pricing";
+import { getSiteWorkflowControls } from "@/lib/site-cms";
 
 const calcSchema = z.object({
   experienceId: z.string().min(1),
@@ -81,14 +82,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Experience not found" }, { status: 404 });
     }
 
-    const policySetting = await db.siteSetting.findUnique({
-      where: { key: "commercial_policy" },
-    });
-    const depositPercent =
-      typeof (policySetting?.value as { defaultDepositPercent?: number } | null)
-        ?.defaultDepositPercent === "number"
-        ? (policySetting?.value as { defaultDepositPercent: number }).defaultDepositPercent
-        : 30;
+    const { defaultDepositPercent: depositPercent } = await getSiteWorkflowControls();
 
     const calculation = calculateExperiencePrice(experience, {
       adultsCount: parsed.data.adultsCount,

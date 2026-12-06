@@ -17,7 +17,9 @@ const createRoomSchema = z.object({
   amenities: z.array(z.string()).default([]),
   featuredImage: z.string().trim().optional().nullable(),
   galleryImages: z.array(z.string()).default([]),
+  priceCents: z.number().int().min(0).optional().nullable(),
   indicativePriceNote: z.string().trim().max(200).optional().nullable(),
+  sortOrder: z.number().int().min(0).optional(),
 });
 
 const patchRoomSchema = z.object({
@@ -27,9 +29,14 @@ const patchRoomSchema = z.object({
   description: z.string().trim().min(5).optional(),
   bedConfiguration: z.string().trim().min(2).max(160).optional(),
   maxOccupancy: z.number().int().min(1).max(20).optional(),
+  occupancyNote: z.string().trim().max(200).optional().nullable(),
+  roomSizeNote: z.string().trim().max(200).optional().nullable(),
   amenities: z.array(z.string()).optional(),
   featuredImage: z.string().trim().optional().nullable(),
+  galleryImages: z.array(z.string()).optional(),
+  priceCents: z.number().int().min(0).optional().nullable(),
   indicativePriceNote: z.string().trim().max(200).optional().nullable(),
+  sortOrder: z.number().int().min(0).optional(),
   isAvailable: z.boolean().optional(),
 });
 
@@ -64,8 +71,8 @@ export async function POST(
     },
   });
 
-  revalidateTag("accommodations", "max");
-  revalidateTag(`accommodation-${acc.slug}`, "max");
+  revalidateTag("accommodations", { expire: 0 });
+  revalidateTag(`accommodation-${acc.slug}`, { expire: 0 });
   return NextResponse.json({ room }, { status: 201 });
 }
 
@@ -96,8 +103,8 @@ export async function PATCH(
     data: rest,
   });
 
-  revalidateTag("accommodations", "max");
-  revalidateTag(`accommodation-${acc.slug}`, "max");
+  revalidateTag("accommodations", { expire: 0 });
+  revalidateTag(`accommodation-${acc.slug}`, { expire: 0 });
   return NextResponse.json({ room });
 }
 

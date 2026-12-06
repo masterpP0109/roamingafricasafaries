@@ -7,6 +7,7 @@ import { verifyCustomerPortalToken } from "@/lib/customer-portal-token";
 import { db } from "@/lib/db";
 import { decryptPaymentToken, encryptPaymentToken } from "@/lib/payment-requests";
 import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
+import { getSiteWorkflowControls } from "@/lib/site-cms";
 
 const payBookingSchema = z.object({
   bookingId: z.string().trim().min(1),
@@ -112,6 +113,14 @@ export async function POST(
         ok: true,
         redirectUrl: `/pay/${encodeURIComponent(existingRawToken)}`,
       });
+    }
+
+    const workflow = await getSiteWorkflowControls();
+    if (!workflow.onlinePaymentsEnabled) {
+      return NextResponse.json(
+        { error: "Online payment links are temporarily unavailable." },
+        { status: 503 }
+      );
     }
 
     const rawPayToken = generateHighEntropyToken(24);

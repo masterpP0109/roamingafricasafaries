@@ -1540,6 +1540,9 @@ async function main() {
     const accommodation = await prisma.accommodation.upsert({
       where: { slug: acc.slug },
       update: {
+        startingPriceCents: acc.startingPriceCents,
+        priceUnitLabel: acc.priceUnitLabel,
+        priceSourceUrl: acc.priceSourceUrl,
         priceGuideNote: acc.priceGuideNote,
       },
       create: {
@@ -1551,6 +1554,9 @@ async function main() {
         locationLabel: acc.locationLabel,
         starRatingLabel: acc.starRatingLabel,
         description: acc.description,
+        startingPriceCents: acc.startingPriceCents,
+        priceUnitLabel: acc.priceUnitLabel,
+        priceSourceUrl: acc.priceSourceUrl,
         priceGuideNote: acc.priceGuideNote,
         facilities: acc.facilities,
         diningSummary: acc.diningSummary,
@@ -1579,6 +1585,7 @@ async function main() {
           },
         },
         update: {
+          priceCents: room.priceCents,
           indicativePriceNote: room.indicativePriceNote,
         },
         create: {
@@ -1594,6 +1601,7 @@ async function main() {
           amenities: room.amenities,
           featuredImage: room.featuredImage,
           galleryImages: room.galleryImages,
+          priceCents: room.priceCents,
           indicativePriceNote: room.indicativePriceNote,
           sortOrder: room.sortOrder,
         },
@@ -1601,8 +1609,9 @@ async function main() {
     }
   }
 
-  // 5d. Dedicated Photography Gallery Media Assets
+  // 5d. Dedicated Photography & Video Gallery Media Assets
   for (const item of GALLERY_SEED_ITEMS) {
+    const resolvedMediaType = item.mediaType ?? "IMAGE";
     await prisma.mediaAsset.upsert({
       where: { url: item.url },
       update: {
@@ -1610,6 +1619,7 @@ async function main() {
         altText: item.altText,
         caption: item.caption,
         category: item.category,
+        mediaType: resolvedMediaType,
         destinationSlug: item.destinationSlug,
         experienceSlug: item.experienceSlug,
         accommodationSlug: item.accommodationSlug,
@@ -1623,7 +1633,7 @@ async function main() {
         altText: item.altText,
         caption: item.caption,
         category: item.category,
-        mediaType: "IMAGE",
+        mediaType: resolvedMediaType,
         destinationSlug: item.destinationSlug,
         experienceSlug: item.experienceSlug,
         accommodationSlug: item.accommodationSlug,

@@ -28,6 +28,7 @@ import {
 import { recordAnalyticsEvent } from "@/lib/analytics";
 import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
 import { TURNSTILE_ACTIONS, verifyTurnstileFromRequest } from "@/lib/turnstile";
+import { getSiteWorkflowControls } from "@/lib/site-cms";
 
 const basketItemSchema = z.object({
   id: z.string().optional(),
@@ -112,6 +113,14 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const workflow = await getSiteWorkflowControls();
+  if (!workflow.bookingRequestsEnabled) {
+    return NextResponse.json(
+      { error: "Booking requests are temporarily unavailable. Please contact our team." },
+      { status: 503 }
+    );
+  }
+
   const ip = getClientIpFromHeaders(request.headers);
   const rl = checkRateLimit(`booking-req:${ip}`, 10, 60_000);
   if (!rl.allowed) {
@@ -142,14 +151,7 @@ export async function POST(request: NextRequest) {
     const { items, traveller } = parsed.data;
     const fullName = `${traveller.firstName} ${traveller.lastName}`.trim();
 
-    const policySetting = await db.siteSetting.findUnique({
-      where: { key: "commercial_policy" },
-    });
-    const baseDepositPercent =
-      typeof (policySetting?.value as { defaultDepositPercent?: number } | null)
-        ?.defaultDepositPercent === "number"
-        ? (policySetting?.value as { defaultDepositPercent: number }).defaultDepositPercent
-        : 30;
+    const baseDepositPercent = workflow.defaultDepositPercent;
 
     // Resolve authoritative prices & eligibility from PostgreSQL
     const resolvedItems: Array<{

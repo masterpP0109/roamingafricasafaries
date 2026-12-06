@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublishedJourneys } from "@/lib/data/public";
+import { getSiteCmsConfig } from "@/lib/site-cms";
 import { JourneyCard } from "@/components/cards/JourneyCard";
 import { PageHero } from "@/components/ui/PageHero";
 
@@ -11,16 +12,20 @@ export const metadata: Metadata = {
 };
 
 export default async function SafarisPage() {
-  const journeys = await getPublishedJourneys();
+  const [journeys, siteCms] = await Promise.all([
+    getPublishedJourneys(),
+    getSiteCmsConfig(),
+  ]);
+  const hero = siteCms.content.pages.safaris;
 
   return (
     <div className="bg-[#F3ECE0]">
       <PageHero
-        eyebrow="Signature Safari Journeys"
-        title="Extraordinary Journeys, Tailored to You"
-        description="Explore our thoughtfully planned African holidays, combining remarkable destinations, unforgettable experiences and personalised travel arrangements."
-        image="/images/Experiences/Chobe Day Trip_/Chobe-1-1-scaled.jpg"
-        imageAlt="Double-deck safari boat cruising along Botswana's Chobe River under golden sunset skies"
+        eyebrow={hero.eyebrow}
+        title={hero.title}
+        description={hero.description}
+        image={hero.image}
+        imageAlt={hero.imageAlt}
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Safari Journeys" }]}
       />
 

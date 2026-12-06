@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Mail, MapPin, MessageSquare, Phone } from "lucide-react";
-import { BRAND, buildWhatsAppUrl } from "@/lib/brand";
+import { buildWhatsAppUrlWithNumber } from "@/lib/brand";
+import { getSiteCmsConfig } from "@/lib/site-cms";
 import { ContactFormClient } from "@/components/contact/ContactFormClient";
 import { PageHero } from "@/components/ui/PageHero";
 
@@ -10,19 +11,24 @@ export const metadata: Metadata = {
     "Contact Roaming Africa Safaris in Victoria Falls, Zimbabwe by email, phone, WhatsApp, or online enquiry.",
 };
 
-export default function ContactPage() {
-  const waUrl = buildWhatsAppUrl(
-    "Hello Roaming Africa Safaris, I have a question about Victoria Falls experiences."
+export default async function ContactPage() {
+  const siteCms = await getSiteCmsConfig();
+  const { brand, pages } = siteCms.content;
+  const { contact } = pages;
+
+  const waUrl = buildWhatsAppUrlWithNumber(
+    `Hello ${brand.displayName}, I have a question about Victoria Falls experiences.`,
+    brand.whatsappNumberE164
   );
 
   return (
     <div className="bg-[#F3ECE0]">
       <PageHero
-        eyebrow="Direct Specialist Support"
-        title="Speak With Victoria Falls"
-        description={BRAND.supportHours}
-        image="/images/day-sunrise-coffee.jpg"
-        imageAlt="Sunlit riverfront safari lodge veranda in Victoria Falls, Zimbabwe"
+        eyebrow={contact.hero.eyebrow}
+        title={contact.hero.title}
+        description={contact.hero.description || brand.supportHours}
+        image={contact.hero.image}
+        imageAlt={contact.hero.imageAlt}
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Contact" }]}
       />
 
@@ -36,7 +42,9 @@ export default function ContactPage() {
                   <p className="text-xs font-semibold tracking-wider text-[#B4520B] uppercase">
                     Location
                   </p>
-                  <p className="text-sm font-medium text-[#231F1C]">{BRAND.location}</p>
+                  <p className="text-sm font-medium text-[#231F1C]">
+                    {brand.location}
+                  </p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
@@ -46,10 +54,10 @@ export default function ContactPage() {
                     Bookings Email
                   </p>
                   <a
-                    href={`mailto:${BRAND.email}`}
+                    href={`mailto:${brand.email}`}
                     className="text-sm font-medium text-[#161412] underline underline-offset-4"
                   >
-                    {BRAND.email}
+                    {brand.email}
                   </a>
                 </div>
               </div>
@@ -60,7 +68,7 @@ export default function ContactPage() {
                     Telephone &amp; WhatsApp
                   </p>
                   <p className="text-sm font-medium text-[#231F1C]">
-                    {BRAND.phones.join(" · ")}
+                    {brand.phones.join(" · ")}
                   </p>
                 </div>
               </div>
@@ -73,7 +81,7 @@ export default function ContactPage() {
               className="flex items-center justify-center gap-2 border border-[#161412] bg-[#161412] px-6 py-4 text-xs font-semibold tracking-wider text-[#F3ECE0] uppercase hover:bg-[#0F0D0C]"
             >
               <MessageSquare className="h-4 w-4 text-[#EA7D19]" />
-              <span>Open WhatsApp Chat</span>
+              <span>{contact.whatsappButtonLabel}</span>
             </a>
           </div>
 

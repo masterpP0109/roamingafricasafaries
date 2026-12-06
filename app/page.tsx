@@ -1,8 +1,9 @@
-import Image from "next/image";
+import Image from "@/components/ui/CmsImage";
 import Link from "next/link";
 import {
   Compass,
   Feather,
+  Film,
   Globe,
   HeartHandshake,
   MapPin,
@@ -19,7 +20,8 @@ import {
   getPublishedJourneys,
   getPublishedVerifiedReviews,
 } from "@/lib/data/public";
-import { BRAND, buildWhatsAppUrl } from "@/lib/brand";
+import { buildWhatsAppUrlWithNumber } from "@/lib/brand";
+import { getSiteCmsConfig } from "@/lib/site-cms";
 import { AccommodationCard } from "@/components/cards/AccommodationCard";
 import { DestinationCard } from "@/components/cards/DestinationCard";
 import { ExperienceCard } from "@/components/cards/ExperienceCard";
@@ -27,77 +29,13 @@ import { JourneyCard } from "@/components/cards/JourneyCard";
 import { RoamingCompass } from "@/components/compass/RoamingCompass";
 import { DayInTheWild } from "@/components/home/DayInTheWild";
 
-const MOTIVATION_ITEMS = [
-  {
-    key: "wildlife",
-    title: "Wildlife & Nature",
-    description:
-      "Discover Africa's remarkable wildlife, from elephants along the Zambezi to unforgettable encounters in Chobe National Park.",
-    href: "/experiences?motivation=wildlife",
-  },
-  {
-    key: "adventure",
-    title: "Adventure & Adrenaline",
-    description:
-      "Push your limits with thrilling adventures, from white-water rafting to soaring above the Batoka Gorge.",
-    href: "/experiences?motivation=adventure",
-  },
-  {
-    key: "romance",
-    title: "Romance & Escape",
-    description:
-      "Reconnect with someone special through beautiful sunsets, intimate river cruises and unforgettable moments together.",
-    href: "/experiences?motivation=romance",
-  },
-  {
-    key: "family",
-    title: "Family Memories",
-    description:
-      "Share the wonder of Africa with your loved ones through exciting adventures and experiences for different ages.",
-    href: "/experiences?motivation=family",
-  },
-  {
-    key: "culture",
-    title: "Culture & Discovery",
-    description:
-      "Discover Zimbabwe's rich heritage, traditions, stories and warm hospitality.",
-    href: "/experiences?motivation=culture",
-  },
-  {
-    key: "luxury",
-    title: "Luxury & Relaxation",
-    description:
-      "Slow down and indulge in exceptional experiences, beautiful surroundings and moments of tranquillity.",
-    href: "/experiences?motivation=luxury",
-  },
-];
+const PILLAR_ICONS = {
+  AIR: Feather,
+  LAND: Compass,
+  WATER: Waves,
+} as const;
 
-const FAQ_ITEMS = [
-  {
-    title: "How do I plan my holiday?",
-    body: "Explore our destinations, accommodation and experiences, or contact our team directly. We'll help you create a personalised itinerary based on your travel preferences.",
-  },
-  {
-    title: "Can you arrange my accommodation?",
-    body: "Yes. We can help you find suitable hotels, lodges and other accommodation based on your budget, travel dates and preferences.",
-  },
-  {
-    title: "Can I customise my safari package?",
-    body: "Absolutely. Our journeys can be tailored to your interests, travel dates and preferred experiences.",
-  },
-  {
-    title: "How do I confirm my booking?",
-    body: "Our team will check availability and provide a detailed quotation together with the applicable booking and payment instructions.",
-  },
-  {
-    title: "Can you assist with cross-border trips?",
-    body: "Yes. We can assist with arrangements for trips to Chobe National Park in Botswana and provide relevant travel guidance.",
-  },
-  {
-    title: "Can I speak directly to a travel specialist?",
-    body: "Of course. Contact our Victoria Falls team by WhatsApp, telephone or email for personalised assistance.",
-  },
-];
+const WHY_US_ICONS = [MapPin, Compass, ShieldCheck, HeartHandshake] as const;
 
 export default async function HomePage() {
   const [
@@ -109,6 +47,7 @@ export default async function HomePage() {
     reviews,
     guides,
     pricingReferenceIso,
+    siteCms,
   ] = await Promise.all([
     getPublishedDestinations(),
     getPublishedExperiences(),
@@ -118,7 +57,11 @@ export default async function HomePage() {
     getPublishedVerifiedReviews(),
     getPublicGuides(),
     getCachedPricingReferenceIso(),
+    getSiteCmsConfig(),
   ]);
+
+  const cms = siteCms.content;
+  const { home, brand } = cms;
 
   const featuredExperiences =
     experiences.filter((e) => e.isFeatured).slice(0, 6).length > 0
@@ -128,17 +71,26 @@ export default async function HomePage() {
     accommodations.filter((a) => a.isFeatured).slice(0, 3).length > 0
       ? accommodations.filter((a) => a.isFeatured).slice(0, 3)
       : accommodations.slice(0, 3);
+  const galleryImages = galleryAssets.filter(
+    (item) => item.mediaType.toUpperCase() !== "VIDEO"
+  );
+  const galleryVideos = galleryAssets.filter(
+    (item) => item.mediaType.toUpperCase() === "VIDEO"
+  );
   const featuredGallery =
-    galleryAssets.filter((g) => g.isFeatured).slice(0, 6).length > 0
-      ? galleryAssets.filter((g) => g.isFeatured).slice(0, 6)
-      : galleryAssets.slice(0, 6);
+    galleryImages.filter((g) => g.isFeatured).slice(0, 6).length > 0
+      ? galleryImages.filter((g) => g.isFeatured).slice(0, 6)
+      : galleryImages.slice(0, 6);
 
-  const airCount = experiences.filter((e) => e.category === "AIR").length;
-  const landCount = experiences.filter((e) => e.category === "LAND").length;
-  const waterCount = experiences.filter((e) => e.category === "WATER").length;
+  const categoryCounts = {
+    AIR: experiences.filter((e) => e.category === "AIR").length,
+    LAND: experiences.filter((e) => e.category === "LAND").length,
+    WATER: experiences.filter((e) => e.category === "WATER").length,
+  };
 
-  const waUrl = buildWhatsAppUrl(
-    "Hello Roaming Africa Safaris, I would like to start planning my Victoria Falls safari."
+  const waUrl = buildWhatsAppUrlWithNumber(
+    `Hello ${brand.displayName}, I would like to start planning my Victoria Falls safari.`,
+    brand.whatsappNumberE164
   );
 
   return (
@@ -146,8 +98,8 @@ export default async function HomePage() {
       {/* SECTION 1 — IMMERSIVE HERO */}
       <section className="relative flex min-h-[84vh] items-end overflow-hidden bg-[#0F0D0C]">
         <Image
-          src="/images/Experiences/Guided Tour of the Falls_/Tour-of-the-falls-7-scaled.jpg"
-          alt="Panoramic view of Victoria Falls cascading through lush emerald rainforest mist under a clear African sky"
+          src={home.hero.image}
+          alt={home.hero.imageAlt}
           fill
           priority
           sizes="100vw"
@@ -159,28 +111,26 @@ export default async function HomePage() {
         />
         <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-16 pt-28 sm:px-6 lg:px-8 lg:pb-24">
           <p className="text-xs font-semibold tracking-[0.28em] text-[#EA7D19] uppercase">
-            Victoria Falls · Zambezi · Chobe
+            {home.hero.eyebrow}
           </p>
           <h1 className="mt-3 max-w-3xl font-editorial text-5xl leading-[1.05] font-semibold text-[#F3ECE0] sm:text-6xl lg:text-7xl">
-            Go where the wild calls.
+            {home.hero.title}
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-[#F3ECE0]/90 sm:text-lg">
-            Discover Africa your way. From breathtaking wildlife encounters and
-            thrilling adventures to handpicked accommodation and tailor-made
-            holidays, we bring your African journey to life.
+            {home.hero.description}
           </p>
           <div className="mt-8 flex flex-wrap gap-4">
             <Link
               href="/plan-my-safari"
               className="bg-[#EA7D19] px-7 py-3.5 text-xs font-semibold tracking-[0.18em] text-[#0F0D0C] uppercase transition-colors hover:bg-[#F3ECE0]"
             >
-              Plan Your African Journey
+              {home.hero.primaryCtaLabel}
             </Link>
             <Link
               href="/experiences"
               className="border border-[#F3ECE0]/70 bg-[#0F0D0C]/40 px-7 py-3.5 text-xs font-semibold tracking-[0.18em] text-[#F3ECE0] uppercase backdrop-blur-xs transition-colors hover:bg-[#F3ECE0] hover:text-[#0F0D0C]"
             >
-              Explore Experiences
+              {home.hero.secondaryCtaLabel}
             </Link>
           </div>
         </div>
@@ -190,20 +140,18 @@ export default async function HomePage() {
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-            Travel Your Way
+            {home.motivations.eyebrow}
           </p>
           <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
-            What Does Your African Adventure Look Like?
+            {home.motivations.title}
           </h2>
           <p className="mt-3 text-base text-[#59524C]">
-            Every traveller has a different story. Whether you seek adventure,
-            wildlife, romance or meaningful moments with loved ones, discover
-            experiences that speak to you.
+            {home.motivations.description}
           </p>
         </div>
 
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {MOTIVATION_ITEMS.map((item) => (
+          {home.motivations.items.map((item) => (
             <Link
               key={item.key}
               href={item.href}
@@ -231,14 +179,13 @@ export default async function HomePage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-                Three Ways to Discover Africa
+                {home.pillars.eyebrow}
               </p>
               <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
-                Air, Land &amp; Water
+                {home.pillars.title}
               </h2>
               <p className="mt-3 text-base text-[#59524C]">
-                Experience Africa from extraordinary perspectives. Take to the skies,
-                venture into the wilderness or discover the beauty of the Zambezi River.
+                {home.pillars.description}
               </p>
             </div>
             <Link
@@ -250,74 +197,46 @@ export default async function HomePage() {
           </div>
 
           <div className="mt-10 grid gap-6 lg:grid-cols-3">
-            {[
-              {
-                category: "AIR",
-                title: "Africa from Above",
-                copy: "Discover breathtaking aerial views of Victoria Falls, the winding Zambezi and the dramatic Batoka Gorge.",
-                cta: "Explore Air Experiences",
-                count: airCount,
-                image: "/images/air-helicopter-falls.jpg",
-                href: "/experiences?category=AIR",
-                icon: Feather,
-              },
-              {
-                category: "LAND",
-                title: "Into the Wild",
-                copy: "Venture into Africa's wilderness through wildlife safaris, guided tours, cultural encounters and thrilling adventures.",
-                cta: "Explore Land Experiences",
-                count: landCount,
-                image: "/images/land-zambezi-wildlife.jpg",
-                href: "/experiences?category=LAND",
-                icon: Compass,
-              },
-              {
-                category: "WATER",
-                title: "Follow the River",
-                copy: "From peaceful sunset cruises to exhilarating rapids, discover the many wonders of the mighty Zambezi.",
-                cta: "Explore Water Experiences",
-                count: waterCount,
-                image: "/images/water-zambezi-sunset.jpg",
-                href: "/experiences?category=WATER",
-                icon: Waves,
-              },
-            ].map((pillar) => (
-              <Link
-                key={pillar.category}
-                href={pillar.href}
-                className="group relative flex min-h-[420px] flex-col justify-end overflow-hidden border border-[#E5DAC9] bg-[#0F0D0C]"
-              >
-                <Image
-                  src={pillar.image}
-                  alt={`${pillar.category} experiences — ${pillar.title}`}
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 33vw"
-                  className="object-cover opacity-80 transition-transform duration-500 group-hover:scale-[1.04]"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#0F0D0C] via-[#0F0D0C]/45 to-transparent"
-                />
-                <div className="relative z-10 p-7 text-[#F3ECE0]">
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
-                      <pillar.icon className="h-4 w-4" />
-                      {pillar.category}
-                    </span>
-                    <span className="text-xs text-[#F3ECE0]/80">
-                      {pillar.count} experiences
-                    </span>
+            {home.pillars.items.map((pillar) => {
+              const Icon = PILLAR_ICONS[pillar.category];
+              return (
+                <Link
+                  key={pillar.category}
+                  href={pillar.href}
+                  className="group relative flex min-h-[420px] flex-col justify-end overflow-hidden border border-[#E5DAC9] bg-[#0F0D0C]"
+                >
+                  <Image
+                    src={pillar.image}
+                    alt={`${pillar.category} experiences — ${pillar.title}`}
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 33vw"
+                    className="object-cover opacity-80 transition-transform duration-500 group-hover:scale-[1.04]"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-[#0F0D0C] via-[#0F0D0C]/45 to-transparent"
+                  />
+                  <div className="relative z-10 p-7 text-[#F3ECE0]">
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
+                        <Icon className="h-4 w-4" />
+                        {pillar.category}
+                      </span>
+                      <span className="text-xs text-[#F3ECE0]/80">
+                        {categoryCounts[pillar.category]} experiences
+                      </span>
+                    </div>
+                    <h3 className="mt-2 font-editorial text-3xl font-semibold">
+                      {pillar.title}
+                    </h3>
+                    <p className="mt-2 text-sm text-[#F3ECE0]/85">{pillar.copy}</p>
+                    <p className="mt-4 text-xs font-semibold tracking-wider text-[#EA7D19] uppercase">
+                      {pillar.cta} →
+                    </p>
                   </div>
-                  <h3 className="mt-2 font-editorial text-3xl font-semibold">
-                    {pillar.title}
-                  </h3>
-                  <p className="mt-2 text-sm text-[#F3ECE0]/85">{pillar.copy}</p>
-                  <p className="mt-4 text-xs font-semibold tracking-wider text-[#EA7D19] uppercase">
-                    {pillar.cta} →
-                  </p>
-                </div>
-              </Link>
-            ))}
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -328,22 +247,20 @@ export default async function HomePage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-                Extraordinary Experiences
+                {home.featuredExperiences.eyebrow}
               </p>
               <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
-                Unforgettable Moments Await
+                {home.featuredExperiences.title}
               </h2>
               <p className="mt-3 text-base text-[#59524C]">
-                From flying above one of the world&apos;s greatest natural wonders to
-                exploring Africa&apos;s remarkable wildlife, discover some of our favourite
-                experiences in Victoria Falls and beyond.
+                {home.featuredExperiences.description}
               </p>
             </div>
             <Link
               href="/experiences"
               className="text-xs font-semibold tracking-wider text-[#161412] underline decoration-[#D96B16] underline-offset-4 uppercase"
             >
-              Explore All Experiences →
+              {home.featuredExperiences.ctaLabel} →
             </Link>
           </div>
 
@@ -383,23 +300,20 @@ export default async function HomePage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-              Journeys Designed Around You
+              {home.journeys.eyebrow}
             </p>
             <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
-              Signature Safari Journeys
+              {home.journeys.title}
             </h2>
             <p className="mt-3 text-base text-[#59524C]">
-              Discover thoughtfully planned African journeys that bring together
-              remarkable destinations, memorable experiences and your preferred
-              accommodation. Every itinerary can be personalised to suit your
-              interests, travel dates and budget.
+              {home.journeys.description}
             </p>
           </div>
           <Link
             href="/safaris"
             className="text-xs font-semibold tracking-wider text-[#161412] underline decoration-[#B4520B] underline-offset-4 uppercase"
           >
-            Explore Safari Journeys →
+            {home.journeys.ctaLabel} →
           </Link>
         </div>
 
@@ -429,22 +343,20 @@ export default async function HomePage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-                Discover Somewhere Extraordinary
+                {home.destinations.eyebrow}
               </p>
               <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
-                Explore Our Destinations
+                {home.destinations.title}
               </h2>
               <p className="mt-3 text-base text-[#59524C]">
-                From the thundering waters of Victoria Falls to the wildlife-rich
-                landscapes of Chobe, discover extraordinary destinations filled with
-                adventure, natural beauty and unforgettable encounters.
+                {home.destinations.description}
               </p>
             </div>
             <Link
               href="/destinations"
               className="text-xs font-semibold tracking-wider text-[#161412] underline decoration-[#B4520B] underline-offset-4 uppercase"
             >
-              View Destination Guides →
+              {home.destinations.ctaLabel} →
             </Link>
           </div>
 
@@ -471,23 +383,20 @@ export default async function HomePage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-                Stay Somewhere Special
+                {home.accommodations.eyebrow}
               </p>
               <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
-                Handpicked Hotels &amp; Safari Lodges
+                {home.accommodations.title}
               </h2>
               <p className="mt-3 text-base text-[#59524C]">
-                Find the perfect place to unwind after a day of discovery. From iconic
-                luxury hotels and peaceful riverside retreats to welcoming guest lodges
-                and family-friendly accommodation, we&apos;ll help you find a stay that
-                suits your journey.
+                {home.accommodations.description}
               </p>
             </div>
             <Link
               href="/accommodations"
               className="text-xs font-semibold tracking-wider text-[#161412] underline decoration-[#D96B16] underline-offset-4 uppercase"
             >
-              Explore Accommodation →
+              {home.accommodations.ctaLabel} →
             </Link>
           </div>
 
@@ -502,6 +411,9 @@ export default async function HomePage() {
                 locationLabel={acc.locationLabel}
                 starRatingLabel={acc.starRatingLabel}
                 description={acc.description}
+                startingPriceCents={acc.startingPriceCents}
+                priceUnitLabel={acc.priceUnitLabel}
+                priceGuideNote={acc.priceGuideNote}
                 featuredImage={acc.featuredImage}
                 amenities={acc.amenities}
                 destinationName={acc.destination.name}
@@ -512,29 +424,39 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* SECTION 9 — PHOTOGRAPHY GALLERY */}
+      {/* SECTION 9 — PHOTOGRAPHY & VIDEO GALLERY */}
       {featuredGallery.length > 0 && (
         <section className="border-t border-[#E5DAC9] bg-[#FAF6EE] py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="max-w-2xl">
                 <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-                  Africa Through Our Lens
+                  {home.gallery.eyebrow}
                 </p>
                 <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
-                  Moments Worth Remembering
+                  {home.gallery.title}
                 </h2>
                 <p className="mt-3 text-base text-[#59524C]">
-                  Take a glimpse into the landscapes, wildlife, adventures and
-                  extraordinary moments that make this corner of Africa so special.
+                  {home.gallery.description}
                 </p>
               </div>
-              <Link
-                href="/gallery"
-                className="border border-[#161412] px-5 py-2.5 text-xs font-semibold tracking-wider text-[#161412] uppercase hover:bg-[#161412] hover:text-[#FAF6EE]"
-              >
-                Explore Our Gallery →
-              </Link>
+              <div className="flex flex-wrap gap-3">
+                {galleryVideos.length > 0 && (
+                  <Link
+                    href="/gallery?type=video"
+                    className="inline-flex items-center gap-2 border border-[#D96B16] bg-[#D96B16] px-5 py-2.5 text-xs font-semibold tracking-wider text-white uppercase hover:bg-[#B4520B]"
+                  >
+                    <Film className="h-3.5 w-3.5" />
+                    <span>Watch Safari Videos ({galleryVideos.length}) →</span>
+                  </Link>
+                )}
+                <Link
+                  href="/gallery"
+                  className="border border-[#161412] px-5 py-2.5 text-xs font-semibold tracking-wider text-[#161412] uppercase hover:bg-[#161412] hover:text-[#FAF6EE]"
+                >
+                  {home.gallery.ctaLabel} →
+                </Link>
+              </div>
             </div>
 
             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -577,80 +499,57 @@ export default async function HomePage() {
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
             <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-              Why Roam With Us
+              {home.whyUs.eyebrow}
             </p>
             <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412]">
-              Local Knowledge. Personal Service. Extraordinary Journeys.
+              {home.whyUs.title}
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-[#59524C]">
-              Based in Victoria Falls, we bring local knowledge and a personal touch to
-              every journey. From your first enquiry to your final farewell,
-              we&apos;re here to make your African adventure seamless and memorable.
+              {home.whyUs.description}
             </p>
           </div>
           <div className="grid gap-6 sm:grid-cols-2 lg:col-span-8">
-            {[
-              {
-                icon: MapPin,
-                title: "Local Expertise",
-                body: "Discover Africa with people who know it first-hand. Our local knowledge helps you make the most of every moment.",
-              },
-              {
-                icon: Compass,
-                title: "Personalised Travel Planning",
-                body: "No two travellers are the same. We tailor your journey around your interests, preferences and budget.",
-              },
-              {
-                icon: ShieldCheck,
-                title: "Transparent Pricing",
-                body: "Enjoy clear quotations and straightforward booking arrangements, with no unexpected surprises.",
-              },
-              {
-                icon: HeartHandshake,
-                title: "Dedicated Travel Support",
-                body: "From planning your holiday to exploring Africa, our team is here to assist you throughout your journey.",
-              },
-            ].map((adv) => (
-              <div
-                key={adv.title}
-                className="border border-[#E5DAC9] bg-[#FAF6EE] p-6"
-              >
-                <adv.icon className="h-5 w-5 text-[#B4520B]" />
-                <h3 className="mt-3 font-editorial text-2xl font-semibold text-[#161412]">
-                  {adv.title}
-                </h3>
-                <p className="mt-2 text-sm text-[#59524C]">{adv.body}</p>
-              </div>
-            ))}
+            {home.whyUs.items.map((adv, idx) => {
+              const Icon = WHY_US_ICONS[idx % WHY_US_ICONS.length];
+              return (
+                <div
+                  key={adv.title}
+                  className="border border-[#E5DAC9] bg-[#FAF6EE] p-6"
+                >
+                  <Icon className="h-5 w-5 text-[#B4520B]" />
+                  <h3 className="mt-3 font-editorial text-2xl font-semibold text-[#161412]">
+                    {adv.title}
+                  </h3>
+                  <p className="mt-2 text-sm text-[#59524C]">{adv.body}</p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* SECTION 11 — A DAY IN THE WILD */}
-      <DayInTheWild />
+      <DayInTheWild content={home.dayInTheWild} />
 
       {/* SECTION 12 — MEET YOUR LOCAL TRAVEL SPECIALISTS */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-              The People Behind Your Journey
+              {home.specialists.eyebrow}
             </p>
             <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
-              Meet Your Local Travel Specialists
+              {home.specialists.title}
             </h2>
             <p className="mt-3 text-base text-[#59524C]">
-              Behind every memorable journey is a team that understands the
-              destination. Our Victoria Falls-based travel specialists are passionate
-              about helping you discover Africa through authentic experiences and
-              personalised travel arrangements.
+              {home.specialists.description}
             </p>
           </div>
           <Link
             href="/our-guides"
             className="text-xs font-semibold tracking-wider text-[#161412] underline decoration-[#B4520B] underline-offset-4 uppercase"
           >
-            Get to Know Us →
+            {home.specialists.ctaLabel} →
           </Link>
         </div>
 
@@ -677,14 +576,14 @@ export default async function HomePage() {
           <div className="mt-10 grid gap-6 border border-[#E5DAC9] bg-[#FAF6EE] p-8 md:grid-cols-3">
             <div>
               <p className="text-xs font-semibold tracking-[0.2em] text-[#B4520B] uppercase">
-                Based in Victoria Falls
+                Based in {brand.location}
               </p>
               <h3 className="mt-2 font-editorial text-2xl font-semibold text-[#161412]">
-                Victoria Falls Travel Specialists
+                {brand.headerSpecialistLabel}
               </h3>
               <p className="mt-2 text-sm text-[#59524C]">
-                Direct assistance by email ({BRAND.email}) and WhatsApp (
-                {BRAND.phones[0]}) to match experiences, hotels and transfers smoothly.
+                Direct assistance by email ({brand.email}) and WhatsApp (
+                {brand.phones[0]}) to match experiences, hotels and transfers smoothly.
               </p>
             </div>
             <div>
@@ -715,20 +614,19 @@ export default async function HomePage() {
         )}
       </section>
 
-      {/* SECTION 13 — TESTIMONIALS (only displayed when genuine testimonials exist) */}
+      {/* SECTION 13 — TESTIMONIALS */}
       {reviews.length > 0 && (
         <section className="border-y border-[#E5DAC9] bg-[#FAF6EE] py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-                Traveller Experiences
+                {home.reviews.eyebrow}
               </p>
               <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
-                Stories From Those Who Roam
+                {home.reviews.title}
               </h2>
               <p className="mt-3 text-base text-[#59524C]">
-                Every journey leaves a story worth sharing. Discover what travellers
-                have to say about their African adventures with us.
+                {home.reviews.description}
               </p>
             </div>
 
@@ -759,19 +657,18 @@ export default async function HomePage() {
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
-            Travel With Confidence
+            {home.faqs.eyebrow}
           </p>
           <h2 className="mt-2 font-editorial text-4xl font-semibold text-[#161412] sm:text-5xl">
-            Good to Know Before You Go
+            {home.faqs.title}
           </h2>
           <p className="mt-3 text-base text-[#59524C]">
-            Planning an African adventure should be exciting, not complicated. Here are
-            answers to some frequently asked questions about travelling with us.
+            {home.faqs.description}
           </p>
         </div>
 
         <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {FAQ_ITEMS.map((item) => (
+          {home.faqs.items.map((item) => (
             <div key={item.title} className="border border-[#E5DAC9] bg-[#FAF6EE] p-6">
               <h3 className="font-editorial text-2xl font-semibold text-[#161412]">
                 {item.title}
@@ -787,22 +684,20 @@ export default async function HomePage() {
         <div className="mx-auto flex max-w-4xl flex-col items-center px-4 text-center sm:px-6 lg:px-8">
           <Globe className="h-7 w-7 text-[#EA7D19]" />
           <p className="mt-4 text-xs font-semibold tracking-[0.26em] text-[#EA7D19] uppercase">
-            Your Next Adventure Awaits
+            {home.finalCta.eyebrow}
           </p>
           <h2 className="mt-3 font-editorial text-4xl font-semibold sm:text-6xl">
-            Africa Is Calling. Are You Ready?
+            {home.finalCta.title}
           </h2>
           <p className="mt-4 max-w-xl text-base text-[#F3ECE0]/85">
-            Tell us where you dream of going, what you would love to experience and how
-            you like to travel. We&apos;ll take care of the details and help you create
-            an unforgettable African journey.
+            {home.finalCta.description}
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Link
               href="/plan-my-safari"
               className="bg-[#EA7D19] px-7 py-3.5 text-xs font-semibold tracking-[0.18em] text-[#0F0D0C] uppercase transition-colors hover:bg-[#F3ECE0]"
             >
-              Start Planning Your Trip
+              {home.finalCta.primaryCtaLabel}
             </Link>
             <a
               href={waUrl}
@@ -810,7 +705,7 @@ export default async function HomePage() {
               rel="noopener noreferrer"
               className="border border-[#EA7D19] px-7 py-3.5 text-xs font-semibold tracking-[0.18em] text-[#F3ECE0] uppercase transition-colors hover:bg-[#EA7D19] hover:text-[#0F0D0C]"
             >
-              Chat on WhatsApp
+              {home.finalCta.secondaryCtaLabel}
             </a>
           </div>
         </div>

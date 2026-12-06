@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { encryptPaymentToken } from "@/lib/payment-requests";
 import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
 import { TURNSTILE_ACTIONS, verifyTurnstileFromRequest } from "@/lib/turnstile";
+import { getSiteWorkflowControls } from "@/lib/site-cms";
 
 const directPaymentSchema = z.object({
   fullName: z.string().trim().min(2, "Please enter your full name.").max(150),
@@ -35,6 +36,14 @@ const PURPOSE_LABELS: Record<z.infer<typeof directPaymentSchema>["purpose"], str
 };
 
 export async function POST(request: NextRequest) {
+  const workflow = await getSiteWorkflowControls();
+  if (!workflow.onlinePaymentsEnabled) {
+    return NextResponse.json(
+      { error: "Online payment links are temporarily unavailable." },
+      { status: 503 }
+    );
+  }
+
   const ip = getClientIpFromHeaders(request.headers);
   const rl = checkRateLimit(`pay-direct:${ip}`, 10, 60_000);
   if (!rl.allowed) {

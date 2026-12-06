@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/CmsImage";
 import Link from "next/link";
 import { getPublishedJournalArticles } from "@/lib/data/public";
 import { PageHero } from "@/components/ui/PageHero";

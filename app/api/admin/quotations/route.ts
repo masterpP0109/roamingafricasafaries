@@ -10,6 +10,7 @@ import { db } from "@/lib/db";
 import { getAppUrl } from "@/lib/brand";
 import { logAndDispatchTransactionalEmail, renderBrandedEmailText } from "@/lib/communications";
 import { recordAnalyticsEvent } from "@/lib/analytics";
+import { getSiteWorkflowControls } from "@/lib/site-cms";
 
 export async function GET() {
   const auth = await requireStaffRole();
@@ -54,7 +55,7 @@ const createQuoteSchema = z.object({
   childrenCount: z.number().int().min(0).max(30).default(0),
   welcomeMessage: z.string().min(10).max(2000),
   routeSummary: z.string().min(3).max(400),
-  depositPercent: z.number().int().min(10).max(100).default(30),
+  depositPercent: z.number().int().min(10).max(100).optional(),
   validDays: z.number().int().min(1).max(60).default(14),
   items: z
     .array(
@@ -88,6 +89,8 @@ export async function POST(request: NextRequest) {
     }
 
     const d = parsed.data;
+    const depositPercent =
+      d.depositPercent ?? (await getSiteWorkflowControls()).defaultDepositPercent;
     const customer = await db.customer.upsert({
       where: { email: d.customerEmail.toLowerCase() },
       update: { fullName: d.travellerName },
@@ -137,8 +140,8 @@ export async function POST(request: NextRequest) {
             exclusions: ["International flights and travel insurance unless itemized"],
             cancellationTerms:
               "Operator cancellation conditions apply per confirmed services.",
-            paymentSchedule: `${d.depositPercent}% deposit on acceptance; remaining balance 30 days prior to travel.`,
-            depositPercent: d.depositPercent,
+            paymentSchedule: `${depositPercent}% deposit on acceptance; remaining balance 30 days prior to travel.`,
+            depositPercent,
             subtotalCents,
             totalCents: subtotalCents,
             currency: "USD",

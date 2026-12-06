@@ -31,6 +31,9 @@ const createAccSchema = z.object({
   locationLabel: z.string().trim().max(200).optional().nullable(),
   starRatingLabel: z.string().trim().max(80).optional().nullable(),
   description: z.string().trim().min(10),
+  startingPriceCents: z.number().int().min(0).optional().nullable(),
+  priceUnitLabel: z.string().trim().max(120).optional().nullable(),
+  priceSourceUrl: z.string().trim().max(300).optional().nullable(),
   priceGuideNote: z.string().trim().max(300).optional().nullable(),
   facilities: z.array(z.string()).default([]),
   diningSummary: z.string().trim().max(600).optional().nullable(),
@@ -80,7 +83,8 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    revalidateTag("accommodations", "max");
+    revalidateTag("accommodations", { expire: 0 });
+    revalidateTag("site-cms", { expire: 0 });
     return NextResponse.json({ accommodation: acc }, { status: 201 });
   } catch (err) {
     console.error("Create accommodation error:", err);

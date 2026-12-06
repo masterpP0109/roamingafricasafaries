@@ -2,18 +2,21 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BRAND, buildWhatsAppUrl } from "@/lib/brand";
+import { buildWhatsAppUrlWithNumber } from "@/lib/brand";
+import { useSiteContent } from "@/components/site-cms/SiteMediaProvider";
 import { BrandMark } from "@/components/ui/BrandMark";
 
 export function SiteFooter() {
   const pathname = usePathname();
+  const { brand } = useSiteContent();
 
   if (pathname.startsWith("/admin") || pathname.startsWith("/pay/")) {
     return null;
   }
 
-  const waUrl = buildWhatsAppUrl(
-    "Hello Roaming Africa Safaris, I would like assistance planning a Victoria Falls experience."
+  const waUrl = buildWhatsAppUrlWithNumber(
+    "Hello Roaming Africa Safaris, I would like assistance planning a Victoria Falls experience.",
+    brand.whatsappNumberE164
   );
 
   return (
@@ -25,14 +28,13 @@ export function SiteFooter() {
               <BrandMark variant="dark" size="md" />
             </Link>
             <p className="text-sm leading-relaxed text-[#FAF6EE]/80">
-              {BRAND.motto} Thoughtfully arranged accommodation, Air, Land &amp; Water
-              experiences across Victoria Falls, Zambezi National Park, and Chobe.
+              {brand.footerDescription}
             </p>
             <div className="space-y-1 text-xs text-[#FAF6EE]/80">
-              <p>Trading style: {BRAND.registeredTradingName}</p>
-              <p>Email: {BRAND.email}</p>
-              <p>Phone / WhatsApp: {BRAND.phones.join(" · ")}</p>
-              <p>Hours: {BRAND.supportHours}</p>
+              <p>Trading style: {brand.registeredTradingName}</p>
+              <p>Email: {brand.email}</p>
+              <p>Phone / WhatsApp: {brand.phones.join(" · ")}</p>
+              <p>Hours: {brand.supportHours}</p>
             </div>
           </div>
 
@@ -68,7 +70,7 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link href="/gallery" className="hover:text-[#EA7D19]">
-                  Photography Gallery
+                  Photography &amp; Video Gallery
                 </Link>
               </li>
             </ul>
@@ -145,11 +147,10 @@ export function SiteFooter() {
             </ul>
 
             <div className="mt-6 border border-[#EA7D19]/30 bg-[#231F1C] p-3.5 text-xs text-[#FAF6EE]/80">
-              <p className="font-semibold text-[#EA7D19]">Payment Options</p>
-              <p className="mt-1">
-                Pay securely by card, mobile money or USD bank transfer through our
-                payment portal once your booking is confirmed.
+              <p className="font-semibold text-[#EA7D19]">
+                {brand.footerPaymentTitle}
               </p>
+              <p className="mt-1">{brand.footerPaymentCopy}</p>
               <Link
                 href="/pay"
                 className="mt-2.5 inline-block font-semibold text-[#EA7D19] underline underline-offset-4 hover:text-white"
@@ -161,12 +162,8 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-[#FAF6EE]/15 pt-6 text-xs text-[#FAF6EE]/65 sm:flex-row sm:items-center">
-          <p>
-            © 2026 {BRAND.registeredTradingName} · Victoria Falls, Zimbabwe.
-          </p>
-          <p>
-            Victoria Falls · Zambezi National Park · Chobe National Park
-          </p>
+          <p>{brand.footerCopyrightLine}</p>
+          <p>{brand.footerRegionsLine}</p>
         </div>
       </div>
     </footer>

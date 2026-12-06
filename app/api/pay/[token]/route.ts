@@ -12,6 +12,7 @@ import {
 } from "@/lib/payment-requests";
 import { listPaymentMethodsStatus } from "@/lib/payments/registry";
 import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
+import { getSiteWorkflowControls } from "@/lib/site-cms";
 
 export async function GET(
   request: NextRequest,
@@ -88,8 +89,10 @@ export async function GET(
   }
 
   const payable = computePayableAmountCents(req);
+  const workflow = await getSiteWorkflowControls();
   const outstandingCents = Math.max(0, req.totalCents - req.paidCents);
   const directMeta = parseDirectPaymentMeta(req.internalNotes);
+  const canPay = payable.ok && workflow.onlinePaymentsEnabled;
 
   return NextResponse.json({
     paymentRequest: {
@@ -109,9 +112,13 @@ export async function GET(
       paidCents: req.paidCents,
       refundedCents: req.refundedCents,
       outstandingCents,
-      payableNowCents: payable.ok ? payable.payableCents : 0,
-      canPay: payable.ok,
-      disabledReason: payable.ok ? null : payable.reason,
+      payableNowCents: canPay && payable.ok ? payable.payableCents : 0,
+      canPay,
+      disabledReason: !workflow.onlinePaymentsEnabled
+        ? "Online payment initiation is temporarily unavailable."
+        : payable.ok
+          ? null
+          : payable.reason,
       status: req.status,
       paymentDeadline: req.paymentDeadline,
       expiresAt: req.expiresAt,

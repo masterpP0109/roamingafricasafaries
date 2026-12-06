@@ -13,6 +13,9 @@ export type AccommodationListItem = {
   locationLabel: string | null;
   starRatingLabel: string | null;
   description: string;
+  startingPriceCents: number | null;
+  priceUnitLabel: string | null;
+  priceGuideNote: string | null;
   amenities: string[];
   featuredImage: string | null;
   destination: {
@@ -29,6 +32,9 @@ export function AccommodationsDirectoryClient({
   accommodations: AccommodationListItem[];
 }) {
   const [styleFilter, setStyleFilter] = useState("ALL");
+  const [sortBy, setSortBy] = useState<"RECOMMENDED" | "PRICE_ASC" | "PRICE_DESC">(
+    "RECOMMENDED"
+  );
   const [query, setQuery] = useState("");
 
   const styles = useMemo(() => {
@@ -41,7 +47,7 @@ export function AccommodationsDirectoryClient({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return accommodations.filter((a) => {
+    const list = accommodations.filter((a) => {
       if (styleFilter !== "ALL" && a.style !== styleFilter) return false;
       if (q) {
         const hay = `${a.name} ${a.style} ${a.tagline || ""} ${a.locationLabel || ""} ${a.description}`.toLowerCase();
@@ -49,7 +55,21 @@ export function AccommodationsDirectoryClient({
       }
       return true;
     });
-  }, [accommodations, styleFilter, query]);
+
+    if (sortBy === "PRICE_ASC") {
+      return [...list].sort(
+        (a, b) =>
+          (a.startingPriceCents ?? Number.MAX_SAFE_INTEGER) -
+          (b.startingPriceCents ?? Number.MAX_SAFE_INTEGER)
+      );
+    }
+    if (sortBy === "PRICE_DESC") {
+      return [...list].sort(
+        (a, b) => (b.startingPriceCents ?? -1) - (a.startingPriceCents ?? -1)
+      );
+    }
+    return list;
+  }, [accommodations, styleFilter, query, sortBy]);
 
   return (
     <div className="space-y-8">
@@ -82,16 +102,33 @@ export function AccommodationsDirectoryClient({
           ))}
         </div>
 
-        <div className="relative w-full lg:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#59524C]" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search lodge or hotel..."
-            aria-label="Search accommodation properties"
-            className="w-full border border-[#E5DAC9] bg-white py-2 pl-9 pr-3 text-sm text-[#231F1C]"
-          />
+        <div className="flex flex-wrap items-center gap-3">
+          <select
+            value={sortBy}
+            onChange={(e) =>
+              setSortBy(
+                e.target.value as "RECOMMENDED" | "PRICE_ASC" | "PRICE_DESC"
+              )
+            }
+            aria-label="Sort accommodations by rate"
+            className="border border-[#E5DAC9] bg-white px-3 py-2 text-xs font-semibold text-[#161412]"
+          >
+            <option value="RECOMMENDED">Sort: Recommended</option>
+            <option value="PRICE_ASC">Price: Low to High</option>
+            <option value="PRICE_DESC">Price: High to Low</option>
+          </select>
+
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#59524C]" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search lodge or hotel..."
+              aria-label="Search accommodation properties"
+              className="w-full border border-[#E5DAC9] bg-white py-2 pl-9 pr-3 text-sm text-[#231F1C]"
+            />
+          </div>
         </div>
       </div>
 
@@ -113,6 +150,9 @@ export function AccommodationsDirectoryClient({
               locationLabel={acc.locationLabel}
               starRatingLabel={acc.starRatingLabel}
               description={acc.description}
+              startingPriceCents={acc.startingPriceCents}
+              priceUnitLabel={acc.priceUnitLabel}
+              priceGuideNote={acc.priceGuideNote}
               featuredImage={acc.featuredImage}
               amenities={acc.amenities}
               destinationName={acc.destination.name}

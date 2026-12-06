@@ -33,6 +33,15 @@ export function buildWhatsAppUrl(message: string, useSecondary = false): string 
   return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
 }
 
+export function buildWhatsAppUrlWithNumber(
+  message: string,
+  customE164?: string
+): string {
+  const cleaned = (customE164 || "").replace(/[^\d]/g, "");
+  const num = cleaned.length >= 6 ? cleaned : BRAND.whatsappNumberE164;
+  return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
+}
+
 function normalizeUrlCandidate(raw: string | undefined): URL | null {
   if (!raw) return null;
   const cleaned = raw.trim().replace(/^['"]|['"]$/g, "");

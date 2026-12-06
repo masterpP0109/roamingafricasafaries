@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublishedAccommodations } from "@/lib/data/public";
 import { buildPageMetadata } from "@/lib/seo";
+import { getSiteCmsConfig } from "@/lib/site-cms";
 import { AccommodationsDirectoryClient } from "@/components/accommodations/AccommodationsDirectoryClient";
 import { PageHero } from "@/components/ui/PageHero";
 
@@ -15,23 +16,27 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AccommodationsPage() {
-  const accommodations = await getPublishedAccommodations();
+  const [accommodations, siteCms] = await Promise.all([
+    getPublishedAccommodations(),
+    getSiteCmsConfig(),
+  ]);
+  const hero = siteCms.content.pages.accommodations;
 
   return (
     <div className="bg-[#F3ECE0]">
       <PageHero
-        eyebrow="Stay Somewhere Special"
-        title="Find Your Perfect African Stay"
-        description="Discover beautiful hotels, safari lodges and welcoming retreats to suit your travel style and budget."
-        image="/images/accomodation/Victoria Falls Hotel/the-grande-dame-of-victoria.jpg"
-        imageAlt="The historic Edwardian facade and manicured gardens of The Victoria Falls Hotel at dusk"
+        eyebrow={hero.eyebrow}
+        title={hero.title}
+        description={hero.description}
+        image={hero.image}
+        imageAlt={hero.imageAlt}
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Accommodations" }]}
         action={
           <Link
             href="/plan-my-safari"
             className="inline-block bg-[#EA7D19] px-6 py-3 text-xs font-semibold tracking-[0.18em] text-[#0F0D0C] uppercase transition-colors hover:bg-[#F3ECE0]"
           >
-            Request Custom Stay Quote
+            {hero.ctaLabel || "Request Custom Stay Quote"}
           </Link>
         }
       />

@@ -8,6 +8,7 @@ import {
   maskEmail,
 } from "@/lib/payment-requests";
 import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
+import { getSiteWorkflowControls } from "@/lib/site-cms";
 
 export async function GET(
   request: NextRequest,
@@ -29,6 +30,7 @@ export async function GET(
   }
 
   const email = verified.email;
+  const workflow = await getSiteWorkflowControls();
 
   const [rawPaymentRequests, rawBookings, rawQuotations] = await Promise.all([
     db.paymentRequest.findMany({
@@ -142,8 +144,12 @@ export async function GET(
       paidCents: r.paidCents,
       outstandingCents,
       payableNowCents: payable.ok ? payable.payableCents : 0,
-      canPay: payable.ok,
-      disabledReason: payable.ok ? null : payable.reason,
+      canPay: payable.ok && workflow.onlinePaymentsEnabled,
+      disabledReason: !workflow.onlinePaymentsEnabled
+        ? "Online payment initiation is temporarily unavailable."
+        : payable.ok
+          ? null
+          : payable.reason,
       status: r.status,
       paymentDeadline: r.paymentDeadline,
       expiresAt: r.expiresAt,
@@ -160,7 +166,8 @@ export async function GET(
     const depositRemainingCents = Math.max(0, b.depositRequiredCents - b.paidCents);
     const isClosed =
       b.bookingStatus === "CANCELLED" || b.bookingStatus === "EXPIRED";
-    const canPay = !isClosed && outstandingCents > 0;
+    const canPay =
+      !isClosed && outstandingCents > 0 && workflow.onlinePaymentsEnabled;
 
     return {
       id: b.id,
@@ -176,6 +183,9 @@ export async function GET(
       paidCents: b.paidCents,
       outstandingCents,
       canPay,
+      disabledReason: workflow.onlinePaymentsEnabled
+        ? null
+        : "Online payment initiation is temporarily unavailable.",
       balanceDueDate: b.balanceDueDate,
       createdAt: b.createdAt,
       items: b.items,

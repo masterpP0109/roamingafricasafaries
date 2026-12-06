@@ -5,7 +5,9 @@ import "./globals.css";
 import { SavedProvider } from "@/components/saved/SavedProvider";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { SiteMediaProvider } from "@/components/site-cms/SiteMediaProvider";
 import { BRAND, getAppUrl, getAppUrlObject } from "@/lib/brand";
+import { getSiteCmsConfig } from "@/lib/site-cms";
 import {
   buildVersionedSocialImageUrl,
   getGlobalSeoSocialConfig,
@@ -71,20 +73,22 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const siteCms = await getSiteCmsConfig();
+  const cmsBrand = siteCms.content.brand;
   const organizationJsonLd = {
     "@context": "https://schema.org",
     "@type": "TravelAgency",
-    name: BRAND.displayName,
-    legalName: BRAND.registeredTradingName,
+    name: cmsBrand.displayName,
+    legalName: cmsBrand.registeredTradingName,
     url: getAppUrl(),
     logo: `${getAppUrl()}/images/logo/roamingAfricaLogo.jpeg`,
-    email: BRAND.email,
-    telephone: BRAND.phones[0],
+    email: cmsBrand.email,
+    telephone: cmsBrand.phones[0] || BRAND.phones[0],
     address: {
       "@type": "PostalAddress",
       addressLocality: "Victoria Falls",
@@ -110,15 +114,17 @@ export default function RootLayout({
             __html: JSON.stringify(organizationJsonLd),
           }}
         />
-        <SavedProvider>
-          <Suspense fallback={<div className="h-[85px] border-b border-[#E5DAC9] bg-[#FAF6EE] sm:h-[113px]" />}>
-            <SiteHeader />
-          </Suspense>
-          <main className="flex-1">{children}</main>
-          <Suspense fallback={<div className="h-24 bg-[#161412]" />}>
-            <SiteFooter />
-          </Suspense>
-        </SavedProvider>
+        <SiteMediaProvider overrides={siteCms.mediaOverrides} content={siteCms.content}>
+          <SavedProvider>
+            <Suspense fallback={<div className="h-[85px] border-b border-[#E5DAC9] bg-[#FAF6EE] sm:h-[113px]" />}>
+              <SiteHeader />
+            </Suspense>
+            <main className="flex-1">{children}</main>
+            <Suspense fallback={<div className="h-24 bg-[#161412]" />}>
+              <SiteFooter />
+            </Suspense>
+          </SavedProvider>
+        </SiteMediaProvider>
       </body>
     </html>
   );

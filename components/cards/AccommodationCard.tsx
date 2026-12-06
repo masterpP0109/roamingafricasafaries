@@ -1,6 +1,7 @@
-import Image from "next/image";
+import Image from "@/components/ui/CmsImage";
 import Link from "next/link";
 import { ArrowRight, BedDouble, MapPin } from "lucide-react";
+import { formatUsd } from "@/lib/money";
 
 export type AccommodationCardProps = {
   slug: string;
@@ -10,6 +11,9 @@ export type AccommodationCardProps = {
   locationLabel: string | null;
   starRatingLabel: string | null;
   description: string;
+  startingPriceCents?: number | null;
+  priceUnitLabel?: string | null;
+  priceGuideNote?: string | null;
   featuredImage: string | null;
   amenities: string[];
   destinationName: string;
@@ -24,6 +28,8 @@ export function AccommodationCard({
   locationLabel,
   starRatingLabel,
   description,
+  startingPriceCents,
+  priceUnitLabel,
   featuredImage,
   amenities,
   destinationName,
@@ -84,14 +90,25 @@ export function AccommodationCard({
           </div>
         )}
 
-        <div className="mt-auto flex items-center justify-between border-t border-[#E5DAC9] pt-4">
-          <span className="inline-flex items-center gap-1.5 text-xs text-[#59524C]">
-            <BedDouble className="h-3.5 w-3.5 text-[#B4520B]" />
-            Request rates
-          </span>
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-[#E5DAC9] pt-4">
+          {startingPriceCents != null ? (
+            <div>
+              <p className="font-editorial text-xl font-semibold text-[#161412]">
+                From {formatUsd(startingPriceCents)}
+              </p>
+              <p className="text-[11px] text-[#59524C]">
+                {priceUnitLabel || "per night"}
+              </p>
+            </div>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-xs text-[#59524C]">
+              <BedDouble className="h-3.5 w-3.5 text-[#B4520B]" />
+              Rates on request
+            </span>
+          )}
           <Link
             href={`/accommodations/${slug}`}
-            className="inline-flex items-center gap-1.5 border border-[#161412] px-4 py-2 text-xs font-semibold tracking-wider text-[#161412] uppercase transition-colors hover:bg-[#161412] hover:text-[#FAF6EE]"
+            className="inline-flex shrink-0 items-center gap-1.5 border border-[#161412] px-4 py-2 text-xs font-semibold tracking-wider text-[#161412] uppercase transition-colors hover:bg-[#161412] hover:text-[#FAF6EE]"
           >
             <span>Explore Stay</span>
             <ArrowRight className="h-3.5 w-3.5" />

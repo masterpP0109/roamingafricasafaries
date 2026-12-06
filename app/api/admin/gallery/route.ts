@@ -1,5 +1,4 @@
 import crypto from "node:crypto";
-import fs from "node:fs/promises";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
@@ -8,8 +7,21 @@ import { UserRole } from "@prisma/client";
 import { requireStaffRole } from "@/lib/auth";
 import { db } from "@/lib/db";
 
-const ALLOWED_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
-const MAX_UPLOAD_BYTES = 6 * 1024 * 1024;
+const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
+const VIDEO_EXTENSIONS = new Set([".mp4", ".webm"]);
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+
+function isDirectVideoUrl(value: string) {
+  try {
+    const url = new URL(value, "https://gallery.invalid");
+    return (
+      (url.protocol === "https:" || url.protocol === "http:") &&
+      VIDEO_EXTENSIONS.has(path.extname(url.pathname).toLowerCase())
+    );
+  } catch {
+    return false;
+  }
+}
 
 export async function GET() {
   const auth = await requireStaffRole();
@@ -24,21 +36,27 @@ export async function GET() {
   return NextResponse.json({ assets });
 }
 
-const createGallerySchema = z.object({
-  url: z.string().trim().min(2),
-  title: z.string().trim().max(160).optional().nullable(),
-  altText: z.string().trim().min(3).max(240),
-  caption: z.string().trim().max(500).optional().nullable(),
-  category: z.string().trim().max(80).optional().nullable(),
-  destinationSlug: z.string().trim().max(120).optional().nullable(),
-  experienceSlug: z.string().trim().max(120).optional().nullable(),
-  accommodationSlug: z.string().trim().max(120).optional().nullable(),
-  imageSource: z.string().trim().max(200).optional().nullable(),
-  licenseInfo: z.string().trim().max(200).optional().nullable(),
-  isPublished: z.boolean().default(true),
-  isFeatured: z.boolean().default(false),
-  sortOrder: z.number().int().default(100),
-});
+const createGallerySchema = z
+  .object({
+    url: z.string().trim().min(2),
+    title: z.string().trim().max(160).optional().nullable(),
+    altText: z.string().trim().min(3).max(240),
+    caption: z.string().trim().max(500).optional().nullable(),
+    category: z.string().trim().max(80).optional().nullable(),
+    mediaType: z.enum(["IMAGE", "VIDEO"]).default("IMAGE"),
+    destinationSlug: z.string().trim().max(120).optional().nullable(),
+    experienceSlug: z.string().trim().max(120).optional().nullable(),
+    accommodationSlug: z.string().trim().max(120).optional().nullable(),
+    imageSource: z.string().trim().max(200).optional().nullable(),
+    licenseInfo: z.string().trim().max(200).optional().nullable(),
+    isPublished: z.boolean().default(true),
+    isFeatured: z.boolean().default(false),
+    sortOrder: z.number().int().default(100),
+  })
+  .refine(
+    (asset) => asset.mediaType !== "VIDEO" || isDirectVideoUrl(asset.url),
+    { message: "Videos must use a direct MP4 or WebM file URL", path: ["url"] }
+  );
 
 export async function POST(request: NextRequest) {
   const auth = await requireStaffRole([UserRole.ADMIN, UserRole.EDITOR]);
@@ -53,22 +71,42 @@ export async function POST(request: NextRequest) {
       const file = formData.get("file");
       if (!(file instanceof File)) {
         return NextResponse.json(
-          { error: "Image file is required" },
+          { error: "A media file is required" },
           { status: 400 }
         );
       }
 
+      const mediaType = String(formData.get("mediaType") || "IMAGE");
+      if (mediaType !== "IMAGE" && mediaType !== "VIDEO") {
+        return NextResponse.json(
+          { error: "Media type must be IMAGE or VIDEO" },
+          { status: 400 }
+        );
+      }
+
+      const allowedExtensions =
+        mediaType === "VIDEO" ? VIDEO_EXTENSIONS : IMAGE_EXTENSIONS;
       if (file.size > MAX_UPLOAD_BYTES) {
         return NextResponse.json(
-          { error: "Image exceeds 6 MB maximum upload size" },
+          {
+            error:
+              mediaType === "VIDEO"
+                ? "Direct video uploads are limited to 4 MB on serverless hosting. For larger MP4/WebM files, paste a direct video URL instead."
+                : "Image exceeds 4 MB maximum upload size.",
+          },
           { status: 400 }
         );
       }
 
       const ext = path.extname(file.name).toLowerCase();
-      if (!ALLOWED_EXTENSIONS.has(ext)) {
+      if (!allowedExtensions.has(ext)) {
         return NextResponse.json(
-          { error: "Only JPG, PNG, WebP, or AVIF images are permitted" },
+          {
+            error:
+              mediaType === "VIDEO"
+                ? "Only MP4 or WebM videos are permitted"
+                : "Only JPG, PNG, WebP, or AVIF images are permitted",
+          },
           { status: 400 }
         );
       }
@@ -79,22 +117,35 @@ export async function POST(request: NextRequest) {
         .replace(/[^a-z0-9-]+/g, "-")
         .slice(0, 48);
       const filename = `${safeBase || "gallery"}-${crypto.randomBytes(4).toString("hex")}${ext}`;
-      const uploadDir = path.join(
-        process.cwd(),
-        "public",
-        "images",
-        "gallery",
-        "uploads"
-      );
-      await fs.mkdir(uploadDir, { recursive: true });
       const buffer = Buffer.from(await file.arrayBuffer());
-      await fs.writeFile(path.join(uploadDir, filename), buffer);
+      const defaultMime =
+        mediaType === "VIDEO"
+          ? ext === ".webm"
+            ? "video/webm"
+            : "video/mp4"
+          : ext === ".png"
+            ? "image/png"
+            : ext === ".webp"
+              ? "image/webp"
+              : ext === ".avif"
+                ? "image/avif"
+                : "image/jpeg";
 
-      const url = `/images/gallery/uploads/${filename}`;
+      const blob = await db.mediaBlob.create({
+        data: {
+          filename,
+          mimeType: file.type || defaultMime,
+          sizeBytes: buffer.byteLength,
+          data: buffer,
+        },
+        select: { id: true },
+      });
+
+      const url = `/api/media/${blob.id}${ext}`;
       const altText =
         String(formData.get("altText") || "").trim() ||
         String(formData.get("title") || "").trim() ||
-        "Roaming Africa Safaris photograph";
+        "Roaming Africa Safaris gallery media";
 
       const asset = await db.mediaAsset.create({
         data: {
@@ -102,7 +153,9 @@ export async function POST(request: NextRequest) {
           title: String(formData.get("title") || "").trim() || null,
           altText,
           caption: String(formData.get("caption") || "").trim() || null,
-          category: String(formData.get("category") || "").trim() || "Victoria Falls",
+          category:
+            String(formData.get("category") || "").trim() || "Victoria Falls",
+          mediaType,
           destinationSlug:
             String(formData.get("destinationSlug") || "").trim() || null,
           experienceSlug:
@@ -121,7 +174,8 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      revalidateTag("gallery", "max");
+      revalidateTag("gallery", { expire: 0 });
+      revalidateTag("site-cms", { expire: 0 });
       return NextResponse.json({ asset }, { status: 201 });
     }
 
@@ -135,7 +189,8 @@ export async function POST(request: NextRequest) {
     }
 
     const asset = await db.mediaAsset.create({ data: parsed.data });
-    revalidateTag("gallery", "max");
+    revalidateTag("gallery", { expire: 0 });
+    revalidateTag("site-cms", { expire: 0 });
     return NextResponse.json({ asset }, { status: 201 });
   } catch (err) {
     console.error("Create gallery asset error:", err);

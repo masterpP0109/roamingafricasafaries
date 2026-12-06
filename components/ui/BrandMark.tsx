@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/CmsImage";
 import { BRAND } from "@/lib/brand";
 
 export function BrandMark({

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/CmsImage";
 import Link from "next/link";
 import { Clock, MapPin, Users } from "lucide-react";
 import {

@@ -12,6 +12,7 @@ export type AccommodationRoomSeed = {
   amenities: string[];
   featuredImage: string;
   galleryImages: string[];
+  priceCents: number;
   indicativePriceNote: string;
   sortOrder: number;
 };
@@ -25,6 +26,9 @@ export type AccommodationSeed = {
   locationLabel: string;
   starRatingLabel: string;
   description: string;
+  startingPriceCents: number;
+  priceUnitLabel: string;
+  priceSourceUrl: string;
   priceGuideNote: string;
   facilities: string[];
   diningSummary: string;
@@ -53,8 +57,11 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
     starRatingLabel: "5-Star Historic Luxury",
     description:
       "Opened in 1904 and set within sweeping tropical lawns overlooking the Batoka Gorge and Victoria Falls Bridge, The Victoria Falls Hotel pairs Edwardian architecture with a private footpath straight toward the Victoria Falls Rainforest.",
+    startingPriceCents: 45000,
+    priceUnitLabel: "per person sharing / night",
+    priceSourceUrl: "https://outboundholiday.com/",
     priceGuideNote:
-      "Published nightly rates depend on travel season, meal plan, and room wing; confirmed upon quotation.",
+      "Guide rate from US$450 per person sharing per night (Outbound Holidays reference). Seasonal dates, meal plans, and suite tiers confirmed upon quotation.",
     facilities: [
       "Private walkway toward Victoria Falls Rainforest entrance",
       "Large central garden swimming pool with poolside service",
@@ -120,7 +127,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/Victoria Falls Hotel/Stables Signature Wing Rooms/Stables-bath__zoom.jpg",
           "/images/accomodation/Victoria Falls Hotel/Stables Signature Wing Rooms/Stables-Bath2__zoom.jpg",
         ],
-        indicativePriceNote: "Seasonal luxury rate — quoted per travel dates",
+        priceCents: 45000,
+        indicativePriceNote: "From US$450 per person sharing / night — confirmed per travel dates",
         sortOrder: 1,
       },
       {
@@ -149,7 +157,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/Victoria Falls Hotel/Deluxe/Royal-Batoka-Suite-8__zoom.jpg",
           "/images/accomodation/Victoria Falls Hotel/Deluxe/Accommodation-Stables-Deluxe-2__zoom.jpg",
         ],
-        indicativePriceNote: "Suite tier — quoted per travel dates",
+        priceCents: 72000,
+        indicativePriceNote: "From US$720 per person sharing / night — confirmed per travel dates",
         sortOrder: 2,
       },
     ],
@@ -164,8 +173,11 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
     starRatingLabel: "5-Star Riverfront Hotel",
     description:
       "Set along tranquil tree-lined banks of the Zambezi River roughly four kilometres upstream from the Falls, The Palm River Hotel combines breezy Queenslander architecture with expansive riverfront lawns and an infinity pool.",
+    startingPriceCents: 52000,
+    priceUnitLabel: "per night",
+    priceSourceUrl: "https://outboundholiday.com/",
     priceGuideNote:
-      "Nightly rates vary by room type (Deluxe, Suite, Honeymoon, Villa) and season; confirmed on quotation.",
+      "Guide rate from US$520 per night (Outbound Holidays reference). Varies by room, suite, or villa tier and travel season.",
     facilities: [
       "Riverfront infinity swimming pool & dedicated children's pool",
       "Palm Restaurant & Riverside Bar overlooking the Zambezi",
@@ -231,7 +243,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/The Palm/Deluxe Siute/Deluxe-Room-Twin-PRH-1350x900.jpg",
           "/images/accomodation/The Palm/Deluxe Siute/Deluxe-Room-Bathroom-PRH-1350x900.jpg",
         ],
-        indicativePriceNote: "Riverfront luxury tier — quoted per dates",
+        priceCents: 52000,
+        indicativePriceNote: "From US$520 per night — riverfront luxury tier",
         sortOrder: 1,
       },
       {
@@ -259,7 +272,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/The Palm/Deluxe Siute/Executive Suite/Executive-Suite-PRH-1350x900.jpg",
           "/images/accomodation/The Palm/Deluxe Siute/Executive Suite/Bathroom-Executive-Suite-PRH-1350x900.jpg",
         ],
-        indicativePriceNote: "Executive tier — quoted per dates",
+        priceCents: 84000,
+        indicativePriceNote: "From US$840 per night — executive riverfront suite",
         sortOrder: 2,
       },
       {
@@ -287,7 +301,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/The Palm/Romantic Suite/bedroom_-_honeymoon_suite_-_prh.jpg",
           "/images/accomodation/The Palm/Romantic Suite/private_balcony_with_daybed_and_lounge_-_honeymoon_suite_-_prh.jpg",
         ],
-        indicativePriceNote: "Honeymoon tier — quoted per dates",
+        priceCents: 89000,
+        indicativePriceNote: "From US$890 per night — romantic upper-river suite",
         sortOrder: 3,
       },
     ],
@@ -302,7 +317,11 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
     starRatingLabel: "4-Star Boutique Hotel",
     description:
       "Family-run and impeccably maintained, Ilala Lodge Hotel is geographically the closest hotel to the Victoria Falls Rainforest entrance—just an eight-minute stroll down to the Devil's Cataract mist while wild warthogs and impala graze the manicured lawn.",
-    priceGuideNote: "Rates vary by Classic Room, Deluxe Room, or Suite tier and travel dates.",
+    startingPriceCents: 29500,
+    priceUnitLabel: "per night",
+    priceSourceUrl: "https://outboundholiday.com/",
+    priceGuideNote:
+      "Guide rate from US$295 per night (Outbound Holidays reference). Varies by Classic Room, Deluxe Room, or Suite tier and season.",
     facilities: [
       "Two outdoor swimming pools with poolside cocktail service",
       "The Cassia Restaurant — award-winning al-fresco dining",
@@ -365,7 +384,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/ilalaLodge/Classic/Ilala-Lodge-Accommodation-Classic-Twin-02.jpg",
           "/images/accomodation/ilalaLodge/Classic/Ilala-Lodge-Accommodation-Classic-Twin-Adjoined-02.jpg",
         ],
-        indicativePriceNote: "Classic tier — quoted per dates",
+        priceCents: 29500,
+        indicativePriceNote: "From US$295 per night — Classic wing B&B guide rate",
         sortOrder: 1,
       },
       {
@@ -394,7 +414,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/ilalaLodge/classic Suite/Ilala-Lodge-Accommodation-Classic-Suite-05.jpg",
           "/images/accomodation/ilalaLodge/classic Suite/Ilala-Lodge-Accommodation-Classic-Suite-06.jpg",
         ],
-        indicativePriceNote: "Suite tier — quoted per dates",
+        priceCents: 49000,
+        indicativePriceNote: "From US$490 per night — Classic suite guide rate",
         sortOrder: 2,
       },
     ],
@@ -409,7 +430,11 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
     starRatingLabel: "4-Star Safari Lodge",
     description:
       "Elevated on a natural ridge overlooking a busy wildlife waterhole bordering Zambezi National Park, Victoria Falls Safari Lodge lets guests watch elephant, buffalo, kudu, and marabou stork from private west-facing balconies and the split-level pool deck.",
-    priceGuideNote: "Rates depend on Standard, Waterhole-Facing, or Suite category.",
+    startingPriceCents: 28000,
+    priceUnitLabel: "per night",
+    priceSourceUrl: "https://outboundholiday.com/",
+    priceGuideNote:
+      "Guide rate from US$280 per night (Outbound Holidays reference). Varies by Standard, Waterhole-Facing, or Duplex Suite category.",
     facilities: [
       "Floodlit wildlife waterhole directly below the lodge deck",
       "Two-tier swimming pool & sunset viewing terrace",
@@ -472,7 +497,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/Victoria Falls Safari Lodge/neat-victoria-falls-safari-lodge-bedroom.jpg",
           "/images/accomodation/Victoria Falls Safari Lodge/suites/1793798729412lodge-standard-room-2.png",
         ],
-        indicativePriceNote: "Standard lodge tier — quoted per dates",
+        priceCents: 28000,
+        indicativePriceNote: "From US$280 per night — Standard lodge room guide rate",
         sortOrder: 1,
       },
       {
@@ -499,7 +525,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/Victoria Falls Safari Lodge/suites/1793800107343lounge-of-a-lodge-waterhole-facing-suite (1).png",
           "/images/accomodation/Victoria Falls Safari Lodge/suites/Victoria Falls Safari Lodge.png",
         ],
-        indicativePriceNote: "Waterhole & Suite tier — quoted per dates",
+        priceCents: 34000,
+        indicativePriceNote: "From US$340 per night — Waterhole view & suite guide rate",
         sortOrder: 2,
       },
     ],
@@ -514,7 +541,11 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
     starRatingLabel: "4-Star Boutique Guest Lodge",
     description:
       "Set amid lush indigenous gardens and shaded verandas, Batonka Guest Lodge offers an intimate, unhurried haven of 27 rooms divided between main garden/pool rooms and the quiet Flame Lily Wing—perfect for couples and multi-generational families.",
-    priceGuideNote: "Rates vary by Pool View, Garden View, or Flame Lily Wing; confirmed on request.",
+    startingPriceCents: 21000,
+    priceUnitLabel: "per night",
+    priceSourceUrl: "https://outboundholiday.com/",
+    priceGuideNote:
+      "Guide rate from US$210 per night (Outbound Holidays reference). Varies by Pool View, Garden View, or Flame Lily Wing.",
     facilities: [
       "Two secluded swimming pools surrounded by landscaped lawns",
       "Indoor & alfresco veranda dining terrace",
@@ -578,7 +609,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/Batonka/poolviewRooms/A748965Batonka-min-scaled.jpeg",
           "/images/accomodation/Batonka/poolviewRooms/A749206Batonka-min-scaled.jpeg",
         ],
-        indicativePriceNote: "Boutique B&B rate — quoted per dates",
+        priceCents: 21000,
+        indicativePriceNote: "From US$210 per night — Boutique B&B guide rate",
         sortOrder: 1,
       },
       {
@@ -606,7 +638,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/Batonka/Flame lily wing/batonka_flamelily_08_low-scaled.jpg",
           "/images/accomodation/Batonka/Flame lily wing/batonka_36_low-scaled.jpg",
         ],
-        indicativePriceNote: "Flame Lily Wing tier — quoted per dates",
+        priceCents: 23500,
+        indicativePriceNote: "From US$235 per night — Flame Lily Wing guide rate",
         sortOrder: 2,
       },
     ],
@@ -621,7 +654,11 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
     starRatingLabel: "4-Star Safari Lodge",
     description:
       "Honouring the golden age of African exploration, Pioneers Victoria Falls features 50 spacious rooms set across lush gardens, two outdoor pools, a tranquil day spa, and four specialized family rooms with kids' twin annex bedrooms.",
-    priceGuideNote: "Rates vary by King/Deluxe Room vs Family Annex Room; confirmed on request.",
+    startingPriceCents: 19000,
+    priceUnitLabel: "per night",
+    priceSourceUrl: "https://outboundholiday.com/",
+    priceGuideNote:
+      "Guide rate from US$190 per night (Outbound Holidays reference). Varies by King/Deluxe Room vs Family Annex Room.",
     facilities: [
       "Two outdoor swimming pools with poolside loungers",
       "Wraparound dining terrace, bar & indoor explorer's lounge",
@@ -681,7 +718,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/pioneers/King Rooms/259122.jpg",
           "/images/accomodation/pioneers/King Rooms/259127.jpg",
         ],
-        indicativePriceNote: "Lodge B&B rate — quoted per dates",
+        priceCents: 19000,
+        indicativePriceNote: "From US$190 per night — Lodge B&B guide rate",
         sortOrder: 1,
       },
       {
@@ -707,7 +745,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/pioneers/Family Rooms/387255.jpg",
           "/images/accomodation/pioneers/Family Rooms/453930.jpg",
         ],
-        indicativePriceNote: "Family room type — request rates for your group",
+        priceCents: 36000,
+        indicativePriceNote: "From US$360 per night — Family annex suite guide rate",
         sortOrder: 2,
       },
     ],
@@ -722,7 +761,11 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
     starRatingLabel: "4-Star Golf & Conference Resort",
     description:
       "Perched on a ridge overlooking the upper Zambezi River, Elephant Hills Resort is Victoria Falls' premier full-service resort—featuring an 18-hole Gary Player championship golf course frequently visited by wild warthog and impala, expansive pools, tennis courts, and conference facilities.",
-    priceGuideNote: "Rates vary by Standard Room vs Executive Suite and meal plan.",
+    startingPriceCents: 19000,
+    priceUnitLabel: "per night",
+    priceSourceUrl: "https://outboundholiday.com/",
+    priceGuideNote:
+      "Guide rate from US$190 per night (regional / Outbound Holidays guide benchmark). Seasonal dates & suite tiers confirmed at quotation.",
     facilities: [
       "18-hole Gary Player championship golf course",
       "Large resort swimming pool, squash & tennis courts, gym",
@@ -783,7 +826,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/Elephant Hills/Starndard Room/Elephant-Hills-Standard-room-2.jpg",
           "/images/accomodation/Elephant Hills/Starndard Room/Elephant-Hills-Room-view.jpg",
         ],
-        indicativePriceNote: "Resort room type — request rates for your dates",
+        priceCents: 19000,
+        indicativePriceNote: "From US$190 per night — Standard resort room guide rate",
         sortOrder: 1,
       },
       {
@@ -810,7 +854,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/Elephant Hills/Executive suite/dsc_0325.jpg",
           "/images/accomodation/Elephant Hills/Executive suite/dsc_0345.jpg",
         ],
-        indicativePriceNote: "Executive suite tier — quoted per dates",
+        priceCents: 32000,
+        indicativePriceNote: "From US$320 per night — Executive suite guide rate",
         sortOrder: 2,
       },
     ],
@@ -825,7 +870,11 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
     starRatingLabel: "3–4 Star Bush Lodges (Self-Catering or B&B)",
     description:
       "Nestled in tranquil indigenous bushland alongside Victoria Falls Safari Lodge, Lokuthula Lodges feature split-level thatched two- and three-bedroom chalets—ideal for families, small groups, and longer stays wanting extra living space with full access to The Boma and resort pools.",
-    priceGuideNote: "Priced per 2-bedroom or 3-bedroom lodge; B&B or self-catering options available.",
+    startingPriceCents: 18000,
+    priceUnitLabel: "per night",
+    priceSourceUrl: "https://outboundholiday.com/",
+    priceGuideNote:
+      "Guide rate from US$180 per night (Outbound Holidays reference). Priced per 2-bedroom or 3-bedroom lodge; B&B or self-catering options available.",
     facilities: [
       "Three-tier swimming pool, poolside bar & children's playground",
       "Direct estate access to The Boma — Dinner & Drum Show",
@@ -887,7 +936,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/lokuthula/lokuthula-lodges-lounge.jpg",
           "/images/accomodation/lokuthula/bathroom-and-stairway-next-to-bedroom-at-lokuthula-lodges.jpg",
         ],
-        indicativePriceNote: "Per-lodge rate — quoted per party size & meal plan",
+        priceCents: 18000,
+        indicativePriceNote: "From US$180 per night — 2-bedroom bush lodge guide rate",
         sortOrder: 1,
       },
     ],
@@ -902,7 +952,11 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
     starRatingLabel: "3-Star Garden Hotel",
     description:
       "Set across eight acres of landscaped gardens just 1.4 kilometres from the Victoria Falls Rainforest gate, Cresta Sprayview pairs relaxed motel-style convenience with spacious garden rooms, a large outdoor pool, and friendly Zimbabwean hospitality.",
-    priceGuideNote: "Mid-range USD B&B rates — confirmed per dates and room type.",
+    startingPriceCents: 14500,
+    priceUnitLabel: "per night",
+    priceSourceUrl: "https://outboundholiday.com/",
+    priceGuideNote:
+      "Guide rate from US$145 per night (mid-range USD B&B benchmark). Confirmed per travel dates and room type.",
     facilities: [
       "Large outdoor swimming pool & sun loungers",
       "Main dining restaurant & outdoor terrace bar",
@@ -963,7 +1017,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/Cresta/Starndadrd Double/Cresta_A742259_HDR_82e07dfd4a.png",
           "/images/accomodation/Cresta/Starndadrd Double/Cresta_A742274_HDR_2d0ea38c14.png",
         ],
-        indicativePriceNote: "Mid-range B&B rate — quoted per dates",
+        priceCents: 14500,
+        indicativePriceNote: "From US$145 per night — Standard Double B&B guide rate",
         sortOrder: 1,
       },
       {
@@ -989,7 +1044,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/Cresta/Starndard Twin Room/Cresta_VF_A745707_HDR_1683a42f47_converted.png",
           "/images/accomodation/Cresta/Starndard Twin Room/Cresta_VF_A745712_HDR_6958f82e87_converted.png",
         ],
-        indicativePriceNote: "Mid-range B&B rate — quoted per dates",
+        priceCents: 14500,
+        indicativePriceNote: "From US$145 per night — Standard Twin B&B guide rate",
         sortOrder: 2,
       },
     ],
@@ -1004,7 +1060,11 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
     starRatingLabel: "3-Star Town Hotel",
     description:
       "Recognisable for its Moorish arches, central courtyard pool, and panoramic Panorama Roof terrace looking out toward the rising mist of Victoria Falls, Rainbow Hotel places guests within easy walking distance of restaurants and craft markets.",
-    priceGuideNote: "Mid-range town-centre hotel rates — confirmed per dates.",
+    startingPriceCents: 22000,
+    priceUnitLabel: "per person sharing / night",
+    priceSourceUrl: "https://outboundholiday.com/",
+    priceGuideNote:
+      "Guide rate from US$220 per person sharing per night (Outbound Holidays reference). Confirmed per travel dates and room wing.",
     facilities: [
       "Central courtyard swimming pool & swim-up/poolside bar",
       "Panorama rooftop terrace with views toward Falls mist",
@@ -1064,7 +1124,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/RainbowHotel/starndard Double/Vic-Falls-Rainbow-Hotel-Room-copy.webp",
           "/images/accomodation/RainbowHotel/starndard Double/724443876.jpg",
         ],
-        indicativePriceNote: "Mid-range town rate — quoted per dates",
+        priceCents: 22000,
+        indicativePriceNote: "From US$220 per person sharing / night — Standard Double guide rate",
         sortOrder: 1,
       },
       {
@@ -1090,7 +1151,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/RainbowHotel/Starndard Twin/compressed/Vic_Falls_Rainbow_Hotel_-_Atunya_Twin_copy_compressed.png",
           "/images/accomodation/RainbowHotel/Starndard Twin/compressed/Vic_Falls_Rainbow_Hotel_-_Twin_Room_-_Atunya_Wing_compressed.png",
         ],
-        indicativePriceNote: "Atunya Wing rate — quoted per dates",
+        priceCents: 24000,
+        indicativePriceNote: "From US$240 per person sharing / night — Atunya Wing guide rate",
         sortOrder: 2,
       },
     ],
@@ -1105,7 +1167,11 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
     starRatingLabel: "3-Star Adventure Lodge",
     description:
       "Located just 400 metres from Victoria Falls town and steps from the Rainforest path, Shearwater Explorers Village blends stylish timber-and-canvas lodge hospitality, a lively pool deck, and on-site adventure booking convenience.",
-    priceGuideNote: "Excellent-value Standard & Deluxe Chalet rates — confirmed on request.",
+    startingPriceCents: 11000,
+    priceUnitLabel: "per person sharing / night",
+    priceSourceUrl: "https://outboundholiday.com/",
+    priceGuideNote:
+      "Guide rate from US$110 per person sharing per night (Outbound Holidays reference). Standard & Deluxe Chalet options confirmed on request.",
     facilities: [
       "Central swimming pool & vibrant outdoor bar/dining pavilion",
       "400m walk toward town & short walk to Victoria Falls Rainforest",
@@ -1166,7 +1232,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/Sharewater Village/starndard Charlet/standard_twin_rm31.png",
           "/images/accomodation/Sharewater Village/starndard Charlet/std_twin_room1.png",
         ],
-        indicativePriceNote: "Value lodge rate — quoted per dates",
+        priceCents: 11000,
+        indicativePriceNote: "From US$110 per person sharing / night — Standard Chalet guide rate",
         sortOrder: 1,
       },
       {
@@ -1194,7 +1261,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/Sharewater Village/Deluxe Sharlet/del_dbl_bathroom_11.png",
           "/images/accomodation/Sharewater Village/Deluxe Sharlet/chalet_entrance1.png",
         ],
-        indicativePriceNote: "Deluxe chalet rate — quoted per dates",
+        priceCents: 15500,
+        indicativePriceNote: "From US$155 per person sharing / night — Deluxe Chalet guide rate",
         sortOrder: 2,
       },
     ],
@@ -1209,7 +1277,11 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
     starRatingLabel: "2-Star Budget Hotel & Camp",
     description:
       "Ideally positioned in central Victoria Falls within walking distance of shops, restaurants, and the Rainforest approach, N1 Hotel & Campsite offers straightforward, clean, air-conditioned rooms and shaded pools for value-focused travellers and overland groups.",
-    priceGuideNote: "Budget-friendly USD nightly rates — confirmed per travel dates.",
+    startingPriceCents: 22000,
+    priceUnitLabel: "per person sharing / night",
+    priceSourceUrl: "https://outboundholiday.com/",
+    priceGuideNote:
+      "Guide rate from US$220 per person sharing per night (Outbound Holidays hotel guide reference; dorm & campsite pitches quoted separately).",
     facilities: [
       "Outdoor courtyard swimming pool",
       "On-site café & dining courtyard",
@@ -1268,7 +1340,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/N1/Starndard Double Room/071932d8.png",
           "/images/accomodation/N1/Starndard Double Room/0a2a73fd.png",
         ],
-        indicativePriceNote: "Budget hotel rate — quoted per dates",
+        priceCents: 22000,
+        indicativePriceNote: "From US$220 per person sharing / night — Standard Double guide rate",
         sortOrder: 1,
       },
       {
@@ -1294,7 +1367,8 @@ export const ACCOMMODATION_SEED_DATA: AccommodationSeed[] = [
           "/images/accomodation/N1/Deluxe Double Room/0b4428dd.png",
           "/images/accomodation/N1/Deluxe Double Room/4a5cece8.png",
         ],
-        indicativePriceNote: "Deluxe value rate — quoted per dates",
+        priceCents: 26000,
+        indicativePriceNote: "From US$260 per person sharing / night — Deluxe Double guide rate",
         sortOrder: 2,
       },
     ],

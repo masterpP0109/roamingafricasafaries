@@ -477,6 +477,9 @@ model Accommodation {
   locationLabel       String?
   starRatingLabel     String?
   description         String
+  startingPriceCents  Int?
+  priceUnitLabel      String?
+  priceSourceUrl      String?
   priceGuideNote      String?
   facilities          String[]
   diningSummary       String?
@@ -524,6 +527,7 @@ model AccommodationRoom {
   amenities           String[]
   featuredImage       String?
   galleryImages       String[]
+  priceCents          Int?
   indicativePriceNote String?
   sortOrder           Int      @default(0)
   isAvailable         Boolean  @default(true)
@@ -1177,4 +1181,13 @@ model PaymentAllocation {
   paymentRequest PaymentRequest @relation(fields: [paymentRequestId], references: [id], onDelete: Cascade)
 
   @@index([paymentRequestId, status])
+}
+
+model MediaBlob {
+  id        String   @id @default(cuid())
+  filename  String
+  mimeType  String
+  sizeBytes Int
+  data      Bytes
+  createdAt DateTime @default(now())
 }

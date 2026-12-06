@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/CmsImage";
 import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import { useSaved } from "@/components/saved/SavedProvider";

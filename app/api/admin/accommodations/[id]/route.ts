@@ -12,10 +12,18 @@ const patchAccSchema = z.object({
   locationLabel: z.string().trim().max(200).optional().nullable(),
   starRatingLabel: z.string().trim().max(80).optional().nullable(),
   description: z.string().trim().min(10).optional(),
+  startingPriceCents: z.number().int().min(0).optional().nullable(),
+  priceUnitLabel: z.string().trim().max(120).optional().nullable(),
+  priceSourceUrl: z.string().trim().max(300).optional().nullable(),
   priceGuideNote: z.string().trim().max(300).optional().nullable(),
   facilities: z.array(z.string()).optional(),
+  diningSummary: z.string().trim().max(800).optional().nullable(),
   amenities: z.array(z.string()).optional(),
+  nearbyAttractions: z.array(z.string()).optional(),
+  checkInOutPolicy: z.string().trim().max(240).optional().nullable(),
+  cancellationPolicy: z.string().trim().max(500).optional().nullable(),
   featuredImage: z.string().trim().optional().nullable(),
+  galleryImages: z.array(z.string()).optional(),
   operatorName: z.string().trim().max(160).optional().nullable(),
   sourceUrl: z.string().trim().max(300).optional().nullable(),
   verificationStatus: z.nativeEnum(VerificationStatus).optional(),
@@ -67,8 +75,9 @@ export async function PATCH(
     },
   });
 
-  revalidateTag("accommodations", "max");
-  revalidateTag(`accommodation-${updated.slug}`, "max");
+  revalidateTag("accommodations", { expire: 0 });
+  revalidateTag(`accommodation-${updated.slug}`, { expire: 0 });
+  revalidateTag("site-cms", { expire: 0 });
   return NextResponse.json({ accommodation: updated });
 }
 
@@ -87,7 +96,7 @@ export async function DELETE(
     data: { status: PublishStatus.ARCHIVED },
   });
 
-  revalidateTag("accommodations", "max");
-  revalidateTag(`accommodation-${archived.slug}`, "max");
+  revalidateTag("accommodations", { expire: 0 });
+  revalidateTag(`accommodation-${archived.slug}`, { expire: 0 });
   return NextResponse.json({ ok: true, accommodation: archived });
 }

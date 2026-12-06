@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/CmsImage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -17,6 +17,7 @@ import {
   getPublishedAccommodations,
 } from "@/lib/data/public";
 import { getAppUrl } from "@/lib/brand";
+import { formatUsd } from "@/lib/money";
 import { buildPageMetadata } from "@/lib/seo";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { AccommodationCard } from "@/components/cards/AccommodationCard";
@@ -143,9 +144,24 @@ async function AccommodationDetailContent({
             {acc.starRatingLabel || acc.style} · {acc.destination.name},{" "}
             {acc.destination.country}
           </p>
-          <h1 className="mt-1 font-editorial text-4xl font-semibold sm:text-6xl">
-            {acc.name}
-          </h1>
+          <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
+            <h1 className="font-editorial text-4xl font-semibold sm:text-6xl">
+              {acc.name}
+            </h1>
+            {acc.startingPriceCents != null && (
+              <div className="border border-[#EA7D19]/60 bg-[#161412]/85 px-4 py-2.5 text-right backdrop-blur-xs">
+                <p className="text-[10px] font-semibold tracking-[0.18em] text-[#EA7D19] uppercase">
+                  Guide Rate
+                </p>
+                <p className="font-editorial text-2xl font-semibold text-white">
+                  From {formatUsd(acc.startingPriceCents)}
+                </p>
+                <p className="text-[11px] text-[#FAF6EE]/80">
+                  {acc.priceUnitLabel || "per night"}
+                </p>
+              </div>
+            )}
+          </div>
           {acc.tagline && (
             <p className="mt-2 max-w-2xl text-base text-[#FAF6EE]/90">
               {acc.tagline}
@@ -250,6 +266,18 @@ async function AccommodationDetailContent({
                           <h3 className="mt-2 font-editorial text-2xl font-semibold text-[#161412]">
                             {room.name}
                           </h3>
+                          {room.priceCents != null && (
+                            <p className="mt-1 inline-flex items-baseline gap-2 border border-[#D96B16]/40 bg-white px-2.5 py-1 text-xs">
+                              <span className="font-semibold text-[#161412]">
+                                From {formatUsd(room.priceCents)} / night
+                              </span>
+                              {room.indicativePriceNote && (
+                                <span className="text-[11px] text-[#59524C]">
+                                  · {room.indicativePriceNote}
+                                </span>
+                              )}
+                            </p>
+                          )}
                           <p className="mt-2 text-sm leading-relaxed text-[#59524C]">
                             {room.description}
                           </p>
@@ -405,7 +433,25 @@ async function AccommodationDetailContent({
             </div>
           </div>
 
-          <div className="lg:col-span-4">
+          <div className="space-y-4 lg:col-span-4">
+            {acc.startingPriceCents != null && (
+              <div className="border border-[#E5DAC9] bg-[#FAF6EE] p-5">
+                <p className="text-[11px] font-semibold tracking-[0.2em] text-[#B4520B] uppercase">
+                  Indicative Nightly Rate
+                </p>
+                <p className="mt-1 font-editorial text-3xl font-semibold text-[#161412]">
+                  From {formatUsd(acc.startingPriceCents)}
+                </p>
+                <p className="text-xs text-[#59524C]">
+                  {acc.priceUnitLabel || "per night"}
+                </p>
+                {acc.priceGuideNote && (
+                  <p className="mt-2 text-[11px] leading-relaxed text-[#59524C]">
+                    {acc.priceGuideNote}
+                  </p>
+                )}
+              </div>
+            )}
             <AccommodationEnquiryPanel
               propertyName={acc.name}
               propertySlug={acc.slug}
@@ -443,6 +489,9 @@ async function AccommodationDetailContent({
                   locationLabel={item.locationLabel}
                   starRatingLabel={item.starRatingLabel}
                   description={item.description}
+                  startingPriceCents={item.startingPriceCents}
+                  priceUnitLabel={item.priceUnitLabel}
+                  priceGuideNote={item.priceGuideNote}
                   featuredImage={item.featuredImage}
                   amenities={item.amenities}
                   destinationName={item.destination.name}

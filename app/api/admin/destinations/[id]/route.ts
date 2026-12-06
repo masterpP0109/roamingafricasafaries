@@ -6,9 +6,23 @@ import { requireStaffRole } from "@/lib/auth";
 import { db } from "@/lib/db";
 
 const patchDestSchema = z.object({
-  subtitle: z.string().min(2).max(200).optional(),
-  shortDescription: z.string().min(5).optional(),
-  bestTravelPeriods: z.string().min(5).optional(),
+  name: z.string().trim().min(2).max(120).optional(),
+  country: z.string().trim().min(2).max(80).optional(),
+  subtitle: z.string().trim().min(2).max(200).optional(),
+  shortDescription: z.string().trim().min(5).optional(),
+  editorialOverview: z.string().trim().min(5).optional(),
+  reasonsToVisit: z.array(z.string()).optional(),
+  geographyAndLocation: z.string().trim().min(2).optional(),
+  bestTravelPeriods: z.string().trim().min(2).optional(),
+  seasonalConsiderations: z.string().trim().min(2).optional(),
+  wildlifeAndAttractions: z.string().trim().min(2).optional(),
+  transportAndAccess: z.string().trim().min(2).optional(),
+  practicalGuidance: z.string().trim().min(2).optional(),
+  featuredImage: z.string().trim().min(1).optional(),
+  galleryImages: z.array(z.string()).optional(),
+  seoTitle: z.string().trim().max(160).optional().nullable(),
+  seoDescription: z.string().trim().max(320).optional().nullable(),
+  sortOrder: z.number().int().min(0).optional(),
   status: z.nativeEnum(PublishStatus).optional(),
 });
 
@@ -25,7 +39,10 @@ export async function PATCH(
   const json = await request.json();
   const parsed = patchDestSchema.safeParse(json);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid destination update" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid destination update", issues: parsed.error.issues },
+      { status: 400 }
+    );
   }
 
   const updated = await db.destination.update({
@@ -43,7 +60,8 @@ export async function PATCH(
     },
   });
 
-  revalidateTag("destinations", "max");
-  revalidateTag(`destination-${updated.slug}`, "max");
+  revalidateTag("destinations", { expire: 0 });
+  revalidateTag(`destination-${updated.slug}`, { expire: 0 });
+  revalidateTag("site-cms", { expire: 0 });
   return NextResponse.json({ destination: updated });
 }
