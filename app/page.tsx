@@ -443,7 +443,7 @@ export default async function HomePage() {
               <div className="flex flex-wrap gap-3">
                 {galleryVideos.length > 0 && (
                   <Link
-                    href="/gallery"
+                    href="/gallery?type=video"
                     className="inline-flex items-center gap-2 border border-[#D96B16] bg-[#D96B16] px-5 py-2.5 text-xs font-semibold tracking-wider text-white uppercase hover:bg-[#B4520B]"
                   >
                     <Film className="h-3.5 w-3.5" />
