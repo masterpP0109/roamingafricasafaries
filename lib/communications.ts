@@ -28,6 +28,8 @@ export type TransactionalEmailInput = {
     | "BOOKING_CONFIRMATION"
     | "CANCELLATION_REFUND"
     | "POST_SAFARI_REVIEW"
+    | "PASSWORD_RESET"
+    | "STAFF_ACCOUNT_ALERT"
     | "SMTP_TEST";
   bodyPreview: string;
   heading?: string;

@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 
 export const SESSION_COOKIE_NAME = "ras_session";
 const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
+const REMEMBER_ME_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function hashToken(rawToken: string): string {
   return crypto.createHash("sha256").update(rawToken).digest("hex");
@@ -32,13 +33,32 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
   return bcrypt.compare(password, hash);
 }
 
+export function validatePasswordStrength(
+  password: string
+): { ok: true } | { ok: false; error: string } {
+  if (typeof password !== "string" || password.length < 8) {
+    return { ok: false, error: "Password must be at least 8 characters long." };
+  }
+  if (password.length > 128) {
+    return { ok: false, error: "Password must not exceed 128 characters." };
+  }
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    return {
+      ok: false,
+      error: "Password must include at least one letter and one number.",
+    };
+  }
+  return { ok: true };
+}
+
 export async function createUserSession(
   userId: string,
-  meta?: { ipAddress?: string; userAgent?: string }
+  meta?: { ipAddress?: string; userAgent?: string; rememberMe?: boolean }
 ): Promise<{ rawToken: string; expiresAt: Date }> {
   const rawToken = generateHighEntropyToken(32);
   const tokenHash = hashToken(rawToken);
-  const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
+  const ttlMs = meta?.rememberMe ? REMEMBER_ME_DURATION_MS : SESSION_DURATION_MS;
+  const expiresAt = new Date(Date.now() + ttlMs);
 
   await db.session.create({
     data: {

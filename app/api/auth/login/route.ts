@@ -12,6 +12,7 @@ import { TURNSTILE_ACTIONS, verifyTurnstileFromRequest } from "@/lib/turnstile";
 const loginSchema = z.object({
   email: z.string().trim().email(),
   password: z.string().min(6),
+  rememberMe: z.boolean().optional().default(false),
 });
 
 export async function POST(request: NextRequest) {
@@ -40,7 +41,7 @@ export async function POST(request: NextRequest) {
       where: { email: parsed.data.email.toLowerCase() },
     });
 
-    if (!user || !user.isActive || user.role === "CUSTOMER") {
+    if (!user || user.role === "CUSTOMER") {
       return NextResponse.json({ error: "Invalid credentials." }, { status: 401 });
     }
 
@@ -49,8 +50,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid credentials." }, { status: 401 });
     }
 
+    if (!user.isActive) {
+      return NextResponse.json(
+        {
+          error:
+            "Your staff account is pending administrator approval. Please ask an admin to activate your account in the CMS.",
+        },
+        { status: 403 }
+      );
+    }
+
     const { rawToken, expiresAt } = await createUserSession(user.id, {
       userAgent: request.headers.get("user-agent") || undefined,
+      rememberMe: parsed.data.rememberMe,
     });
 
     await db.auditLog.create({

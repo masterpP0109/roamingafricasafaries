@@ -170,8 +170,9 @@ model User {
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 
-  sessions           Session[]
-  assignedEnquiries  Enquiry[]          @relation("SpecialistEnquiries")
+  sessions               Session[]
+  passwordResetTokens    PasswordResetToken[]
+  assignedEnquiries      Enquiry[]          @relation("SpecialistEnquiries")
   assignedQuotations Quotation[]        @relation("SpecialistQuotations")
   assignedBookings   Booking[]          @relation("SpecialistBookings")
   authoredArticles       JournalArticle[]
@@ -1190,4 +1191,18 @@ model MediaBlob {
   sizeBytes Int
   data      Bytes
   createdAt DateTime @default(now())
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }

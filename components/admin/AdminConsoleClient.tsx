@@ -3,13 +3,17 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Plus, RefreshCw } from "lucide-react";
+import { KeyRound, LogOut, Plus, RefreshCw, X } from "lucide-react";
 import { formatUsd } from "@/lib/money";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { PaymentRequestsPanel } from "@/components/admin/PaymentRequestsPanel";
 import { AccommodationsAdminPanel } from "@/components/admin/AccommodationsAdminPanel";
 import { GalleryAdminPanel } from "@/components/admin/GalleryAdminPanel";
 import { SiteCmsAdminPanel } from "@/components/admin/SiteCmsAdminPanel";
+import {
+  StaffAccountsAdminPanel,
+  type AdminStaffUserRow,
+} from "@/components/admin/StaffAccountsAdminPanel";
 import {
   ExperiencesPricingAdminPanel,
   type AdminExperienceRow,
@@ -46,6 +50,7 @@ type TabKey =
   | "SUPPLIERS"
   | "JOURNAL"
   | "REVIEWS"
+  | "STAFF"
   | "NOTIFICATIONS"
   | "AUDIT";
 
@@ -70,6 +75,13 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
   const [suppliers, setSuppliers] = useState<Array<Record<string, unknown>>>([]);
   const [articles, setArticles] = useState<Array<Record<string, unknown>>>([]);
   const [reviews, setReviews] = useState<Array<Record<string, unknown>>>([]);
+  const [staffUsers, setStaffUsers] = useState<Array<Record<string, unknown>>>([]);
+  const [pwModalOpen, setPwModalOpen] = useState(false);
+  const [curPw, setCurPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [confirmPw, setConfirmPw] = useState("");
+  const [pwBusy, setPwBusy] = useState(false);
+  const [pwError, setPwError] = useState<string | null>(null);
   const [commLogs, setCommLogs] = useState<Array<Record<string, unknown>>>([]);
   const [smtpInfo, setSmtpInfo] = useState<{
     configured: boolean;
@@ -110,6 +122,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
       SUPPLIERS: "/api/admin/suppliers",
       JOURNAL: "/api/admin/journal",
       REVIEWS: "/api/admin/reviews",
+      STAFF: "/api/admin/users",
       NOTIFICATIONS: "/api/admin/communications",
       AUDIT: "/api/admin/audit-logs",
     };
@@ -128,6 +141,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
     else if (t === "SUPPLIERS") setSuppliers((data.suppliers as Array<Record<string, unknown>>) || []);
     else if (t === "JOURNAL") setArticles((data.articles as Array<Record<string, unknown>>) || []);
     else if (t === "REVIEWS") setReviews((data.reviews as Array<Record<string, unknown>>) || []);
+    else if (t === "STAFF") setStaffUsers((data.users as Array<Record<string, unknown>>) || []);
     else if (t === "NOTIFICATIONS") {
       setCommLogs((data.logs as Array<Record<string, unknown>>) || []);
       if (data.smtp) setSmtpInfo(data.smtp as typeof smtpInfo);
@@ -187,6 +201,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
         else if (tab === "SUPPLIERS") setSuppliers((data.suppliers as Array<Record<string, unknown>>) || []);
         else if (tab === "JOURNAL") setArticles((data.articles as Array<Record<string, unknown>>) || []);
         else if (tab === "REVIEWS") setReviews((data.reviews as Array<Record<string, unknown>>) || []);
+        else if (tab === "STAFF") setStaffUsers((data.users as Array<Record<string, unknown>>) || []);
         else if (tab === "NOTIFICATIONS") {
           setCommLogs((data.logs as Array<Record<string, unknown>>) || []);
           if (data.smtp) setSmtpInfo(data.smtp as typeof smtpInfo);
@@ -447,6 +462,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
     { key: "SUPPLIERS", label: "Suppliers", show: user.role !== "EDITOR" },
     { key: "JOURNAL", label: "Travel Journal", show: isEditorOrAdmin },
     { key: "REVIEWS", label: "Reviews", show: isEditorOrAdmin },
+    { key: "STAFF", label: "Staff & Accounts", show: user.role === "ADMIN" },
     { key: "NOTIFICATIONS", label: "Notifications", show: true },
     { key: "AUDIT", label: "Audit Logs", show: isFinanceOrAdmin },
   ];
@@ -480,6 +496,20 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
             </Link>
             <button
               type="button"
+              onClick={() => {
+                setPwError(null);
+                setCurPw("");
+                setNewPw("");
+                setConfirmPw("");
+                setPwModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 border border-[#EA7D19]/50 px-3 py-1.5 hover:bg-[#0F0D0C]"
+            >
+              <KeyRound className="h-3.5 w-3.5 text-[#EA7D19]" />
+              <span>Password</span>
+            </button>
+            <button
+              type="button"
               onClick={handleLogout}
               className="inline-flex items-center gap-1.5 bg-[#EA7D19] px-3 py-1.5 font-semibold text-[#0F0D0C]"
             >
@@ -489,6 +519,91 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
           </div>
         </div>
       </header>
+
+      {pwModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Change Staff Password"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+        >
+          <div className="w-full max-w-md border border-[#EA7D19] bg-[#FAF6EE] p-6 text-xs">
+            <div className="flex items-center justify-between border-b border-[#E5DAC9] pb-3">
+              <p className="font-editorial text-2xl font-semibold text-[#161412]">
+                Change My Password
+              </p>
+              <button
+                type="button"
+                onClick={() => setPwModalOpen(false)}
+                aria-label="Close password modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setPwBusy(true);
+                setPwError(null);
+                try {
+                  const res = await fetch("/api/auth/change-password", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      currentPassword: curPw,
+                      newPassword: newPw,
+                      confirmPassword: confirmPw,
+                    }),
+                  });
+                  const data = await res.json();
+                  if (!res.ok) {
+                    setPwError(data.error || "Could not update password.");
+                    return;
+                  }
+                  setPwModalOpen(false);
+                  setNotice("Your password has been updated.");
+                } finally {
+                  setPwBusy(false);
+                }
+              }}
+              className="mt-4 space-y-3"
+            >
+              <input
+                required
+                type="password"
+                value={curPw}
+                onChange={(e) => setCurPw(e.target.value)}
+                placeholder="Current Password"
+                className="w-full border border-[#E5DAC9] bg-white px-3 py-2"
+              />
+              <input
+                required
+                type="password"
+                value={newPw}
+                onChange={(e) => setNewPw(e.target.value)}
+                placeholder="New Password (8+ chars, letter + number)"
+                className="w-full border border-[#E5DAC9] bg-white px-3 py-2"
+              />
+              <input
+                required
+                type="password"
+                value={confirmPw}
+                onChange={(e) => setConfirmPw(e.target.value)}
+                placeholder="Confirm New Password"
+                className="w-full border border-[#E5DAC9] bg-white px-3 py-2"
+              />
+              {pwError && <p className="text-red-700">{pwError}</p>}
+              <button
+                type="submit"
+                disabled={pwBusy}
+                className="w-full bg-[#161412] px-4 py-2.5 font-semibold text-white uppercase disabled:opacity-50"
+              >
+                {pwBusy ? "Updating..." : "Update Password"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-6 flex flex-wrap gap-2 border-b border-[#E5DAC9] pb-4">
@@ -937,6 +1052,15 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
             reviews={reviews}
             canEdit={isEditorOrAdmin}
             onRefresh={() => void loadTab("REVIEWS")}
+            onNotice={(msg) => setNotice(msg)}
+          />
+        )}
+
+        {tab === "STAFF" && user.role === "ADMIN" && (
+          <StaffAccountsAdminPanel
+            users={staffUsers as unknown as AdminStaffUserRow[]}
+            currentUserId={user.id}
+            onRefresh={() => void loadTab("STAFF")}
             onNotice={(msg) => setNotice(msg)}
           />
         )}

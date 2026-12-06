@@ -13,9 +13,9 @@ import { PageHero } from "@/components/ui/PageHero";
 export async function generateMetadata(): Promise<Metadata> {
   return buildPageMetadata({
     path: "/gallery",
-    fallbackTitle: "Safari & Victoria Falls Photography Gallery",
+    fallbackTitle: "Safari & Victoria Falls Video Gallery",
     fallbackDescription:
-      "Explore curated photographs from Victoria Falls, Zambezi National Park, Chobe National Park, handpicked lodges, and river & gorge adventures.",
+      "Watch curated safari field videos from Victoria Falls, Zambezi National Park, Chobe National Park, and upper Zambezi river cruises.",
   });
 }
 
@@ -25,6 +25,9 @@ export default async function GalleryPage() {
     getPublishedDestinations(),
     getSiteCmsConfig(),
   ]);
+  const videoAssets = assets.filter(
+    (item) => item.mediaType.toUpperCase() === "VIDEO"
+  );
   const hero = siteCms.content.pages.gallery;
 
   return (
@@ -47,9 +50,9 @@ export default async function GalleryPage() {
       />
 
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <Suspense fallback={<div className="py-12 text-center text-sm">Loading gallery...</div>}>
+        <Suspense fallback={<div className="py-12 text-center text-sm">Loading video gallery...</div>}>
           <GalleryClient
-            items={assets}
+            items={videoAssets}
             destinations={destinations.map((d) => ({
               slug: d.slug,
               name: d.name,

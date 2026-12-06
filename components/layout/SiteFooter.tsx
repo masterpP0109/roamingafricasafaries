@@ -70,7 +70,7 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link href="/gallery" className="hover:text-[#EA7D19]">
-                  Photography &amp; Video Gallery
+                  Safari Video Gallery
                 </Link>
               </li>
             </ul>

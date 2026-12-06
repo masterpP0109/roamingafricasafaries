@@ -41,7 +41,11 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login")) {
+  if (
+    pathname.startsWith("/admin") &&
+    !pathname.startsWith("/admin/login") &&
+    !pathname.startsWith("/admin/reset-password")
+  ) {
     const sessionCookie = request.cookies.get("ras_session")?.value;
     if (!sessionCookie) {
       const loginUrl = new URL("/admin/login", request.url);

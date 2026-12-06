@@ -518,10 +518,10 @@ export const DEFAULT_SITE_FRONTEND_CONTENT: SiteFrontendContent = {
         "Double-deck safari boat cruising along Botswana's Chobe River under golden sunset skies",
     },
     gallery: {
-      eyebrow: "Photography & Video Gallery",
-      title: "Africa Through Our Lens",
+      eyebrow: "Safari Video Gallery",
+      title: "Africa in Motion",
       description:
-        "Explore photographs and field videos of Victoria Falls, wildlife, river cruises, and unforgettable moments.",
+        "Watch field videos from Victoria Falls, the Zambezi River, wildlife encounters, and sunset cruises.",
       image: "/images/gallery/WhatsApp Image 2026-12-01 at 19.53.40.jpeg",
       imageAlt:
         "Fiery amber sunset reflecting across the upper Zambezi River above Victoria Falls",

@@ -20,6 +20,8 @@ export const TURNSTILE_ACTIONS = {
   SAFARI_PLANNER: "safari_planner",
   BOOKING_REQUEST: "booking_request",
   ADMIN_LOGIN: "admin_login",
+  ADMIN_REGISTER: "admin_register",
+  ADMIN_FORGOT_PASSWORD: "admin_forgot_password",
   DIRECT_PAYMENT: "direct_payment",
   FIND_BOOKING: "find_booking",
   PAYMENT_INITIATE: "payment_initiate",

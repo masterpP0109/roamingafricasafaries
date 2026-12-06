@@ -33,7 +33,7 @@ import {
   normalizeSiteFrontendContent,
 } from "../lib/site-content";
 import { recommendFromCompass } from "../lib/recommendations";
-import { hashToken, timingSafeTokenMatch } from "../lib/auth";
+import { hashToken, timingSafeTokenMatch, validatePasswordStrength } from "../lib/auth";
 import { generatePaynowHash, verifyPaynowHash } from "../lib/payments/paynow";
 import {
   buildDpoCreateTokenXml,
@@ -1109,4 +1109,15 @@ test("Gallery video catalog seeds all 12 verified MP4 files, accommodations incl
     normalized.pages.about.heading,
     DEFAULT_SITE_FRONTEND_CONTENT.pages.about.heading
   );
+});
+
+test("validatePasswordStrength and Turnstile CMS auth actions enforce strong credentials", () => {
+  assert.equal(validatePasswordStrength("short1").ok, false);
+  assert.equal(validatePasswordStrength("abcdefgh").ok, false);
+  assert.equal(validatePasswordStrength("12345678").ok, false);
+  assert.equal(validatePasswordStrength("Safari2026!").ok, true);
+
+  assert.equal(TURNSTILE_ACTIONS.ADMIN_LOGIN, "admin_login");
+  assert.equal(TURNSTILE_ACTIONS.ADMIN_REGISTER, "admin_register");
+  assert.equal(TURNSTILE_ACTIONS.ADMIN_FORGOT_PASSWORD, "admin_forgot_password");
 });
