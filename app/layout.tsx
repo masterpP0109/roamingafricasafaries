@@ -107,7 +107,18 @@ export default async function RootLayout({
       data-scroll-behavior="smooth"
       className={`${cormorant.variable} ${inter.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-[#F3ECE0] text-[#231F1C]">
+      <body
+        className="flex min-h-full flex-col bg-[#F3ECE0] text-[#231F1C]"
+        style={
+          {
+            "--cms-brand-orange": siteCms.content.design.brandOrange,
+            "--cms-brand-orange-vibrant": siteCms.content.design.brandOrangeVibrant,
+            "--cms-brand-obsidian": siteCms.content.design.brandObsidian,
+            "--cms-brand-ivory": siteCms.content.design.brandIvory,
+            "--cms-brand-canvas": siteCms.content.design.brandCanvas,
+          } as React.CSSProperties
+        }
+      >
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

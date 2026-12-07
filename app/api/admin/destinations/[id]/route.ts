@@ -5,6 +5,11 @@ import { PublishStatus, UserRole } from "@prisma/client";
 import { requireStaffRole } from "@/lib/auth";
 import { db } from "@/lib/db";
 
+const faqItemSchema = z.object({
+  question: z.string().trim().min(2).max(240),
+  answer: z.string().trim().min(2).max(1500),
+});
+
 const patchDestSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
   country: z.string().trim().min(2).max(80).optional(),
@@ -20,8 +25,13 @@ const patchDestSchema = z.object({
   practicalGuidance: z.string().trim().min(2).optional(),
   featuredImage: z.string().trim().min(1).optional(),
   galleryImages: z.array(z.string()).optional(),
+  faqs: z.array(faqItemSchema).optional(),
+  relatedSlugs: z.array(z.string()).optional(),
   seoTitle: z.string().trim().max(160).optional().nullable(),
   seoDescription: z.string().trim().max(320).optional().nullable(),
+  ogTitle: z.string().trim().max(160).optional().nullable(),
+  ogDescription: z.string().trim().max(320).optional().nullable(),
+  ogImage: z.string().trim().max(300).optional().nullable(),
   sortOrder: z.number().int().min(0).optional(),
   status: z.nativeEnum(PublishStatus).optional(),
 });

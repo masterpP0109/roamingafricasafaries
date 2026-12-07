@@ -71,6 +71,24 @@ import {
   TURNSTILE_ACTIONS,
   verifyTurnstileToken,
 } from "../lib/turnstile";
+import {
+  calculateCostingCore,
+  checkItineraryConflicts,
+  DEFAULT_INTERNAL_FX_RATES,
+  parseSupplierRateCsv,
+  sanitizeCsvCell,
+  simulateCostingDiscount,
+} from "../lib/costing-engine";
+import {
+  countSharedLibraryDependencies,
+  normalizeSharedLibraries,
+} from "../lib/shared-libraries";
+import {
+  CANONICAL_STATIC_ROUTES,
+  normalizeRouteSeoOverrides,
+  normalizeSitemapConfig,
+  scorePublishedContentSeo,
+} from "../lib/seo-center";
 
 test("Monetary integer math avoids float drift and preserves deposit + balance", () => {
   const total = 180000; // $1,800.00
@@ -1120,4 +1138,248 @@ test("validatePasswordStrength and Turnstile CMS auth actions enforce strong cre
   assert.equal(TURNSTILE_ACTIONS.ADMIN_LOGIN, "admin_login");
   assert.equal(TURNSTILE_ACTIONS.ADMIN_REGISTER, "admin_register");
   assert.equal(TURNSTILE_ACTIONS.ADMIN_FORGOT_PASSWORD, "admin_forgot_password");
+});
+
+test("Costing engine computes integer-cent profitability, floor margin guard, discount simulation, conflict checks, and safe CSV parsing", () => {
+  const result = calculateCostingCore({
+    title: "3-Night Victoria Falls Escape",
+    residencyBand: "INTERNATIONAL",
+    adultsCount: 2,
+    childrenCount: 1,
+    childAges: [8],
+    nightsCount: 3,
+    startDate: "2026-08-10",
+    profitabilityMode: "TARGET_MARGIN",
+    targetMarginBps: 2000,
+    floorMarginBps: 1500,
+    markupBps: 2500,
+    fixedProfitCents: 0,
+    commissionMode: "NONE",
+    commissionBps: 0,
+    commissionFixedCents: 0,
+    paymentFeeBps: 300,
+    contingencyBps: 500,
+    roundingMode: "NONE",
+    fxRates: DEFAULT_INTERNAL_FX_RATES,
+    lineItems: [
+      {
+        id: "line-lodge",
+        supplierName: "Zambezi Sands Lodge",
+        itemType: "ACCOMMODATION",
+        title: "Luxury River Suite",
+        pricingBasis: "PER_PERSON_PER_NIGHT",
+        currency: "USD",
+        netRateCents: 20000,
+        childUnder11Cents: 10000,
+        nights: 3,
+        dayNumber: 1,
+        timeSlot: "FLEXIBLE",
+        isVerified: true,
+      },
+      {
+        id: "line-cruise",
+        supplierName: "Zambezi Explorer",
+        itemType: "ACTIVITY",
+        title: "Sunset River Cruise",
+        pricingBasis: "PER_PERSON",
+        currency: "USD",
+        netRateCents: 7500,
+        childUnder11Cents: 3750,
+        dayNumber: 2,
+        timeSlot: "EVENING",
+        isVerified: true,
+      },
+    ],
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.lines.length, 2);
+  assert.equal(result.supplierNetSubtotalCents > 0, true);
+  assert.equal(result.totalSellingPriceCents > result.totalNetCostCents, true);
+  assert.equal(result.marginBps >= 1500, true);
+
+  // Manual below-cost price triggers negative-profit blocking issue
+  const lowManualCheck = calculateCostingCore({
+    title: "Low Manual Price Check",
+    residencyBand: "INTERNATIONAL",
+    adultsCount: 2,
+    childrenCount: 0,
+    childAges: [],
+    nightsCount: 1,
+    profitabilityMode: "MANUAL_PRICE",
+    targetMarginBps: 2000,
+    floorMarginBps: 1500,
+    markupBps: 0,
+    fixedProfitCents: 0,
+    manualPriceCents: 5000,
+    commissionMode: "NONE",
+    commissionBps: 0,
+    commissionFixedCents: 0,
+    paymentFeeBps: 0,
+    contingencyBps: 0,
+    roundingMode: "NONE",
+    fxRates: DEFAULT_INTERNAL_FX_RATES,
+    lineItems: [
+      {
+        id: "line-1",
+        supplierName: "Operator",
+        itemType: "ACTIVITY",
+        title: "Game Drive",
+        pricingBasis: "PER_PERSON",
+        currency: "USD",
+        netRateCents: 10000,
+        isVerified: true,
+      },
+    ],
+  });
+  assert.equal(lowManualCheck.blockingIssues.length > 0, true);
+
+  // Downward rounding that dips below floorMarginBps auto-corrects upward
+  const floorCheck = calculateCostingCore({
+    title: "Floor Guard Check",
+    residencyBand: "INTERNATIONAL",
+    adultsCount: 2,
+    childrenCount: 0,
+    childAges: [],
+    nightsCount: 1,
+    profitabilityMode: "TARGET_MARGIN",
+    targetMarginBps: 1500,
+    floorMarginBps: 1500,
+    markupBps: 0,
+    fixedProfitCents: 0,
+    commissionMode: "NONE",
+    commissionBps: 0,
+    commissionFixedCents: 0,
+    paymentFeeBps: 0,
+    contingencyBps: 0,
+    roundingMode: "DOWN_5",
+    fxRates: DEFAULT_INTERNAL_FX_RATES,
+    lineItems: [
+      {
+        id: "line-2",
+        supplierName: "Operator",
+        itemType: "ACTIVITY",
+        title: "Game Drive",
+        pricingBasis: "PER_PERSON",
+        currency: "USD",
+        netRateCents: 10000,
+        isVerified: true,
+      },
+    ],
+  });
+  assert.equal(floorCheck.floorBreachedAndCorrected, true);
+  assert.equal(floorCheck.marginBps >= 1500, true);
+
+  const sim = simulateCostingDiscount(result, {
+    mode: "PERCENT",
+    value: 50,
+    paymentFeeBps: 300,
+    floorMarginBps: 1500,
+  });
+  assert.equal(sim.breachesFloor, true);
+
+  const conflicts = checkItineraryConflicts(
+    [
+      {
+        id: "c1",
+        supplierName: "Op A",
+        itemType: "ACTIVITY",
+        title: "Morning Walk",
+        pricingBasis: "PER_PERSON",
+        currency: "USD",
+        netRateCents: 8000,
+        dayNumber: 1,
+        timeSlot: "MORNING",
+      },
+      {
+        id: "c2",
+        supplierName: "Op B",
+        itemType: "ACTIVITY",
+        title: "Helicopter Flight",
+        pricingBasis: "PER_PERSON",
+        currency: "USD",
+        netRateCents: 18000,
+        dayNumber: 1,
+        timeSlot: "MORNING",
+      },
+    ],
+    { startDate: "2026-08-10", nightsCount: 2 }
+  );
+  assert.equal(conflicts.length >= 1, true);
+
+  // CSV formula-injection guard & CSV rate parsing
+  assert.equal(sanitizeCsvCell("=CMD('calc')").startsWith(`"'=`), true);
+  const parsedCsv = parseSupplierRateCsv(
+    "supplier_name,title,item_type,pricing_basis,net_rate_usd,currency\nTest Lodge,Suite Night,ACCOMMODATION,PER_ROOM_PER_NIGHT,240,USD"
+  );
+  assert.equal(parsedCsv.length, 1);
+  assert.equal(parsedCsv[0].netRateCents, 24000);
+});
+
+test("Shared libraries, SEO center, extended Site CMS defaults, and public query secrecy guards pass", () => {
+  const libs = normalizeSharedLibraries({
+    property_amenities: [{ id: "wifi", kind: "property_amenities", name: "Starlink Wi-Fi" }],
+  });
+  assert.equal(libs.property_amenities[0].name, "Starlink Wi-Fi");
+  assert.equal(libs.room_amenities.length > 0, true);
+
+  const depCount = countSharedLibraryDependencies("Starlink Wi-Fi", "property_amenities", [
+    { amenities: ["Starlink Wi-Fi", "Pool"], rooms: [{ amenities: ["Balcony"] }] },
+  ]);
+  assert.equal(depCount, 1);
+
+  // Removed routes (/specials, /search) stay absent from canonical SEO static routes
+  assert.equal(CANONICAL_STATIC_ROUTES.some((r) => r.path === "/specials"), false);
+  assert.equal(CANONICAL_STATIC_ROUTES.some((r) => r.path === "/search"), false);
+
+  const seoScore = scorePublishedContentSeo({
+    entityType: "EXPERIENCE",
+    slug: "bird-watching-safari",
+    title: "Bird Watching Safari Along the Zambezi Riverbed",
+    seoTitle: "Bird Watching Safari in Victoria Falls & Zambezi",
+    seoDescription:
+      "Guided riverfront bird watching along the Zambezi riverbed in Victoria Falls, spotting endemic species in tranquil riparian woodland.",
+    ogImage: "/images/Experiences/Bird%20Watching/riverbed.jpg",
+    featuredImage: "/images/Experiences/Bird%20Watching/riverbed.jpg",
+    bodyText: "word ".repeat(220),
+    structuredCount: 3,
+  });
+  assert.equal(seoScore.score >= 85, true);
+  assert.equal(seoScore.grade, "STRONG");
+
+  const overrides = normalizeRouteSeoOverrides({
+    journal: { path: "journal", seoTitle: "Safari Journal", noIndex: false },
+  });
+  assert.equal(overrides["/journal"].path, "/journal");
+  assert.equal(overrides["/journal"].seoTitle, "Safari Journal");
+
+  const sitemapCfg = normalizeSitemapConfig({
+    excludedPaths: ["/admin", "private-draft"],
+  });
+  assert.equal(sitemapCfg.excludedPaths.includes("/private-draft"), true);
+
+  const normalizedSite = normalizeSiteFrontendContent({
+    homeVisibility: { whyUs: false },
+    pages: { journal: { title: "Field Notes Hub" } },
+  });
+  assert.equal(normalizedSite.homeVisibility.whyUs, false);
+  assert.equal(normalizedSite.homeVisibility.hero, true);
+  assert.equal(normalizedSite.pages.journal.title, "Field Notes Hub");
+  assert.equal(
+    normalizedSite.pages.planMySafari.title,
+    DEFAULT_SITE_FRONTEND_CONTENT.pages.planMySafari.title
+  );
+  assert.equal(
+    Boolean(normalizedSite.design.brandOrange && normalizedSite.header.navItems.length > 0),
+    true
+  );
+
+  // Public data layer must never expose internal costing/rate fields
+  const publicSource = fs.readFileSync(
+    path.join(process.cwd(), "lib", "data", "public.ts"),
+    "utf8"
+  );
+  assert.equal(publicSource.includes("internalSupplierRateCents"), false);
+  assert.equal(publicSource.includes("internalCostCents"), false);
+  assert.equal(publicSource.includes("internalSnapshot"), false);
 });

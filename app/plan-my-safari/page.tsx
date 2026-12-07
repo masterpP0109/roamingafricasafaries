@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { SafariPlannerWizard } from "@/components/planner/SafariPlannerWizard";
+import { getSiteCmsConfig } from "@/lib/site-cms";
 import { PageHero } from "@/components/ui/PageHero";
 
 export const metadata: Metadata = {
@@ -9,15 +10,18 @@ export const metadata: Metadata = {
     "Tell us about your dream African holiday and let us help you bring it to life with a personalised safari quotation.",
 };
 
-export default function PlanMySafariPage() {
+export default async function PlanMySafariPage() {
+  const siteCms = await getSiteCmsConfig();
+  const hero = siteCms.content.pages.planMySafari;
+
   return (
     <div className="bg-[#F3ECE0]">
       <PageHero
-        eyebrow="Safari Planner"
-        title="Your Journey, Your Way"
-        description="Tell us about your dream African holiday and let us help you bring it to life."
-        image="/images/gallery/WhatsApp Image 2026-12-01 at 19.53.40 (1).jpeg"
-        imageAlt="Open 4x4 safari vehicle watching antelope graze along the Zambezi riverbank"
+        eyebrow={hero.eyebrow}
+        title={hero.title}
+        description={hero.description}
+        image={hero.image}
+        imageAlt={hero.imageAlt}
         maxWidthClass="max-w-5xl"
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Plan My Safari" }]}
       />

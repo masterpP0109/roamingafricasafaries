@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "@/components/ui/CmsImage";
 import Link from "next/link";
 import { getPublishedJournalArticles } from "@/lib/data/public";
+import { getSiteCmsConfig } from "@/lib/site-cms";
 import { PageHero } from "@/components/ui/PageHero";
 
 export const metadata: Metadata = {
@@ -11,16 +12,20 @@ export const metadata: Metadata = {
 };
 
 export default async function JournalPage() {
-  const articles = await getPublishedJournalArticles();
+  const [articles, siteCms] = await Promise.all([
+    getPublishedJournalArticles(),
+    getSiteCmsConfig(),
+  ]);
+  const hero = siteCms.content.pages.journal;
 
   return (
     <div className="bg-[#F3ECE0]">
       <PageHero
-        eyebrow="Field Notes & Guides"
-        title="Travel Journal"
-        description="Editorial field guides, seasonal river notes, and practical travel tips from Victoria Falls."
-        image="/images/day-game-drive.jpg"
-        imageAlt="Open 4x4 safari vehicle observing a young elephant at a bush waterhole"
+        eyebrow={hero.eyebrow}
+        title={hero.title}
+        description={hero.description}
+        image={hero.image}
+        imageAlt={hero.imageAlt}
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Journal" }]}
       />
 

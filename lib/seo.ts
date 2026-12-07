@@ -3,6 +3,14 @@ import { cacheLife, cacheTag } from "next/cache";
 import { BRAND, getAppUrl, getAppUrlObject } from "@/lib/brand";
 import { db } from "@/lib/db";
 
+import {
+  normalizeRoutePath,
+  normalizeRouteSeoOverrides,
+  normalizeSitemapConfig,
+  type RouteSeoOverride,
+  type SitemapConfig,
+} from "@/lib/seo-center";
+
 export const DEFAULT_OG_IMAGE_PATH = "/images/og-roaming-africa-v1.jpg";
 export const DEFAULT_OG_VERSION = "20261202";
 
@@ -76,6 +84,38 @@ export async function getGlobalSeoSocialConfig(): Promise<GlobalSeoSocialConfig>
   }
 }
 
+export async function getRouteSeoOverrides(): Promise<Record<string, RouteSeoOverride>> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("seo-settings");
+
+  try {
+    const setting = await db.siteSetting.findUnique({
+      where: { key: "route_seo_overrides" },
+      select: { value: true },
+    });
+    return normalizeRouteSeoOverrides(setting?.value);
+  } catch {
+    return {};
+  }
+}
+
+export async function getSitemapConfig(): Promise<SitemapConfig> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("seo-settings");
+
+  try {
+    const setting = await db.siteSetting.findUnique({
+      where: { key: "seo_sitemap_config" },
+      select: { value: true },
+    });
+    return normalizeSitemapConfig(setting?.value);
+  } catch {
+    return normalizeSitemapConfig(null);
+  }
+}
+
 export function truncateForSocial(text: string, maxLength = 155): string {
   const normalized = text.replace(/\s+/g, " ").trim();
   if (normalized.length <= maxLength) return normalized;
@@ -128,21 +168,31 @@ export async function buildPageMetadata(input: {
   fallbackDescription: string;
   noIndex?: boolean;
 }): Promise<Metadata> {
-  const globalCfg = await getGlobalSeoSocialConfig();
+  const [globalCfg, routeOverrides] = await Promise.all([
+    getGlobalSeoSocialConfig(),
+    getRouteSeoOverrides(),
+  ]);
+  const routeKey = normalizeRoutePath(input.path || "/");
+  const routeOverride = routeOverrides[routeKey];
   const baseOrigin = getAppUrl();
   const canonicalUrl = new URL(input.path || "/", baseOrigin).toString();
 
-  const title = input.seoTitle?.trim() || input.fallbackTitle;
-  const description = input.seoDescription?.trim() || input.fallbackDescription;
-  const ogTitle = input.ogTitle?.trim() || title;
+  const title =
+    routeOverride?.seoTitle?.trim() || input.seoTitle?.trim() || input.fallbackTitle;
+  const description =
+    routeOverride?.seoDescription?.trim() ||
+    input.seoDescription?.trim() ||
+    input.fallbackDescription;
+  const ogTitle = routeOverride?.ogTitle?.trim() || input.ogTitle?.trim() || title;
   const ogDescription = truncateForSocial(
-    input.ogDescription?.trim() || description,
+    routeOverride?.ogDescription?.trim() || input.ogDescription?.trim() || description,
     155
   );
+  const noIndex = Boolean(input.noIndex || routeOverride?.noIndex);
 
-  // Prefer explicit ogImage, or global 1200x630 WhatsApp-ready JPG banner
+  // Prefer explicit/route override ogImage, or global 1200x630 WhatsApp-ready JPG banner
   const socialImage = buildVersionedSocialImageUrl(
-    input.ogImage?.trim() || globalCfg.defaultOgImage,
+    routeOverride?.ogImage?.trim() || input.ogImage?.trim() || globalCfg.defaultOgImage,
     globalCfg.ogAssetVersion
   );
 
@@ -151,7 +201,7 @@ export async function buildPageMetadata(input: {
     title,
     description,
     alternates: { canonical: canonicalUrl },
-    ...(input.noIndex ? { robots: { index: false, follow: false } } : {}),
+    ...(noIndex ? { robots: { index: false, follow: false } } : {}),
     openGraph: {
       type: "website",
       siteName: globalCfg.siteName,

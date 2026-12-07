@@ -45,6 +45,44 @@ export type CmsPageHeroContent = {
   ctaLabel?: string;
 };
 
+export type CmsNavItem = {
+  href: string;
+  label: string;
+  showDesktop: boolean;
+  showMobile: boolean;
+};
+
+export type CmsDesignTokens = {
+  brandOrange: string;
+  brandOrangeVibrant: string;
+  brandObsidian: string;
+  brandIvory: string;
+  brandCanvas: string;
+  heroTitleScale: number;
+  headingScale: number;
+  bodyScale: number;
+  eyebrowScale: number;
+  buttonScale: number;
+  captionScale: number;
+};
+
+export type CmsHomeVisibility = {
+  hero: boolean;
+  motivations: boolean;
+  pillars: boolean;
+  featuredExperiences: boolean;
+  journeys: boolean;
+  destinations: boolean;
+  accommodations: boolean;
+  gallery: boolean;
+  whyUs: boolean;
+  dayInTheWild: boolean;
+  specialists: boolean;
+  reviews: boolean;
+  faqs: boolean;
+  finalCta: boolean;
+};
+
 export type SiteFrontendContent = {
   brand: {
     displayName: string;
@@ -174,7 +212,25 @@ export type SiteFrontendContent = {
     destinations: CmsPageHeroContent;
     safaris: CmsPageHeroContent;
     gallery: CmsPageHeroContent;
+    journal: CmsPageHeroContent;
+    ourGuides: CmsPageHeroContent;
+    responsibleTravel: CmsPageHeroContent;
+    compass: CmsPageHeroContent;
+    planMySafari: CmsPageHeroContent;
   };
+  design: CmsDesignTokens;
+  header: {
+    showAnnouncementBar: boolean;
+    announcementText: string;
+    announcementHref: string;
+    searchPlaceholder: string;
+    navItems: CmsNavItem[];
+  };
+  footer: {
+    instagramUrl: string;
+    facebookUrl: string;
+  };
+  homeVisibility: CmsHomeVisibility;
 };
 
 export const DEFAULT_SITE_FRONTEND_CONTENT: SiteFrontendContent = {
@@ -527,6 +583,97 @@ export const DEFAULT_SITE_FRONTEND_CONTENT: SiteFrontendContent = {
         "Fiery amber sunset reflecting across the upper Zambezi River above Victoria Falls",
       ctaLabel: "Plan Your Journey",
     },
+    journal: {
+      eyebrow: "Field Notes & Guides",
+      title: "Travel Journal",
+      description:
+        "Editorial field guides, seasonal river notes, and practical travel tips from Victoria Falls.",
+      image: "/images/day-game-drive.jpg",
+      imageAlt:
+        "Open 4x4 safari vehicle observing a young elephant at a bush waterhole",
+    },
+    ourGuides: {
+      eyebrow: "Local Expertise",
+      title: "Meet Your Safari Specialists",
+      description:
+        "Real people in Victoria Falls coordinating your flights, transfers, river cruises, and cross-border Chobe adventures.",
+      image: "/images/Experiences/Game Drive/Game-Drive-2-scaled.jpg",
+      imageAlt:
+        "Guided safari drive through Zambezi National Park near Victoria Falls",
+    },
+    responsibleTravel: {
+      eyebrow: "Stewardship & Ethics",
+      title: "Responsible Travel",
+      description:
+        "Conservation-aligned wildlife experiences, transparent park fees, and local community stewardship across Victoria Falls, Zambezi, and Chobe.",
+      image: "/images/Experiences/Rhino Tracking Safari/White-Rhino-Tracking-1.jpg",
+      imageAlt:
+        "Southern white rhinoceros grazing in a protected Zimbabwean conservation reserve",
+    },
+    compass: {
+      eyebrow: "The Roaming Compass",
+      title: "Find Experiences That Feel Like You",
+      description:
+        "Tell us a little about yourself, what you enjoy and how you like to travel. We'll help you discover experiences suited to your interests, budget and travel companions.",
+      image: "/images/air-helicopter-falls.jpg",
+      imageAlt: "Helicopter soaring above Victoria Falls Bridge and Batoka Gorge",
+    },
+    planMySafari: {
+      eyebrow: "Safari Planner",
+      title: "Your Journey, Your Way",
+      description:
+        "Tell us about your dream African holiday and let us help you bring it to life.",
+      image: "/images/gallery/WhatsApp Image 2026-12-01 at 19.53.40 (1).jpeg",
+      imageAlt:
+        "Open 4x4 safari vehicle watching antelope graze along the Zambezi riverbank",
+    },
+  },
+  design: {
+    brandOrange: "#D96B16",
+    brandOrangeVibrant: "#EA7D19",
+    brandObsidian: "#161412",
+    brandIvory: "#FAF6EE",
+    brandCanvas: "#F3ECE0",
+    heroTitleScale: 100,
+    headingScale: 100,
+    bodyScale: 100,
+    eyebrowScale: 100,
+    buttonScale: 100,
+    captionScale: 100,
+  },
+  header: {
+    showAnnouncementBar: false,
+    announcementText:
+      "Victoria Falls experiences, cruises & stays — speak directly with our local desk.",
+    announcementHref: "/experiences",
+    searchPlaceholder: "Search Victoria Falls helicopter, Chobe safari, sunset cruise...",
+    navItems: [
+      { href: "/destinations", label: "Destinations", showDesktop: true, showMobile: true },
+      { href: "/accommodations", label: "Accommodations", showDesktop: true, showMobile: true },
+      { href: "/experiences", label: "Experiences", showDesktop: true, showMobile: true },
+      { href: "/safaris", label: "Safari Journeys", showDesktop: true, showMobile: true },
+      { href: "/gallery", label: "Gallery", showDesktop: true, showMobile: true },
+    ],
+  },
+  footer: {
+    instagramUrl: "",
+    facebookUrl: "",
+  },
+  homeVisibility: {
+    hero: true,
+    motivations: true,
+    pillars: true,
+    featuredExperiences: true,
+    journeys: true,
+    destinations: true,
+    accommodations: true,
+    gallery: true,
+    whyUs: true,
+    dayInTheWild: true,
+    specialists: true,
+    reviews: true,
+    faqs: true,
+    finalCta: true,
   },
 };
 
@@ -591,6 +738,21 @@ export function normalizeSiteFrontendContent(raw: unknown): SiteFrontendContent 
   const rawFinalCta = isRecord(rawHome.finalCta) ? rawHome.finalCta : {};
   const rawAbout = isRecord(rawPages.about) ? rawPages.about : {};
   const rawContact = isRecord(rawPages.contact) ? rawPages.contact : {};
+  const rawDesign = isRecord(root.design) ? root.design : {};
+  const rawHeader = isRecord(root.header) ? root.header : {};
+  const rawFooter = isRecord(root.footer) ? root.footer : {};
+  const rawVis = isRecord(root.homeVisibility) ? root.homeVisibility : {};
+
+  const numScale = (val: unknown, fb: number) =>
+    typeof val === "number" && Number.isFinite(val) && val >= 70 && val <= 150
+      ? Math.round(val)
+      : fb;
+  const hexCol = (val: unknown, fb: string) =>
+    typeof val === "string" && /^#[0-9A-Fa-f]{6}$/.test(val.trim())
+      ? val.trim()
+      : fb;
+  const boolVal = (val: unknown, fb: boolean) =>
+    typeof val === "boolean" ? val : fb;
 
   const motivationItems = Array.isArray(rawMotivations.items)
     ? rawMotivations.items
@@ -850,6 +1012,80 @@ export function normalizeSiteFrontendContent(raw: unknown): SiteFrontendContent 
       destinations: normalizeHero(rawPages.destinations, d.pages.destinations),
       safaris: normalizeHero(rawPages.safaris, d.pages.safaris),
       gallery: normalizeHero(rawPages.gallery, d.pages.gallery),
+      journal: normalizeHero(rawPages.journal, d.pages.journal),
+      ourGuides: normalizeHero(rawPages.ourGuides, d.pages.ourGuides),
+      responsibleTravel: normalizeHero(
+        rawPages.responsibleTravel,
+        d.pages.responsibleTravel
+      ),
+      compass: normalizeHero(rawPages.compass, d.pages.compass),
+      planMySafari: normalizeHero(rawPages.planMySafari, d.pages.planMySafari),
+    },
+    design: {
+      brandOrange: hexCol(rawDesign.brandOrange, d.design.brandOrange),
+      brandOrangeVibrant: hexCol(rawDesign.brandOrangeVibrant, d.design.brandOrangeVibrant),
+      brandObsidian: hexCol(rawDesign.brandObsidian, d.design.brandObsidian),
+      brandIvory: hexCol(rawDesign.brandIvory, d.design.brandIvory),
+      brandCanvas: hexCol(rawDesign.brandCanvas, d.design.brandCanvas),
+      heroTitleScale: numScale(rawDesign.heroTitleScale, d.design.heroTitleScale),
+      headingScale: numScale(rawDesign.headingScale, d.design.headingScale),
+      bodyScale: numScale(rawDesign.bodyScale, d.design.bodyScale),
+      eyebrowScale: numScale(rawDesign.eyebrowScale, d.design.eyebrowScale),
+      buttonScale: numScale(rawDesign.buttonScale, d.design.buttonScale),
+      captionScale: numScale(rawDesign.captionScale, d.design.captionScale),
+    },
+    header: {
+      showAnnouncementBar: boolVal(
+        rawHeader.showAnnouncementBar,
+        d.header.showAnnouncementBar
+      ),
+      announcementText: str(rawHeader.announcementText, d.header.announcementText),
+      announcementHref: str(rawHeader.announcementHref, d.header.announcementHref),
+      searchPlaceholder: str(rawHeader.searchPlaceholder, d.header.searchPlaceholder),
+      navItems:
+        Array.isArray(rawHeader.navItems) && rawHeader.navItems.length > 0
+          ? rawHeader.navItems
+              .map((item, idx) => {
+                const fb = d.header.navItems[idx] || d.header.navItems[0];
+                const rec = isRecord(item) ? item : {};
+                return {
+                  href: str(rec.href, fb.href),
+                  label: str(rec.label, fb.label),
+                  showDesktop: boolVal(rec.showDesktop, fb.showDesktop),
+                  showMobile: boolVal(rec.showMobile, fb.showMobile),
+                };
+              })
+              .slice(0, 10)
+          : d.header.navItems,
+    },
+    footer: {
+      instagramUrl:
+        typeof rawFooter.instagramUrl === "string"
+          ? rawFooter.instagramUrl.trim()
+          : d.footer.instagramUrl,
+      facebookUrl:
+        typeof rawFooter.facebookUrl === "string"
+          ? rawFooter.facebookUrl.trim()
+          : d.footer.facebookUrl,
+    },
+    homeVisibility: {
+      hero: boolVal(rawVis.hero, d.homeVisibility.hero),
+      motivations: boolVal(rawVis.motivations, d.homeVisibility.motivations),
+      pillars: boolVal(rawVis.pillars, d.homeVisibility.pillars),
+      featuredExperiences: boolVal(
+        rawVis.featuredExperiences,
+        d.homeVisibility.featuredExperiences
+      ),
+      journeys: boolVal(rawVis.journeys, d.homeVisibility.journeys),
+      destinations: boolVal(rawVis.destinations, d.homeVisibility.destinations),
+      accommodations: boolVal(rawVis.accommodations, d.homeVisibility.accommodations),
+      gallery: boolVal(rawVis.gallery, d.homeVisibility.gallery),
+      whyUs: boolVal(rawVis.whyUs, d.homeVisibility.whyUs),
+      dayInTheWild: boolVal(rawVis.dayInTheWild, d.homeVisibility.dayInTheWild),
+      specialists: boolVal(rawVis.specialists, d.homeVisibility.specialists),
+      reviews: boolVal(rawVis.reviews, d.homeVisibility.reviews),
+      faqs: boolVal(rawVis.faqs, d.homeVisibility.faqs),
+      finalCta: boolVal(rawVis.finalCta, d.homeVisibility.finalCta),
     },
   };
 }
@@ -1039,5 +1275,68 @@ export const siteFrontendContentSchema = z.object({
     destinations: pageHeroSchema,
     safaris: pageHeroSchema,
     gallery: pageHeroSchema,
+    journal: pageHeroSchema.optional(),
+    ourGuides: pageHeroSchema.optional(),
+    responsibleTravel: pageHeroSchema.optional(),
+    compass: pageHeroSchema.optional(),
+    planMySafari: pageHeroSchema.optional(),
   }),
+  design: z
+    .object({
+      brandOrange: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+      brandOrangeVibrant: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+      brandObsidian: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+      brandIvory: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+      brandCanvas: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+      heroTitleScale: z.number().int().min(70).max(150),
+      headingScale: z.number().int().min(70).max(150),
+      bodyScale: z.number().int().min(70).max(150),
+      eyebrowScale: z.number().int().min(70).max(150),
+      buttonScale: z.number().int().min(70).max(150),
+      captionScale: z.number().int().min(70).max(150),
+    })
+    .optional(),
+  header: z
+    .object({
+      showAnnouncementBar: z.boolean(),
+      announcementText: z.string().trim().max(240),
+      announcementHref: z.string().trim().max(200),
+      searchPlaceholder: z.string().trim().max(120),
+      navItems: z
+        .array(
+          z.object({
+            href: z.string().trim().min(1).max(200),
+            label: z.string().trim().min(1).max(60),
+            showDesktop: z.boolean(),
+            showMobile: z.boolean(),
+          })
+        )
+        .min(1)
+        .max(10),
+    })
+    .optional(),
+  footer: z
+    .object({
+      instagramUrl: z.string().trim().max(300),
+      facebookUrl: z.string().trim().max(300),
+    })
+    .optional(),
+  homeVisibility: z
+    .object({
+      hero: z.boolean(),
+      motivations: z.boolean(),
+      pillars: z.boolean(),
+      featuredExperiences: z.boolean(),
+      journeys: z.boolean(),
+      destinations: z.boolean(),
+      accommodations: z.boolean(),
+      gallery: z.boolean(),
+      whyUs: z.boolean(),
+      dayInTheWild: z.boolean(),
+      specialists: z.boolean(),
+      reviews: z.boolean(),
+      faqs: z.boolean(),
+      finalCta: z.boolean(),
+    })
+    .optional(),
 });

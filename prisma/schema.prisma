@@ -528,9 +528,11 @@ model AccommodationRoom {
   amenities           String[]
   featuredImage       String?
   galleryImages       String[]
-  priceCents          Int?
-  indicativePriceNote String?
-  sortOrder           Int      @default(0)
+  priceCents                Int?
+  indicativePriceNote       String?
+  internalSupplierRateCents Int?
+  internalNotes             String?
+  sortOrder                 Int      @default(0)
   isAvailable         Boolean  @default(true)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
@@ -561,6 +563,12 @@ model SafariJourney {
   indicativePriceCents Int?
   pricingNote          String
   isIndicativeOnly     Boolean       @default(true)
+  pricingReviewNeeded  Boolean       @default(false)
+  pricingReviewReason  String?
+  internalCostCents    Int?
+  targetMarginBps      Int?
+  validFrom            DateTime?
+  validTo              DateTime?
   bookingConditions    String
   faqs                 Json          @default("[]")
   motivations          String[]
@@ -667,6 +675,7 @@ model Enquiry {
   estimatedValueCents Int?
   nextAction         String?
   followUpDeadline   DateTime?
+  internalNotes      String?
   resumeTokenHash    String?      @unique
   marketingConsent   Boolean      @default(false)
   createdAt          DateTime     @default(now())
@@ -1205,4 +1214,256 @@ model PasswordResetToken {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+// ============================================================================
+// TRAVEL OPERATIONS: SUPPLIER RATES, PACKAGE COSTING & IMMUTABLE QUOTATIONS
+// ============================================================================
+
+model SupplierRate {
+  id                    String    @id @default(cuid())
+  supplierId            String?
+  supplierName          String
+  itemType              String
+  title                 String
+  itemSlug              String?
+  residencyBand         String    @default("ALL")
+  pricingBasis          String    @default("PER_PERSON")
+  currency              String    @default("USD")
+  netRateCents          Int
+  childUnder11Cents     Int?
+  child11PlusCents      Int?
+  singleSupplementCents Int?
+  vehicleCapacity       Int?
+  validFrom             DateTime?
+  validTo               DateTime?
+  isVerified            Boolean   @default(false)
+  isComplimentary       Boolean   @default(false)
+  status                String    @default("ACTIVE")
+  internalNotes         String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([itemType, status])
+  @@index([itemSlug])
+}
+
+model PackageCosting {
+  id                    String    @id @default(cuid())
+  code                  String    @unique
+  title                 String
+  mode                  String    @default("CUSTOM_ITINERARY")
+  status                String    @default("DRAFT")
+  journeyId             String?
+  enquiryId             String?
+  travellerName         String?
+  residencyBand         String    @default("INTERNATIONAL")
+  adultsCount           Int       @default(2)
+  childrenCount         Int       @default(0)
+  childAges             Int[]
+  nightsCount           Int       @default(3)
+  startDate             DateTime?
+  profitabilityMode     String    @default("TARGET_MARGIN")
+  targetMarginBps       Int       @default(2000)
+  floorMarginBps        Int       @default(1000)
+  markupBps             Int       @default(2500)
+  fixedProfitCents      Int       @default(0)
+  manualPriceCents      Int?
+  commissionMode        String    @default("NONE")
+  commissionBps         Int       @default(0)
+  commissionFixedCents  Int       @default(0)
+  paymentFeeBps         Int       @default(350)
+  contingencyBps        Int       @default(200)
+  roundingMode          String    @default("NEAREST_5")
+  fxRates               Json      @default("{}")
+  lineItems             Json      @default("[]")
+  computedSnapshot      Json?
+  totalNetCostCents     Int       @default(0)
+  totalSellingPriceCents Int      @default(0)
+  perPersonPriceCents   Int       @default(0)
+  netProfitCents        Int       @default(0)
+  marginBps             Int       @default(0)
+  pricingReviewNeeded   Boolean   @default(false)
+  internalNotes         String?
+  createdById           String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([status, updatedAt])
+  @@index([journeyId])
+  @@index([enquiryId])
+}
+
+model CostingQuotation {
+  id               String    @id @default(cuid())
+  referenceCode    String    @unique
+  costingId        String?
+  enquiryId        String?
+  clientName       String
+  clientEmail      String?
+  clientPhone      String?
+  title            String
+  status           String    @default("DRAFT")
+  presentationMode String    @default("CATEGORY")
+  validUntil       DateTime
+  lockedSnapshot   Json
+  internalSnapshot Json
+  totalSellingCents Int
+  perPersonCents   Int
+  currency         String    @default("USD")
+  whatsappSummary  String?
+  createdById      String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([costingId])
+}
+
+model CostingAuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorEmail String?
+  entityType String
+  entityId   String
+  action     String
+  diff       Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId, createdAt])
+  @@index([createdAt])
+}
+
+// ============================================================================
+// PROMOTIONS & SPECIALS
+// ============================================================================
+
+model Promotion {
+  id                    String    @id @default(cuid())
+  code                  String    @unique
+  slug                  String    @unique
+  title                 String
+  subtitle              String?
+  description           String
+  badgeLabel            String?
+  targetType            String    @default("GENERAL")
+  targetSlug            String?
+  originalPriceCents    Int?
+  promoPriceCents       Int?
+  discountPercent       Int?
+  currency              String    @default("USD")
+  status                String    @default("DRAFT")
+  scheduledStart        DateTime?
+  scheduledEnd          DateTime?
+  validFrom             DateTime?
+  validTo               DateTime?
+  showOnHomepageBanner  Boolean   @default(false)
+  showOnCards           Boolean   @default(true)
+  showAsPopup           Boolean   @default(false)
+  popupTrigger          String    @default("DELAY")
+  popupDelaySeconds     Int       @default(5)
+  popupFrequencyHours   Int       @default(24)
+  ctaLabel              String    @default("Claim This Offer")
+  ctaUrl                String?
+  whatsappTemplate      String?
+  featuredImage         String?
+  impressionsCount      Int       @default(0)
+  ctaClicksCount        Int       @default(0)
+  whatsappClicksCount   Int       @default(0)
+  enquiriesCount        Int       @default(0)
+  createdById           String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  events PromotionEvent[]
+
+  @@index([status, scheduledStart, scheduledEnd])
+}
+
+model PromotionEvent {
+  id          String   @id @default(cuid())
+  promotionId String
+  eventType   String
+  visitorHash String?
+  dedupeKey   String?  @unique
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  path        String?
+  createdAt   DateTime @default(now())
+
+  promotion Promotion @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+
+  @@index([promotionId, eventType, createdAt])
+}
+
+// ============================================================================
+// NEWSLETTER & TRAVEL CLUB
+// ============================================================================
+
+model NewsletterSubscriber {
+  id                    String    @id @default(cuid())
+  email                 String    @unique
+  fullName              String?
+  source                String    @default("FOOTER")
+  status                String    @default("PENDING")
+  consentGiven          Boolean   @default(true)
+  consentIp             String?
+  confirmTokenHash      String?   @unique
+  confirmTokenExpiresAt DateTime?
+  unsubscribeTokenHash  String    @unique
+  confirmedAt           DateTime?
+  unsubscribedAt        DateTime?
+  tags                  String[]
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  notifications NewsletterNotification[]
+
+  @@index([status, source])
+}
+
+model NewsletterCampaign {
+  id              String    @id @default(cuid())
+  title           String
+  subject         String
+  previewText     String?
+  templateKey     String    @default("SAFARI_DISPATCH")
+  audienceSegment String    @default("ALL_CONFIRMED")
+  blocks          Json      @default("[]")
+  htmlBody        String?
+  plainTextBody   String?
+  status          String    @default("DRAFT")
+  scheduledAt     DateTime?
+  sentAt          DateTime?
+  totalRecipients Int       @default(0)
+  sentCount       Int       @default(0)
+  failedCount     Int       @default(0)
+  createdById     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  notifications NewsletterNotification[]
+
+  @@index([status, createdAt])
+}
+
+model NewsletterNotification {
+  id             String    @id @default(cuid())
+  campaignId     String
+  subscriberId   String
+  recipientEmail String
+  status         String    @default("QUEUED")
+  attempts       Int       @default(0)
+  nextRetryAt    DateTime?
+  sentAt         DateTime?
+  errorText      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  campaign   NewsletterCampaign   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  subscriber NewsletterSubscriber @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, subscriberId])
+  @@index([status, nextRetryAt])
 }

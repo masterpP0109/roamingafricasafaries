@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getSiteCmsConfig } from "@/lib/site-cms";
 import { PageHero } from "@/components/ui/PageHero";
 
 export const metadata: Metadata = {
@@ -8,15 +9,18 @@ export const metadata: Metadata = {
     "Our approach to wildlife-respectful encounters, national park conservation fees, and community-centred hospitality in Victoria Falls.",
 };
 
-export default function ResponsibleTravelPage() {
+export default async function ResponsibleTravelPage() {
+  const siteCms = await getSiteCmsConfig();
+  const hero = siteCms.content.pages.responsibleTravel;
+
   return (
     <div className="bg-[#F3ECE0]">
       <PageHero
-        eyebrow="Stewardship & Ethics"
-        title="Responsible Travel"
-        description="Conservation-aligned wildlife experiences, transparent park fees, and local community stewardship across Victoria Falls, Zambezi, and Chobe."
-        image="/images/Experiences/Rhino Tracking Safari/White-Rhino-Tracking-1.jpg"
-        imageAlt="Southern white rhinoceros grazing in a protected Zimbabwean conservation reserve"
+        eyebrow={hero.eyebrow}
+        title={hero.title}
+        description={hero.description}
+        image={hero.image}
+        imageAlt={hero.imageAlt}
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Responsible Travel" }]}
       />
 

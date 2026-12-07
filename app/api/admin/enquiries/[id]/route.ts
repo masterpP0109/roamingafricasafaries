@@ -6,7 +6,9 @@ import { db } from "@/lib/db";
 
 const patchEnquirySchema = z.object({
   stage: z.nativeEnum(EnquiryStage).optional(),
-  nextAction: z.string().max(300).optional(),
+  nextAction: z.string().max(300).optional().nullable(),
+  internalNotes: z.string().max(2000).optional().nullable(),
+  followUpDeadline: z.string().datetime().optional().nullable(),
   assignedUserId: z.string().nullable().optional(),
 });
 

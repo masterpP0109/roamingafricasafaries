@@ -10,6 +10,9 @@ import { PaymentRequestsPanel } from "@/components/admin/PaymentRequestsPanel";
 import { AccommodationsAdminPanel } from "@/components/admin/AccommodationsAdminPanel";
 import { GalleryAdminPanel } from "@/components/admin/GalleryAdminPanel";
 import { SiteCmsAdminPanel } from "@/components/admin/SiteCmsAdminPanel";
+import { CostingSuiteAdminPanel } from "@/components/admin/CostingSuiteAdminPanel";
+import { SeoCenterAdminPanel } from "@/components/admin/SeoCenterAdminPanel";
+import { SystemHealthAdminPanel } from "@/components/admin/SystemHealthAdminPanel";
 import {
   StaffAccountsAdminPanel,
   type AdminStaffUserRow,
@@ -38,6 +41,7 @@ type TabKey =
   | "DASHBOARD"
   | "PAYMENT_LINKS"
   | "ENQUIRIES"
+  | "COSTING"
   | "QUOTATIONS"
   | "BOOKINGS"
   | "PAYMENTS"
@@ -46,12 +50,14 @@ type TabKey =
   | "DESTINATIONS"
   | "JOURNEYS"
   | "GALLERY"
+  | "SEO"
   | "SITE_CMS"
   | "SUPPLIERS"
   | "JOURNAL"
   | "REVIEWS"
   | "STAFF"
   | "NOTIFICATIONS"
+  | "HEALTH"
   | "AUDIT";
 
 export function AdminConsoleClient({ user }: { user: StaffUser }) {
@@ -101,6 +107,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
     "Thank you for planning your Victoria Falls journey with us. Below is your tailored Safari Storybook."
   );
   const [qUnitCents, setQUnitCents] = useState("21000");
+  const [costingEnquiryId, setCostingEnquiryId] = useState<string | null>(null);
 
   const isFinanceOrAdmin = user.role === "ADMIN" || user.role === "FINANCE";
   const isEditorOrAdmin = user.role === "ADMIN" || user.role === "EDITOR";
@@ -110,6 +117,7 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
       DASHBOARD: "/api/admin/dashboard",
       PAYMENT_LINKS: "/api/admin/payment-requests",
       ENQUIRIES: "/api/admin/enquiries",
+      COSTING: "/api/admin/costing/packages",
       QUOTATIONS: "/api/admin/quotations",
       BOOKINGS: "/api/admin/bookings",
       PAYMENTS: "/api/admin/payments",
@@ -118,12 +126,14 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
       DESTINATIONS: "/api/admin/destinations",
       JOURNEYS: "/api/admin/journeys",
       GALLERY: "/api/admin/gallery",
+      SEO: "/api/admin/seo",
       SITE_CMS: "/api/admin/site-cms",
       SUPPLIERS: "/api/admin/suppliers",
       JOURNAL: "/api/admin/journal",
       REVIEWS: "/api/admin/reviews",
       STAFF: "/api/admin/users",
       NOTIFICATIONS: "/api/admin/communications",
+      HEALTH: "/api/admin/system-health",
       AUDIT: "/api/admin/audit-logs",
     };
     return map[t];
@@ -154,7 +164,10 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
       t === "PAYMENT_LINKS" ||
       t === "ACCOMMODATIONS" ||
       t === "GALLERY" ||
-      t === "SITE_CMS"
+      t === "SITE_CMS" ||
+      t === "COSTING" ||
+      t === "SEO" ||
+      t === "HEALTH"
     ) {
       return;
     }
@@ -181,7 +194,10 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
       tab === "PAYMENT_LINKS" ||
       tab === "ACCOMMODATIONS" ||
       tab === "GALLERY" ||
-      tab === "SITE_CMS"
+      tab === "SITE_CMS" ||
+      tab === "COSTING" ||
+      tab === "SEO" ||
+      tab === "HEALTH"
     ) {
       return;
     }
@@ -450,6 +466,11 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
       show: isFinanceOrAdmin || user.role === "SPECIALIST",
     },
     { key: "ENQUIRIES", label: "CRM & Enquiries", show: true },
+    {
+      key: "COSTING",
+      label: "Costing & Quotes",
+      show: isFinanceOrAdmin || user.role === "SPECIALIST",
+    },
     { key: "QUOTATIONS", label: "Storybooks", show: true },
     { key: "BOOKINGS", label: "Bookings", show: true },
     { key: "PAYMENTS", label: "Booking Payments", show: isFinanceOrAdmin },
@@ -458,12 +479,14 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
     { key: "DESTINATIONS", label: "Destinations", show: true },
     { key: "JOURNEYS", label: "Packages", show: true },
     { key: "GALLERY", label: "Gallery", show: true },
+    { key: "SEO", label: "SEO Center", show: isEditorOrAdmin },
     { key: "SITE_CMS", label: "Website & Workflows", show: user.role === "ADMIN" },
     { key: "SUPPLIERS", label: "Suppliers", show: user.role !== "EDITOR" },
     { key: "JOURNAL", label: "Travel Journal", show: isEditorOrAdmin },
     { key: "REVIEWS", label: "Reviews", show: isEditorOrAdmin },
     { key: "STAFF", label: "Staff & Accounts", show: user.role === "ADMIN" },
     { key: "NOTIFICATIONS", label: "Notifications", show: true },
+    { key: "HEALTH", label: "Health & Backup", show: user.role === "ADMIN" },
     { key: "AUDIT", label: "Audit Logs", show: isFinanceOrAdmin },
   ];
 
@@ -730,10 +753,41 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
         )}
 
         {tab === "GALLERY" && <GalleryAdminPanel canEdit={isEditorOrAdmin} />}
+        {tab === "COSTING" && (
+          <CostingSuiteAdminPanel
+            canApproveRates={isFinanceOrAdmin}
+            prefillEnquiryId={costingEnquiryId}
+            onClearPrefillEnquiry={() => setCostingEnquiryId(null)}
+          />
+        )}
+        {tab === "SEO" && <SeoCenterAdminPanel />}
+        {tab === "HEALTH" && user.role === "ADMIN" && <SystemHealthAdminPanel />}
         {tab === "SITE_CMS" && user.role === "ADMIN" && <SiteCmsAdminPanel />}
 
         {tab === "ENQUIRIES" && (
           <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border border-[#E5DAC9] bg-[#FAF6EE] p-4">
+              <p className="text-xs font-semibold uppercase text-[#59524C]">
+                CRM &amp; Enquiry Pipeline ({enquiries.length})
+              </p>
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await fetch("/api/admin/enquiries/export");
+                  if (!res.ok) return;
+                  const blob = await res.blob();
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "enquiries.csv";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="border border-[#161412] bg-white px-3 py-1.5 text-xs font-semibold uppercase hover:border-[#D96B16]"
+              >
+                Export Enquiries CSV
+              </button>
+            </div>
             {enquiries.map((enq) => (
               <div
                 key={String(enq.id)}
@@ -773,6 +827,16 @@ export function AdminConsoleClient({ user }: { user: StaffUser }) {
                       </option>
                     ))}
                   </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCostingEnquiryId(String(enq.id));
+                      setTab("COSTING");
+                    }}
+                    className="border border-[#D96B16] bg-white px-3 py-1.5 text-xs font-semibold text-[#B4520B] uppercase"
+                  >
+                    Create Costing
+                  </button>
                   <button
                     type="button"
                     onClick={() => {

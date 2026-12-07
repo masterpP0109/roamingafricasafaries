@@ -142,6 +142,40 @@ export async function getSiteCmsConfig(): Promise<SiteCmsConfig> {
   };
 }
 
+export async function getDraftSiteCmsState(): Promise<{
+  hasDraft: boolean;
+  draftMediaOverrides: Record<string, string> | null;
+  draftWorkflow: SiteWorkflowControls | null;
+  draftContent: SiteFrontendContent | null;
+}> {
+  const settings = await db.siteSetting.findMany({
+    where: {
+      key: {
+        in: [
+          "frontend_media_overrides_draft",
+          "workflow_controls_draft",
+          "frontend_content_draft",
+        ],
+      },
+    },
+    select: { key: true, value: true },
+  });
+  const byKey = new Map(settings.map((s) => [s.key, s.value]));
+  const hasDraft = byKey.size > 0;
+  return {
+    hasDraft,
+    draftMediaOverrides: byKey.has("frontend_media_overrides_draft")
+      ? normalizeMediaOverrides(byKey.get("frontend_media_overrides_draft"))
+      : null,
+    draftWorkflow: byKey.has("workflow_controls_draft")
+      ? normalizeWorkflow(byKey.get("workflow_controls_draft"))
+      : null,
+    draftContent: byKey.has("frontend_content_draft")
+      ? normalizeSiteFrontendContent(byKey.get("frontend_content_draft"))
+      : null,
+  };
+}
+
 export async function getSiteWorkflowControls(): Promise<SiteWorkflowControls> {
   const [workflowSetting, commercialSetting] = await Promise.all([
     db.siteSetting.findUnique({

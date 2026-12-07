@@ -28,6 +28,8 @@ type MediaRow = {
   destinationSlug: string | null;
   experienceSlug: string | null;
   accommodationSlug: string | null;
+  imageSource: string | null;
+  licenseInfo: string | null;
   isPublished: boolean;
   isFeatured: boolean;
   sortOrder: number;
@@ -51,6 +53,10 @@ export function GalleryAdminPanel({ canEdit }: { canEdit: boolean }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
   const [typeFilter, setTypeFilter] = useState<"ALL" | "IMAGE" | "VIDEO">("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkCategory, setBulkCategory] = useState("Victoria Falls");
 
   const [file, setFile] = useState<File | null>(null);
   const [mediaType, setMediaType] = useState<"IMAGE" | "VIDEO">("IMAGE");
@@ -60,13 +66,22 @@ export function GalleryAdminPanel({ canEdit }: { canEdit: boolean }) {
   const [caption, setCaption] = useState("");
   const [category, setCategory] = useState("Victoria Falls");
   const [destinationSlug, setDestinationSlug] = useState("victoria-falls");
+  const [experienceSlug, setExperienceSlug] = useState("");
+  const [accommodationSlug, setAccommodationSlug] = useState("");
+  const [imageSource, setImageSource] = useState("");
+  const [licenseInfo, setLicenseInfo] = useState("");
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editAltText, setEditAltText] = useState("");
   const [editCaption, setEditCaption] = useState("");
   const [editCategory, setEditCategory] = useState("Victoria Falls");
+  const [editMediaType, setEditMediaType] = useState<"IMAGE" | "VIDEO">("IMAGE");
   const [editDest, setEditDest] = useState("");
+  const [editExpSlug, setEditExpSlug] = useState("");
+  const [editAccSlug, setEditAccSlug] = useState("");
+  const [editImageSource, setEditImageSource] = useState("");
+  const [editLicenseInfo, setEditLicenseInfo] = useState("");
   const [editSortOrder, setEditSortOrder] = useState("100");
   const [savingId, setSavingId] = useState<string | null>(null);
 
@@ -108,14 +123,41 @@ export function GalleryAdminPanel({ canEdit }: { canEdit: boolean }) {
     [assets]
   );
   const visibleAssets = useMemo(() => {
-    if (typeFilter === "VIDEO") {
-      return assets.filter((a) => a.mediaType.toUpperCase() === "VIDEO");
+    const q = searchQuery.trim().toLowerCase();
+    return assets.filter((a) => {
+      if (typeFilter === "VIDEO" && a.mediaType.toUpperCase() !== "VIDEO") return false;
+      if (typeFilter === "IMAGE" && a.mediaType.toUpperCase() === "VIDEO") return false;
+      if (categoryFilter !== "ALL" && (a.category || "") !== categoryFilter) return false;
+      if (q) {
+        const hay = `${a.title || ""} ${a.altText} ${a.caption || ""} ${a.category || ""} ${a.destinationSlug || ""} ${a.experienceSlug || ""} ${a.accommodationSlug || ""} ${a.url}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [assets, typeFilter, categoryFilter, searchQuery]);
+
+  async function runBulkAction(
+    action: "PUBLISH" | "UNPUBLISH" | "FEATURE" | "UNFEATURE" | "SET_CATEGORY"
+  ) {
+    if (selectedIds.length === 0) return;
+    const res = await fetch("/api/admin/gallery/bulk", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ids: selectedIds,
+        action,
+        category: action === "SET_CATEGORY" ? bulkCategory : undefined,
+      }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setNotice(`Updated ${data.updatedCount ?? selectedIds.length} gallery items.`);
+      setSelectedIds([]);
+      await load();
+    } else {
+      setNotice("Could not apply bulk gallery action.");
     }
-    if (typeFilter === "IMAGE") {
-      return assets.filter((a) => a.mediaType.toUpperCase() !== "VIDEO");
-    }
-    return assets;
-  }, [assets, typeFilter]);
+  }
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -130,6 +172,10 @@ export function GalleryAdminPanel({ canEdit }: { canEdit: boolean }) {
       fd.set("category", category);
       fd.set("mediaType", mediaType);
       fd.set("destinationSlug", destinationSlug);
+      if (experienceSlug.trim()) fd.set("experienceSlug", experienceSlug.trim());
+      if (accommodationSlug.trim()) fd.set("accommodationSlug", accommodationSlug.trim());
+      if (imageSource.trim()) fd.set("imageSource", imageSource.trim());
+      if (licenseInfo.trim()) fd.set("licenseInfo", licenseInfo.trim());
       res = await fetch("/api/admin/gallery", { method: "POST", body: fd });
     } else {
       res = await fetch("/api/admin/gallery", {
@@ -143,6 +189,10 @@ export function GalleryAdminPanel({ canEdit }: { canEdit: boolean }) {
           category,
           mediaType,
           destinationSlug: destinationSlug || null,
+          experienceSlug: experienceSlug.trim() || null,
+          accommodationSlug: accommodationSlug.trim() || null,
+          imageSource: imageSource.trim() || null,
+          licenseInfo: licenseInfo.trim() || null,
         }),
       });
     }
@@ -156,6 +206,10 @@ export function GalleryAdminPanel({ canEdit }: { canEdit: boolean }) {
       setTitle("");
       setAltText("");
       setCaption("");
+      setExperienceSlug("");
+      setAccommodationSlug("");
+      setImageSource("");
+      setLicenseInfo("");
       setNotice("Gallery item added and public cache revalidated.");
       await load();
     } else {
@@ -187,7 +241,12 @@ export function GalleryAdminPanel({ canEdit }: { canEdit: boolean }) {
     setEditAltText(asset.altText || "");
     setEditCaption(asset.caption || "");
     setEditCategory(asset.category || "Victoria Falls");
+    setEditMediaType(asset.mediaType.toUpperCase() === "VIDEO" ? "VIDEO" : "IMAGE");
     setEditDest(asset.destinationSlug || "");
+    setEditExpSlug(asset.experienceSlug || "");
+    setEditAccSlug(asset.accommodationSlug || "");
+    setEditImageSource(asset.imageSource || "");
+    setEditLicenseInfo(asset.licenseInfo || "");
     setEditSortOrder(String(asset.sortOrder ?? 100));
   }
 
@@ -203,7 +262,12 @@ export function GalleryAdminPanel({ canEdit }: { canEdit: boolean }) {
           altText: editAltText.trim() || editTitle.trim() || "Safari media",
           caption: editCaption.trim() || null,
           category: editCategory,
+          mediaType: editMediaType,
           destinationSlug: editDest || null,
+          experienceSlug: editExpSlug.trim() || null,
+          accommodationSlug: editAccSlug.trim() || null,
+          imageSource: editImageSource.trim() || null,
+          licenseInfo: editLicenseInfo.trim() || null,
           sortOrder: Number.parseInt(editSortOrder, 10) || 100,
         }),
       });
@@ -301,6 +365,90 @@ export function GalleryAdminPanel({ canEdit }: { canEdit: boolean }) {
           {notice}
         </div>
       )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border border-[#E5DAC9] bg-[#FAF6EE] px-4 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search gallery title, caption, entity slug, URL..."
+            className="w-64 border border-[#E5DAC9] bg-white px-2.5 py-1.5"
+          />
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="border border-[#E5DAC9] bg-white px-2.5 py-1.5"
+          >
+            <option value="ALL">All Categories</option>
+            {GALLERY_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+        {canEdit && selectedIds.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-semibold text-[#B4520B]">
+              {selectedIds.length} selected:
+            </span>
+            <button
+              type="button"
+              onClick={() => void runBulkAction("PUBLISH")}
+              className="border border-[#161412] bg-white px-2.5 py-1 font-semibold uppercase"
+            >
+              Publish
+            </button>
+            <button
+              type="button"
+              onClick={() => void runBulkAction("UNPUBLISH")}
+              className="border border-[#E5DAC9] bg-white px-2.5 py-1 font-semibold uppercase"
+            >
+              Hide
+            </button>
+            <button
+              type="button"
+              onClick={() => void runBulkAction("FEATURE")}
+              className="border border-[#D96B16] bg-white px-2.5 py-1 font-semibold uppercase"
+            >
+              Feature
+            </button>
+            <button
+              type="button"
+              onClick={() => void runBulkAction("UNFEATURE")}
+              className="border border-[#E5DAC9] bg-white px-2.5 py-1 font-semibold uppercase"
+            >
+              Unfeature
+            </button>
+            <select
+              value={bulkCategory}
+              onChange={(e) => setBulkCategory(e.target.value)}
+              className="border border-[#E5DAC9] bg-white px-2 py-1"
+            >
+              {GALLERY_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => void runBulkAction("SET_CATEGORY")}
+              className="bg-[#161412] px-2.5 py-1 font-semibold text-white uppercase"
+            >
+              Set Category
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              className="px-2 py-1 text-[#59524C] underline"
+            >
+              Clear
+            </button>
+          </div>
+        )}
+      </div>
 
       {showAdd && (
         <form
@@ -420,6 +568,32 @@ export function GalleryAdminPanel({ canEdit }: { canEdit: boolean }) {
               <option value="chobe-national-park">Chobe National Park</option>
             </select>
           </div>
+          <div className="grid gap-3 sm:grid-cols-4">
+            <input
+              value={experienceSlug}
+              onChange={(e) => setExperienceSlug(e.target.value)}
+              placeholder="Experience slug (optional)"
+              className="border border-[#E5DAC9] bg-white px-3 py-2"
+            />
+            <input
+              value={accommodationSlug}
+              onChange={(e) => setAccommodationSlug(e.target.value)}
+              placeholder="Accommodation slug (optional)"
+              className="border border-[#E5DAC9] bg-white px-3 py-2"
+            />
+            <input
+              value={imageSource}
+              onChange={(e) => setImageSource(e.target.value)}
+              placeholder="Image source / photographer"
+              className="border border-[#E5DAC9] bg-white px-3 py-2"
+            />
+            <input
+              value={licenseInfo}
+              onChange={(e) => setLicenseInfo(e.target.value)}
+              placeholder="License / usage rights"
+              className="border border-[#E5DAC9] bg-white px-3 py-2"
+            />
+          </div>
 
           <button
             type="submit"
@@ -458,7 +632,22 @@ export function GalleryAdminPanel({ canEdit }: { canEdit: boolean }) {
                     className={`object-cover ${asset.isPublished ? "" : "opacity-45"}`}
                   />
                 )}
-                <span className="absolute left-2 top-2 bg-[#161412]/90 px-2 py-0.5 text-[10px] font-semibold text-[#EA7D19] uppercase">
+                <span className="absolute left-2 top-2 flex items-center gap-1.5 bg-[#161412]/90 px-2 py-0.5 text-[10px] font-semibold text-[#EA7D19] uppercase">
+                  {canEdit && (
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.includes(asset.id)}
+                      onChange={(e) =>
+                        setSelectedIds((prev) =>
+                          e.target.checked
+                            ? [...prev, asset.id]
+                            : prev.filter((id) => id !== asset.id)
+                        )
+                      }
+                      aria-label={`Select ${asset.title || asset.altText}`}
+                      className="accent-[#D96B16]"
+                    />
+                  )}
                   {asset.category || "Uncategorized"}
                 </span>
                 {asset.mediaType.toUpperCase() === "VIDEO" && (
@@ -503,6 +692,16 @@ export function GalleryAdminPanel({ canEdit }: { canEdit: boolean }) {
                         ))}
                       </select>
                       <select
+                        value={editMediaType}
+                        onChange={(e) =>
+                          setEditMediaType(e.target.value === "VIDEO" ? "VIDEO" : "IMAGE")
+                        }
+                        className="border border-[#E5DAC9] bg-white px-2 py-1"
+                      >
+                        <option value="IMAGE">Image</option>
+                        <option value="VIDEO">Video</option>
+                      </select>
+                      <select
                         value={editDest}
                         onChange={(e) => setEditDest(e.target.value)}
                         className="border border-[#E5DAC9] bg-white px-2 py-1"
@@ -512,6 +711,32 @@ export function GalleryAdminPanel({ canEdit }: { canEdit: boolean }) {
                         <option value="zambezi-national-park">Zambezi NP</option>
                         <option value="chobe-national-park">Chobe NP</option>
                       </select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <input
+                        value={editExpSlug}
+                        onChange={(e) => setEditExpSlug(e.target.value)}
+                        placeholder="Experience slug"
+                        className="border border-[#E5DAC9] bg-white px-2 py-1"
+                      />
+                      <input
+                        value={editAccSlug}
+                        onChange={(e) => setEditAccSlug(e.target.value)}
+                        placeholder="Accommodation slug"
+                        className="border border-[#E5DAC9] bg-white px-2 py-1"
+                      />
+                      <input
+                        value={editImageSource}
+                        onChange={(e) => setEditImageSource(e.target.value)}
+                        placeholder="Image source"
+                        className="border border-[#E5DAC9] bg-white px-2 py-1"
+                      />
+                      <input
+                        value={editLicenseInfo}
+                        onChange={(e) => setEditLicenseInfo(e.target.value)}
+                        placeholder="License info"
+                        className="border border-[#E5DAC9] bg-white px-2 py-1"
+                      />
                     </div>
                     <div className="flex items-center justify-between gap-2">
                       <label className="flex items-center gap-1 text-[11px] text-[#59524C]">

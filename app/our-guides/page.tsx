@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublicGuides } from "@/lib/data/public";
+import { getSiteCmsConfig } from "@/lib/site-cms";
 import { BRAND } from "@/lib/brand";
 import { PageHero } from "@/components/ui/PageHero";
 
@@ -11,16 +12,20 @@ export const metadata: Metadata = {
 };
 
 export default async function OurGuidesPage() {
-  const guides = await getPublicGuides();
+  const [guides, siteCms] = await Promise.all([
+    getPublicGuides(),
+    getSiteCmsConfig(),
+  ]);
+  const hero = siteCms.content.pages.ourGuides;
 
   return (
     <div className="bg-[#F3ECE0]">
       <PageHero
-        eyebrow="Local Expertise"
-        title="Meet Your Safari Specialists"
-        description="Real people in Victoria Falls coordinating your flights, transfers, river cruises, and cross-border Chobe adventures."
-        image="/images/Experiences/Game Drive/Game-Drive-2-scaled.jpg"
-        imageAlt="Guided safari drive through Zambezi National Park near Victoria Falls"
+        eyebrow={hero.eyebrow}
+        title={hero.title}
+        description={hero.description}
+        image={hero.image}
+        imageAlt={hero.imageAlt}
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Our Guides" }]}
       />
 

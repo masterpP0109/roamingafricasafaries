@@ -61,7 +61,7 @@ export default async function HomePage() {
   ]);
 
   const cms = siteCms.content;
-  const { home, brand } = cms;
+  const { home, brand, homeVisibility } = cms;
 
   const featuredExperiences =
     experiences.filter((e) => e.isFeatured).slice(0, 6).length > 0
@@ -96,6 +96,7 @@ export default async function HomePage() {
   return (
     <div className="bg-[#F3ECE0] text-[#231F1C]">
       {/* SECTION 1 — IMMERSIVE HERO */}
+      {homeVisibility.hero && (
       <section className="relative flex min-h-[84vh] items-end overflow-hidden bg-[#0F0D0C]">
         <Image
           src={home.hero.image}
@@ -135,8 +136,10 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* SECTION 2 — TRAVEL MOTIVATIONS & ROAMING COMPASS */}
+      {homeVisibility.motivations && (
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
@@ -172,8 +175,10 @@ export default async function HomePage() {
           <RoamingCompass />
         </div>
       </section>
+      )}
 
       {/* SECTION 4 — AIR, LAND AND WATER */}
+      {homeVisibility.pillars && (
       <section className="border-y border-[#E5DAC9] bg-[#FAF6EE] py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -240,9 +245,10 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* SECTION 5 — FEATURED EXPERIENCES */}
-      {featuredExperiences.length > 0 && (
+      {homeVisibility.featuredExperiences && featuredExperiences.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 pt-16 pb-4 sm:px-6 sm:pt-20 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
@@ -296,6 +302,7 @@ export default async function HomePage() {
       )}
 
       {/* SECTION 6 — SIGNATURE SAFARI JOURNEYS */}
+      {homeVisibility.journeys && (
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
@@ -336,8 +343,10 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+      )}
 
       {/* SECTION 7 — EXPLORE DESTINATIONS */}
+      {homeVisibility.destinations && (
       <section className="border-t border-[#E5DAC9] bg-[#FAF6EE] py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -376,9 +385,10 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* SECTION 8 — HANDPICKED ACCOMMODATIONS */}
-      {featuredAccommodations.length > 0 && (
+      {homeVisibility.accommodations && featuredAccommodations.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
@@ -425,7 +435,7 @@ export default async function HomePage() {
       )}
 
       {/* SECTION 9 — PHOTOGRAPHY & VIDEO GALLERY */}
-      {featuredGallery.length > 0 && (
+      {homeVisibility.gallery && featuredGallery.length > 0 && (
         <section className="border-t border-[#E5DAC9] bg-[#FAF6EE] py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -495,6 +505,7 @@ export default async function HomePage() {
       )}
 
       {/* SECTION 10 — WHY TRAVEL WITH US */}
+      {homeVisibility.whyUs && (
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
@@ -527,11 +538,13 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* SECTION 11 — A DAY IN THE WILD */}
-      <DayInTheWild content={home.dayInTheWild} />
+      {homeVisibility.dayInTheWild && <DayInTheWild content={home.dayInTheWild} />}
 
       {/* SECTION 12 — MEET YOUR LOCAL TRAVEL SPECIALISTS */}
+      {homeVisibility.specialists && (
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
@@ -613,9 +626,10 @@ export default async function HomePage() {
           </div>
         )}
       </section>
+      )}
 
       {/* SECTION 13 — TESTIMONIALS */}
-      {reviews.length > 0 && (
+      {homeVisibility.reviews && reviews.length > 0 && (
         <section className="border-y border-[#E5DAC9] bg-[#FAF6EE] py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl">
@@ -654,6 +668,7 @@ export default async function HomePage() {
       )}
 
       {/* SECTION 14 — FREQUENTLY ASKED QUESTIONS */}
+      {homeVisibility.faqs && (
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold tracking-[0.24em] text-[#B4520B] uppercase">
@@ -678,8 +693,10 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+      )}
 
       {/* SECTION 15 — FINAL CALL TO ACTION */}
+      {homeVisibility.finalCta && (
       <section className="border-t border-[#E5DAC9] bg-[#161412] py-16 text-[#F3ECE0] sm:py-20">
         <div className="mx-auto flex max-w-4xl flex-col items-center px-4 text-center sm:px-6 lg:px-8">
           <Globe className="h-7 w-7 text-[#EA7D19]" />
@@ -710,6 +727,7 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      )}
     </div>
   );
 }

@@ -5,12 +5,35 @@ import { PublishStatus, UserRole } from "@prisma/client";
 import { requireStaffRole } from "@/lib/auth";
 import { db } from "@/lib/db";
 
+const faqItemSchema = z.object({
+  question: z.string().trim().min(2).max(240),
+  answer: z.string().trim().min(2).max(1500),
+});
+
+const itineraryDaySchema = z.object({
+  dayNumber: z.number().int().min(1).max(60),
+  title: z.string().trim().min(2).max(200),
+  destinationName: z.string().trim().min(1).max(160),
+  editorialDescription: z.string().trim().default(""),
+  morningActivities: z.string().trim().default(""),
+  afternoonActivities: z.string().trim().default(""),
+  eveningActivities: z.string().trim().default(""),
+  accommodationNote: z.string().trim().default(""),
+  meals: z.string().trim().default(""),
+  transport: z.string().trim().default(""),
+  estimatedTravelDuration: z.string().trim().default(""),
+  imageUrl: z.string().trim().max(300).nullable().optional(),
+  practicalNotes: z.string().trim().max(1000).nullable().optional(),
+});
+
 const patchJourneySchema = z.object({
   title: z.string().trim().min(3).max(180).optional(),
   subtitle: z.string().trim().min(3).max(240).optional(),
   durationDays: z.number().int().min(1).max(60).optional(),
   durationNights: z.number().int().min(0).max(59).optional(),
   travelStyle: z.string().trim().min(2).max(120).optional(),
+  suitableFor: z.array(z.string()).optional(),
+  motivations: z.array(z.string()).optional(),
   startLocation: z.string().trim().min(2).max(160).optional(),
   endLocation: z.string().trim().min(2).max(160).optional(),
   overview: z.string().trim().min(10).optional(),
@@ -23,8 +46,15 @@ const patchJourneySchema = z.object({
   indicativePriceCents: z.number().int().min(0).nullable().optional(),
   isIndicativeOnly: z.boolean().optional(),
   bookingConditions: z.string().trim().optional(),
+  faqs: z.array(faqItemSchema).optional(),
   featuredImage: z.string().trim().optional(),
   galleryImages: z.array(z.string()).optional(),
+  seoTitle: z.string().trim().max(160).optional().nullable(),
+  seoDescription: z.string().trim().max(320).optional().nullable(),
+  ogTitle: z.string().trim().max(160).optional().nullable(),
+  ogDescription: z.string().trim().max(320).optional().nullable(),
+  ogImage: z.string().trim().max(300).optional().nullable(),
+  days: z.array(itineraryDaySchema).optional(),
   status: z.nativeEnum(PublishStatus).optional(),
   isFeatured: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
@@ -43,12 +73,55 @@ export async function PATCH(
   const json = await request.json();
   const parsed = patchJourneySchema.safeParse(json);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid journey update" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid journey update", issues: parsed.error.issues },
+      { status: 400 }
+    );
   }
 
-  const updated = await db.safariJourney.update({
-    where: { id },
-    data: parsed.data,
+  const { days, ...journeyFields } = parsed.data;
+
+  const updated = await db.$transaction(async (tx) => {
+    await tx.safariJourney.update({
+      where: { id },
+      data: journeyFields,
+    });
+
+    if (Array.isArray(days)) {
+      await tx.itineraryDay.deleteMany({ where: { journeyId: id } });
+      if (days.length > 0) {
+        await tx.itineraryDay.createMany({
+          data: days
+            .slice()
+            .sort((a, b) => a.dayNumber - b.dayNumber)
+            .map((d, idx) => ({
+              journeyId: id,
+              dayNumber: idx + 1,
+              title: d.title,
+              destinationName: d.destinationName,
+              editorialDescription: d.editorialDescription,
+              morningActivities: d.morningActivities,
+              afternoonActivities: d.afternoonActivities,
+              eveningActivities: d.eveningActivities,
+              accommodationNote: d.accommodationNote,
+              meals: d.meals,
+              transport: d.transport,
+              estimatedTravelDuration: d.estimatedTravelDuration,
+              imageUrl: d.imageUrl ?? null,
+              practicalNotes: d.practicalNotes ?? null,
+            })),
+        });
+      }
+    }
+
+    return tx.safariJourney.findUniqueOrThrow({
+      where: { id },
+      include: {
+        destinations: { include: { destination: { select: { name: true, id: true } } } },
+        days: { orderBy: { dayNumber: "asc" } },
+        _count: { select: { days: true } },
+      },
+    });
   });
 
   revalidateTag("journeys", { expire: 0 });

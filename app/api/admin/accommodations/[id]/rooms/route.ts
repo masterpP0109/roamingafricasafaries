@@ -19,7 +19,10 @@ const createRoomSchema = z.object({
   galleryImages: z.array(z.string()).default([]),
   priceCents: z.number().int().min(0).optional().nullable(),
   indicativePriceNote: z.string().trim().max(200).optional().nullable(),
+  internalSupplierRateCents: z.number().int().min(0).optional().nullable(),
+  internalNotes: z.string().trim().max(1000).optional().nullable(),
   sortOrder: z.number().int().min(0).optional(),
+  isAvailable: z.boolean().default(true),
 });
 
 const patchRoomSchema = z.object({
@@ -36,6 +39,8 @@ const patchRoomSchema = z.object({
   galleryImages: z.array(z.string()).optional(),
   priceCents: z.number().int().min(0).optional().nullable(),
   indicativePriceNote: z.string().trim().max(200).optional().nullable(),
+  internalSupplierRateCents: z.number().int().min(0).optional().nullable(),
+  internalNotes: z.string().trim().max(1000).optional().nullable(),
   sortOrder: z.number().int().min(0).optional(),
   isAvailable: z.boolean().optional(),
 });

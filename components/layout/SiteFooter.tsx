@@ -161,7 +161,7 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-[#FAF6EE]/15 pt-6 text-xs text-[#FAF6EE]/65 sm:flex-row sm:items-center">
+        <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-[#FAF6EE]/15 pt-6 text-xs text-[#FAF6EE]/65 sm:flex-row sm:items-center">
           <p>{brand.footerCopyrightLine}</p>
           <p>{brand.footerRegionsLine}</p>
         </div>

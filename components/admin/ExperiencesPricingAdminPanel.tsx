@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Copy, Edit3, Plus, ShieldAlert } from "lucide-react";
+import { Check, Copy, Edit3, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import {
   formatExperiencePriceDisplay,
   formatUsd,
   formatUsdWithPrefix,
 } from "@/lib/money";
 import { CmsMediaPicker } from "@/components/admin/CmsMediaPicker";
+import { CmsGalleryManager } from "@/components/admin/CmsGalleryManager";
 
 export type AdminExperienceRow = {
   id: string;
@@ -29,6 +30,19 @@ export type AdminExperienceRow = {
   isFeatured?: boolean;
   sortOrder?: number;
   category: "AIR" | "LAND" | "WATER";
+  destinationId?: string;
+  intensity?: "GENTLE" | "MODERATE" | "ACTIVE" | "ADVENTURE";
+  minAge?: number;
+  maxAge?: number | null;
+  maxCapacity?: number;
+  familySuitable?: boolean;
+  accessibleFriendly?: boolean;
+  motivations?: string[];
+  timeline?: Array<{ time: string; title: string; description: string }>;
+  faqs?: Array<{ question: string; answer: string }>;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  ogImage?: string | null;
   bookingMode: "ASSISTED" | "INSTANT";
   status: string;
   verificationStatus: string;
@@ -152,6 +166,21 @@ export function ExperiencesPricingAdminPanel({
   const [exclusionsText, setExclusionsText] = useState("");
   const [practicalInfo, setPracticalInfo] = useState("");
   const [featuredImage, setFeaturedImage] = useState("");
+  const [galleryImages, setGalleryImages] = useState<string[]>([]);
+  const [expCategory, setExpCategory] = useState<"AIR" | "LAND" | "WATER">("LAND");
+  const [destinationId, setDestinationId] = useState(destinations[0]?.id || "");
+  const [intensity, setIntensity] = useState<"GENTLE" | "MODERATE" | "ACTIVE" | "ADVENTURE">("MODERATE");
+  const [minAgeStr, setMinAgeStr] = useState("0");
+  const [maxAgeStr, setMaxAgeStr] = useState("");
+  const [maxCapacityStr, setMaxCapacityStr] = useState("20");
+  const [familySuitable, setFamilySuitable] = useState(true);
+  const [accessibleFriendly, setAccessibleFriendly] = useState(false);
+  const [motivations, setMotivations] = useState<string[]>([]);
+  const [timeline, setTimeline] = useState<Array<{ time: string; title: string; description: string }>>([]);
+  const [faqs, setFaqs] = useState<Array<{ question: string; answer: string }>>([]);
+  const [seoTitle, setSeoTitle] = useState("");
+  const [seoDescription, setSeoDescription] = useState("");
+  const [ogImage, setOgImage] = useState("");
   const [isFeatured, setIsFeatured] = useState(false);
   const [sortOrderStr, setSortOrderStr] = useState("100");
   const [publishStatus, setPublishStatus] = useState("PUBLISHED");
@@ -228,6 +257,36 @@ export function ExperiencesPricingAdminPanel({
     setExclusionsText((exp.exclusions || []).join("\n"));
     setPracticalInfo(exp.practicalInfo || "");
     setFeaturedImage(exp.featuredImage || "/images/hero-victoria-falls.jpg");
+    setGalleryImages(exp.galleryImages || []);
+    setExpCategory(exp.category || "LAND");
+    setDestinationId(exp.destinationId || destinations[0]?.id || "");
+    setIntensity(exp.intensity || "MODERATE");
+    setMinAgeStr(String(exp.minAge ?? 0));
+    setMaxAgeStr(exp.maxAge != null ? String(exp.maxAge) : "");
+    setMaxCapacityStr(String(exp.maxCapacity ?? 20));
+    setFamilySuitable(exp.familySuitable ?? true);
+    setAccessibleFriendly(exp.accessibleFriendly ?? false);
+    setMotivations(Array.isArray(exp.motivations) ? exp.motivations : []);
+    setTimeline(
+      Array.isArray(exp.timeline)
+        ? exp.timeline.map((step) => ({
+            time: String(step?.time || ""),
+            title: String(step?.title || ""),
+            description: String(step?.description || ""),
+          }))
+        : []
+    );
+    setFaqs(
+      Array.isArray(exp.faqs)
+        ? exp.faqs.map((faq) => ({
+            question: String(faq?.question || ""),
+            answer: String(faq?.answer || ""),
+          }))
+        : []
+    );
+    setSeoTitle(exp.seoTitle || "");
+    setSeoDescription(exp.seoDescription || "");
+    setOgImage(exp.ogImage || "");
     setIsFeatured(Boolean(exp.isFeatured));
     setSortOrderStr(String(exp.sortOrder ?? 100));
     setPublishStatus(exp.status || "PUBLISHED");
@@ -333,6 +392,32 @@ export function ExperiencesPricingAdminPanel({
           .filter(Boolean),
         practicalInfo: practicalInfo.trim() || undefined,
         featuredImage: featuredImage.trim() || undefined,
+        galleryImages,
+        category: expCategory,
+        destinationId: destinationId || undefined,
+        intensity,
+        minAge: Math.max(0, Number.parseInt(minAgeStr, 10) || 0),
+        maxAge: maxAgeStr.trim() ? Math.max(0, Number.parseInt(maxAgeStr, 10) || 0) : null,
+        maxCapacity: Math.max(1, Number.parseInt(maxCapacityStr, 10) || 20),
+        familySuitable,
+        accessibleFriendly,
+        motivations,
+        timeline: timeline
+          .map((s) => ({
+            time: s.time.trim(),
+            title: s.title.trim(),
+            description: s.description.trim(),
+          }))
+          .filter((s) => s.title.length > 0),
+        faqs: faqs
+          .map((f) => ({
+            question: f.question.trim(),
+            answer: f.answer.trim(),
+          }))
+          .filter((f) => f.question.length >= 2 && f.answer.length >= 2),
+        seoTitle: seoTitle.trim() || null,
+        seoDescription: seoDescription.trim() || null,
+        ogImage: ogImage.trim() || null,
         isFeatured,
         sortOrder: Number.parseInt(sortOrderStr, 10) || 100,
         status: publishStatus,
@@ -639,14 +724,35 @@ export function ExperiencesPricingAdminPanel({
                   </div>
 
                   {canEdit && (
-                    <button
-                      type="button"
-                      onClick={() => (isEditing ? setEditingId(null) : openEditor(exp))}
-                      className="inline-flex items-center gap-1 border border-[#161412] bg-white px-3 py-1.5 text-xs font-semibold uppercase hover:bg-[#161412] hover:text-[#FAF6EE]"
-                    >
-                      <Edit3 className="h-3.5 w-3.5" />
-                      <span>{isEditing ? "Close" : "Edit & Price"}</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const r = await fetch(`/api/admin/experiences/${exp.id}`, {
+                            method: "POST",
+                          });
+                          if (r.ok) {
+                            onNotice(`Duplicated "${exp.title}" as DRAFT copy.`);
+                            onRefresh();
+                          } else {
+                            onNotice("Unable to duplicate experience.");
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 border border-[#E5DAC9] bg-white px-2.5 py-1.5 text-xs font-semibold uppercase hover:border-[#161412]"
+                        title="Duplicate Experience"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Duplicate</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => (isEditing ? setEditingId(null) : openEditor(exp))}
+                        className="inline-flex items-center gap-1 border border-[#161412] bg-white px-3 py-1.5 text-xs font-semibold uppercase hover:bg-[#161412] hover:text-[#FAF6EE]"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                        <span>{isEditing ? "Close" : "Edit & Price"}</span>
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>
@@ -734,6 +840,138 @@ export function ExperiencesPricingAdminPanel({
                           </div>
                         </div>
                       </div>
+                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+                        <div>
+                          <label className="block font-semibold uppercase">Category</label>
+                          <select
+                            value={expCategory}
+                            onChange={(e) =>
+                              setExpCategory(e.target.value as "AIR" | "LAND" | "WATER")
+                            }
+                            className="mt-1 w-full border border-[#E5DAC9] px-2 py-1.5"
+                          >
+                            <option value="AIR">AIR</option>
+                            <option value="LAND">LAND</option>
+                            <option value="WATER">WATER</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block font-semibold uppercase">Destination</label>
+                          <select
+                            value={destinationId}
+                            onChange={(e) => setDestinationId(e.target.value)}
+                            className="mt-1 w-full border border-[#E5DAC9] px-2 py-1.5"
+                          >
+                            {destinations.map((d) => (
+                              <option key={d.id} value={d.id}>
+                                {d.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block font-semibold uppercase">Intensity</label>
+                          <select
+                            value={intensity}
+                            onChange={(e) =>
+                              setIntensity(
+                                e.target.value as
+                                  | "GENTLE"
+                                  | "MODERATE"
+                                  | "ACTIVE"
+                                  | "ADVENTURE"
+                              )
+                            }
+                            className="mt-1 w-full border border-[#E5DAC9] px-2 py-1.5"
+                          >
+                            <option value="GENTLE">GENTLE</option>
+                            <option value="MODERATE">MODERATE</option>
+                            <option value="ACTIVE">ACTIVE</option>
+                            <option value="ADVENTURE">ADVENTURE</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block font-semibold uppercase">Min Age</label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={minAgeStr}
+                            onChange={(e) => setMinAgeStr(e.target.value)}
+                            className="mt-1 w-full border border-[#E5DAC9] px-2 py-1.5"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-semibold uppercase">Max Age</label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={maxAgeStr}
+                            onChange={(e) => setMaxAgeStr(e.target.value)}
+                            placeholder="Optional"
+                            className="mt-1 w-full border border-[#E5DAC9] px-2 py-1.5"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-semibold uppercase">Max Capacity</label>
+                          <input
+                            type="number"
+                            min={1}
+                            value={maxCapacityStr}
+                            onChange={(e) => setMaxCapacityStr(e.target.value)}
+                            className="mt-1 w-full border border-[#E5DAC9] px-2 py-1.5"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-4 border border-[#E5DAC9] bg-[#FAF6EE] px-3 py-2">
+                        <label className="inline-flex items-center gap-1.5 font-semibold">
+                          <input
+                            type="checkbox"
+                            checked={familySuitable}
+                            onChange={(e) => setFamilySuitable(e.target.checked)}
+                            className="accent-[#D96B16]"
+                          />
+                          <span>Family Suitable</span>
+                        </label>
+                        <label className="inline-flex items-center gap-1.5 font-semibold">
+                          <input
+                            type="checkbox"
+                            checked={accessibleFriendly}
+                            onChange={(e) => setAccessibleFriendly(e.target.checked)}
+                            className="accent-[#D96B16]"
+                          />
+                          <span>Accessible Friendly</span>
+                        </label>
+                        <span className="font-semibold uppercase text-[#59524C]">
+                          Motivations:
+                        </span>
+                        {[
+                          "wildlife",
+                          "romance",
+                          "adventure",
+                          "family",
+                          "photography",
+                          "relaxation",
+                        ].map((mot) => {
+                          const checked = motivations.includes(mot);
+                          return (
+                            <label key={mot} className="inline-flex items-center gap-1 capitalize">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) =>
+                                  setMotivations((prev) =>
+                                    e.target.checked
+                                      ? [...prev, mot]
+                                      : prev.filter((item) => item !== mot)
+                                  )
+                                }
+                                className="accent-[#D96B16]"
+                              />
+                              <span>{mot}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
                       <textarea
                         rows={2}
                         value={shortDescription}
@@ -741,13 +979,22 @@ export function ExperiencesPricingAdminPanel({
                         placeholder="Short card summary"
                         className="w-full border border-[#E5DAC9] px-2.5 py-1.5"
                       />
-                      <textarea
-                        rows={3}
-                        value={overview}
-                        onChange={(e) => setOverview(e.target.value)}
-                        placeholder="Full detail page overview"
-                        className="w-full border border-[#E5DAC9] px-2.5 py-1.5"
-                      />
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <textarea
+                          rows={3}
+                          value={overview}
+                          onChange={(e) => setOverview(e.target.value)}
+                          placeholder="Full detail page overview"
+                          className="w-full border border-[#E5DAC9] px-2.5 py-1.5"
+                        />
+                        <textarea
+                          rows={3}
+                          value={whySpecial}
+                          onChange={(e) => setWhySpecial(e.target.value)}
+                          placeholder="Why this experience is special"
+                          className="w-full border border-[#E5DAC9] px-2.5 py-1.5"
+                        />
+                      </div>
                       <div className="grid gap-3 sm:grid-cols-3">
                         <textarea
                           rows={3}
@@ -796,6 +1043,171 @@ export function ExperiencesPricingAdminPanel({
                         value={featuredImage}
                         onChange={setFeaturedImage}
                       />
+                      <CmsGalleryManager
+                        label="Experience Multi-Photo Gallery"
+                        images={galleryImages}
+                        featuredImage={featuredImage}
+                        onChange={setGalleryImages}
+                        onSetFeatured={setFeaturedImage}
+                        defaultCategory="Experiences"
+                      />
+
+                      <div className="space-y-2 border border-[#E5DAC9] bg-[#FAF6EE] p-3">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold uppercase text-[#161412]">
+                            Experience Timeline ({timeline.length} steps)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setTimeline((prev) => [
+                                ...prev,
+                                { time: "", title: "", description: "" },
+                              ])
+                            }
+                            className="inline-flex items-center gap-1 border border-[#161412] bg-white px-2 py-1 text-[11px] font-semibold uppercase"
+                          >
+                            <Plus className="h-3 w-3" />
+                            <span>Add Timeline Step</span>
+                          </button>
+                        </div>
+                        {timeline.map((step, idx) => (
+                          <div
+                            key={idx}
+                            className="grid gap-2 border border-[#E5DAC9] bg-white p-2 sm:grid-cols-12"
+                          >
+                            <input
+                              value={step.time}
+                              onChange={(e) =>
+                                setTimeline((prev) =>
+                                  prev.map((row, i) =>
+                                    i === idx ? { ...row, time: e.target.value } : row
+                                  )
+                                )
+                              }
+                              placeholder="Time (e.g. 06:00)"
+                              className="border border-[#E5DAC9] px-2 py-1 sm:col-span-2"
+                            />
+                            <input
+                              value={step.title}
+                              onChange={(e) =>
+                                setTimeline((prev) =>
+                                  prev.map((row, i) =>
+                                    i === idx ? { ...row, title: e.target.value } : row
+                                  )
+                                )
+                              }
+                              placeholder="Step title"
+                              className="border border-[#E5DAC9] px-2 py-1 sm:col-span-4"
+                            />
+                            <input
+                              value={step.description}
+                              onChange={(e) =>
+                                setTimeline((prev) =>
+                                  prev.map((row, i) =>
+                                    i === idx
+                                      ? { ...row, description: e.target.value }
+                                      : row
+                                  )
+                                )
+                              }
+                              placeholder="Step description"
+                              className="border border-[#E5DAC9] px-2 py-1 sm:col-span-5"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setTimeline((prev) => prev.filter((_, i) => i !== idx))
+                              }
+                              className="flex items-center justify-center border border-red-200 px-2 py-1 text-red-700 sm:col-span-1"
+                              title="Remove step"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="space-y-2 border border-[#E5DAC9] bg-[#FAF6EE] p-3">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold uppercase text-[#161412]">
+                            Experience FAQs ({faqs.length})
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFaqs((prev) => [...prev, { question: "", answer: "" }])
+                            }
+                            className="inline-flex items-center gap-1 border border-[#161412] bg-white px-2 py-1 text-[11px] font-semibold uppercase"
+                          >
+                            <Plus className="h-3 w-3" />
+                            <span>Add FAQ</span>
+                          </button>
+                        </div>
+                        {faqs.map((faq, idx) => (
+                          <div
+                            key={idx}
+                            className="grid gap-2 border border-[#E5DAC9] bg-white p-2 sm:grid-cols-12"
+                          >
+                            <input
+                              value={faq.question}
+                              onChange={(e) =>
+                                setFaqs((prev) =>
+                                  prev.map((row, i) =>
+                                    i === idx ? { ...row, question: e.target.value } : row
+                                  )
+                                )
+                              }
+                              placeholder="Question"
+                              className="border border-[#E5DAC9] px-2 py-1 sm:col-span-5"
+                            />
+                            <input
+                              value={faq.answer}
+                              onChange={(e) =>
+                                setFaqs((prev) =>
+                                  prev.map((row, i) =>
+                                    i === idx ? { ...row, answer: e.target.value } : row
+                                  )
+                                )
+                              }
+                              placeholder="Answer"
+                              className="border border-[#E5DAC9] px-2 py-1 sm:col-span-6"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setFaqs((prev) => prev.filter((_, i) => i !== idx))
+                              }
+                              className="flex items-center justify-center border border-red-200 px-2 py-1 text-red-700 sm:col-span-1"
+                              title="Remove FAQ"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <input
+                          value={seoTitle}
+                          onChange={(e) => setSeoTitle(e.target.value)}
+                          placeholder="SEO Title override"
+                          className="border border-[#E5DAC9] px-2.5 py-1.5"
+                        />
+                        <input
+                          value={seoDescription}
+                          onChange={(e) => setSeoDescription(e.target.value)}
+                          placeholder="SEO Meta Description override"
+                          className="border border-[#E5DAC9] px-2.5 py-1.5"
+                        />
+                        <input
+                          value={ogImage}
+                          onChange={(e) => setOgImage(e.target.value)}
+                          placeholder="OG Social Image URL (optional)"
+                          className="border border-[#E5DAC9] px-2.5 py-1.5"
+                        />
+                      </div>
+
                       <label className="inline-flex items-center gap-2 font-semibold">
                         <input
                           type="checkbox"

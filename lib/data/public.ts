@@ -352,10 +352,40 @@ export async function getJourneyBySlug(slug: string) {
 
   return db.safariJourney.findFirst({
     where: { slug, status: PublishStatus.PUBLISHED },
-    include: {
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      subtitle: true,
+      durationDays: true,
+      durationNights: true,
+      travelStyle: true,
+      suitableFor: true,
+      startLocation: true,
+      endLocation: true,
+      overview: true,
+      highlights: true,
+      routeOverview: true,
+      inclusions: true,
+      exclusions: true,
+      seasonalNotes: true,
+      indicativePriceCents: true,
+      pricingNote: true,
+      isIndicativeOnly: true,
+      bookingConditions: true,
+      faqs: true,
+      motivations: true,
+      featuredImage: true,
+      galleryImages: true,
+      relatedSlugs: true,
+      seoTitle: true,
+      seoDescription: true,
+      ogTitle: true,
+      ogDescription: true,
+      ogImage: true,
       destinations: {
         orderBy: { sortOrder: "asc" },
-        include: {
+        select: {
           destination: {
             select: { id: true, slug: true, name: true, country: true },
           },
@@ -363,10 +393,27 @@ export async function getJourneyBySlug(slug: string) {
       },
       days: {
         orderBy: { dayNumber: "asc" },
-        include: {
+        select: {
+          id: true,
+          dayNumber: true,
+          title: true,
+          destinationName: true,
+          editorialDescription: true,
+          morningActivities: true,
+          afternoonActivities: true,
+          eveningActivities: true,
+          accommodationNote: true,
+          meals: true,
+          transport: true,
+          estimatedTravelDuration: true,
+          imageUrl: true,
+          practicalNotes: true,
           items: {
             orderBy: { sortOrder: "asc" },
-            include: {
+            select: {
+              id: true,
+              title: true,
+              isOptional: true,
               experience: {
                 select: {
                   slug: true,
@@ -382,6 +429,16 @@ export async function getJourneyBySlug(slug: string) {
       },
       reviews: {
         where: { status: PublishStatus.PUBLISHED, isVerified: true },
+        select: {
+          id: true,
+          guestName: true,
+          guestOrigin: true,
+          platformName: true,
+          platformUrl: true,
+          rating: true,
+          quote: true,
+          publishedAt: true,
+        },
       },
     },
   });

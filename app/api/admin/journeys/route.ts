@@ -15,6 +15,7 @@ export async function GET() {
     orderBy: { sortOrder: "asc" },
     include: {
       destinations: { include: { destination: { select: { name: true, id: true } } } },
+      days: { orderBy: { dayNumber: "asc" } },
       _count: { select: { days: true } },
     },
   });

@@ -12,6 +12,12 @@ const patchArticleSchema = z.object({
   content: z.string().trim().min(10).optional(),
   featuredImage: z.string().trim().min(1).optional(),
   authorName: z.string().trim().min(2).max(120).optional(),
+  sourceNotes: z.string().trim().max(1000).optional().nullable(),
+  seoTitle: z.string().trim().max(160).optional().nullable(),
+  seoDescription: z.string().trim().max(320).optional().nullable(),
+  ogTitle: z.string().trim().max(160).optional().nullable(),
+  ogDescription: z.string().trim().max(320).optional().nullable(),
+  ogImage: z.string().trim().max(300).optional().nullable(),
   status: z.nativeEnum(PublishStatus).optional(),
 });
 
@@ -44,6 +50,7 @@ export async function PATCH(
 
   revalidateTag("journal", { expire: 0 });
   revalidateTag(`journal-${article.slug}`, { expire: 0 });
+  revalidateTag("site-cms", { expire: 0 });
   return NextResponse.json({ article });
 }
 

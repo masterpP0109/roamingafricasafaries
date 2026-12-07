@@ -15,6 +15,8 @@ const patchGallerySchema = z.object({
   destinationSlug: z.string().trim().max(120).optional().nullable(),
   experienceSlug: z.string().trim().max(120).optional().nullable(),
   accommodationSlug: z.string().trim().max(120).optional().nullable(),
+  imageSource: z.string().trim().max(200).optional().nullable(),
+  licenseInfo: z.string().trim().max(200).optional().nullable(),
   isPublished: z.boolean().optional(),
   isFeatured: z.boolean().optional(),
   sortOrder: z.number().int().optional(),

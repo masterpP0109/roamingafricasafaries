@@ -27,10 +27,13 @@ const PRIMARY_NAV = [
 export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
   const pathname = usePathname();
   const { items, basketItems } = useSaved();
-  const { brand } = useSiteContent();
+  const { brand, header } = useSiteContent();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+
+  const desktopNav = header?.navItems?.filter((n) => n.showDesktop) || PRIMARY_NAV;
+  const mobileNav = header?.navItems?.filter((n) => n.showMobile) || PRIMARY_NAV;
 
   if (pathname.startsWith("/admin") || pathname.startsWith("/pay/")) {
     return null;
@@ -62,7 +65,7 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
               aria-label="Primary navigation"
               className="hidden items-center gap-5 xl:flex"
             >
-              {PRIMARY_NAV.map((link) => {
+              {desktopNav.map((link) => {
                 const active =
                   pathname === link.href || pathname.startsWith(`${link.href}/`);
                 return (
@@ -193,7 +196,10 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
               name="q"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search Victoria Falls helicopter, Chobe safari, sunset cruise..."
+              placeholder={
+                header?.searchPlaceholder ||
+                "Search Victoria Falls helicopter, Chobe safari, sunset cruise..."
+              }
               className="w-full border border-[#D96B16]/40 bg-white px-3.5 py-2 text-sm text-[#231F1C]"
             />
             <button
@@ -209,7 +215,7 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
       {mobileOpen && !isCheckoutOrQuote && (
         <div className="border-t border-[#E5DAC9] bg-[#FAF6EE] px-4 py-5 xl:hidden">
           <nav className="flex flex-col gap-3" aria-label="Mobile navigation">
-            {PRIMARY_NAV.map((link) => (
+            {mobileNav.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}

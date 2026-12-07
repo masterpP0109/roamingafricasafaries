@@ -22,9 +22,21 @@ type CmsPayload = {
   mediaOverrides: Record<string, string>;
   workflow: Workflow;
   content?: SiteFrontendContent;
+  hasDraft?: boolean;
+  draftMediaOverrides?: Record<string, string> | null;
+  draftWorkflow?: Workflow | null;
+  draftContent?: SiteFrontendContent | null;
 };
 
-type SubTab = "HOME" | "PAGES" | "BRAND" | "IMAGE_SLOTS" | "WORKFLOW";
+type SubTab =
+  | "HOME"
+  | "VISIBILITY"
+  | "DESIGN"
+  | "HEADER"
+  | "PAGES"
+  | "BRAND"
+  | "IMAGE_SLOTS"
+  | "WORKFLOW";
 
 const DEFAULT_WORKFLOW: Workflow = {
   bookingRequestsEnabled: true,
@@ -43,18 +55,27 @@ export function SiteCmsAdminPanel() {
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [hasDraft, setHasDraft] = useState(false);
 
   useEffect(() => {
     let active = true;
     fetch("/api/admin/site-cms")
-      .then(async (response) => {
-        const payload = (await response.json()) as CmsPayload & { error?: string };
-        if (!response.ok) throw new Error(payload.error || "Unable to load CMS settings.");
+      .then(async (r) => ({ ok: r.ok, d: await r.json() }))
+      .then((cmsRes) => {
+        const payload = cmsRes.d as CmsPayload & { error?: string };
+        if (!cmsRes.ok) throw new Error(payload.error || "Unable to load CMS settings.");
         if (!active) return;
         setData(payload);
-        setOverrides(payload.mediaOverrides || {});
-        setWorkflow(payload.workflow || DEFAULT_WORKFLOW);
-        setContent(normalizeSiteFrontendContent(payload.content));
+        setHasDraft(Boolean(payload.hasDraft));
+        setOverrides(
+          (payload.hasDraft && payload.draftMediaOverrides) || payload.mediaOverrides || {}
+        );
+        setWorkflow((payload.hasDraft && payload.draftWorkflow) || payload.workflow || DEFAULT_WORKFLOW);
+        setContent(
+          normalizeSiteFrontendContent(
+            (payload.hasDraft && payload.draftContent) || payload.content
+          )
+        );
       })
       .catch((error: unknown) => {
         if (active) {
@@ -78,18 +99,27 @@ export function SiteCmsAdminPanel() {
       : data.imageSources;
   }, [data, search]);
 
-  async function save() {
+  async function save(
+    mode: "SAVE_LIVE" | "SAVE_DRAFT" | "PUBLISH_DRAFT" | "DISCARD_DRAFT" = "SAVE_LIVE"
+  ) {
     setBusy(true);
     setNotice(null);
     try {
       const response = await fetch("/api/admin/site-cms", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mediaOverrides: overrides, workflow, content }),
+        body: JSON.stringify({ mode, mediaOverrides: overrides, workflow, content }),
       });
-      const payload = (await response.json()) as { error?: string };
+      const payload = (await response.json()) as { error?: string; hasDraft?: boolean };
       if (!response.ok) throw new Error(payload.error || "Unable to save CMS settings.");
-      setNotice("All website changes saved and public pages revalidated.");
+      setHasDraft(Boolean(payload.hasDraft));
+      setNotice(
+        mode === "SAVE_DRAFT"
+          ? "Staged draft saved privately without affecting live visitors."
+          : mode === "DISCARD_DRAFT"
+          ? "Staged draft discarded."
+          : "All website changes published live and public pages revalidated."
+      );
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Unable to save CMS settings.");
     } finally {
@@ -126,25 +156,61 @@ export function SiteCmsAdminPanel() {
                 )
               ) {
                 setContent(DEFAULT_SITE_FRONTEND_CONTENT);
-                setNotice("Defaults loaded into editor — click Save Website Changes to publish.");
+                setNotice("Defaults loaded into editor — click Publish Live Changes to apply.");
               }
             }}
             className="inline-flex items-center gap-1.5 border border-[#E5DAC9] bg-white px-3 py-2 text-xs font-semibold text-[#161412]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset Copy Defaults</span>
+            <span>Reset Defaults</span>
           </button>
           <button
             type="button"
-            onClick={() => void save()}
+            onClick={() => void save("SAVE_DRAFT")}
+            disabled={busy}
+            className="border border-[#161412] bg-white px-4 py-2 text-xs font-semibold text-[#161412] uppercase disabled:opacity-50"
+          >
+            Save Staged Draft
+          </button>
+          {hasDraft && (
+            <>
+              <button
+                type="button"
+                onClick={() => void save("DISCARD_DRAFT")}
+                disabled={busy}
+                className="border border-red-300 bg-white px-3 py-2 text-xs font-semibold text-red-700 uppercase disabled:opacity-50"
+              >
+                Discard Draft
+              </button>
+              <button
+                type="button"
+                onClick={() => void save("PUBLISH_DRAFT")}
+                disabled={busy}
+                className="bg-emerald-700 px-4 py-2 text-xs font-semibold text-white uppercase disabled:opacity-50"
+              >
+                Publish Draft Live
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => void save("SAVE_LIVE")}
             disabled={busy}
             className="inline-flex items-center gap-1.5 bg-[#161412] px-5 py-2 text-xs font-semibold tracking-wider text-[#FAF6EE] uppercase hover:bg-[#D96B16] disabled:opacity-50"
           >
             <Save className="h-3.5 w-3.5" />
-            <span>{busy ? "Saving..." : "Save Website Changes"}</span>
+            <span>{busy ? "Saving..." : "Save & Publish Live"}</span>
           </button>
         </div>
       </div>
+
+      {hasDraft && (
+        <div className="border border-amber-400 bg-amber-50 p-3 text-xs font-medium text-amber-950">
+          You have an unpublished staged draft loaded in this editor. Click{" "}
+          <strong>Publish Draft Live</strong> to push it to visitors or{" "}
+          <strong>Discard Draft</strong> to revert.
+        </div>
+      )}
 
       {notice && (
         <p role="status" className="border border-[#D96B16] bg-white p-3 text-xs font-medium text-[#161412]">
@@ -157,8 +223,11 @@ export function SiteCmsAdminPanel() {
         {(
           [
             { id: "HOME", label: "Homepage Copy & Images" },
-            { id: "PAGES", label: "About, Contact & Page Heroes" },
-            { id: "BRAND", label: "Brand, Header & Footer" },
+            { id: "VISIBILITY", label: "Section Visibility" },
+            { id: "DESIGN", label: "Colors & Typography" },
+            { id: "HEADER", label: "Header & Navigation" },
+            { id: "PAGES", label: "All Page Heroes" },
+            { id: "BRAND", label: "Brand Details" },
             { id: "IMAGE_SLOTS", label: "Global Image Overrides" },
             { id: "WORKFLOW", label: "Booking & Payments" },
           ] as const
@@ -884,6 +953,11 @@ export function SiteCmsAdminPanel() {
               ["destinations", "Destinations Page (/destinations)"],
               ["safaris", "Safari Journeys Page (/safaris)"],
               ["gallery", "Gallery Page (/gallery)"],
+              ["journal", "Travel Journal Page (/journal)"],
+              ["ourGuides", "Our Guides Page (/our-guides)"],
+              ["responsibleTravel", "Responsible Travel Page (/responsible-travel)"],
+              ["compass", "Roaming Compass Page (/compass)"],
+              ["planMySafari", "Safari Planner Page (/plan-my-safari)"],
             ] as const
           ).map(([pageKey, titleLabel]) => {
             const hero = content.pages[pageKey];
@@ -1286,6 +1360,226 @@ export function SiteCmsAdminPanel() {
             />
           </label>
         </section>
+      )}
+
+      {subTab === "VISIBILITY" && (
+        <section className="space-y-4 border border-[#E5DAC9] bg-[#FAF6EE] p-5 text-xs">
+          <div>
+            <h3 className="font-editorial text-2xl font-semibold">
+              Homepage Section Visibility Controls
+            </h3>
+            <p className="mt-1 text-[#59524C]">
+              Toggle individual homepage sections on or off without touching code.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {(Object.keys(content.homeVisibility) as Array<keyof typeof content.homeVisibility>).map(
+              (key) => (
+                <label
+                  key={key}
+                  className="flex items-center justify-between border border-[#E5DAC9] bg-white p-3"
+                >
+                  <span className="font-semibold uppercase">{key}</span>
+                  <input
+                    type="checkbox"
+                    checked={content.homeVisibility[key]}
+                    onChange={(e) =>
+                      setContent((c) => ({
+                        ...c,
+                        homeVisibility: { ...c.homeVisibility, [key]: e.target.checked },
+                      }))
+                    }
+                    className="accent-[#D96B16]"
+                  />
+                </label>
+              )
+            )}
+          </div>
+        </section>
+      )}
+
+      {subTab === "DESIGN" && (
+        <section className="space-y-5 border border-[#E5DAC9] bg-[#FAF6EE] p-5 text-xs">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-editorial text-2xl font-semibold">
+                Brand Palette &amp; Typography Scales
+              </h3>
+              <p className="text-[#59524C]">
+                Customize CSS color tokens and scale factors (70–150%).
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setContent((c) => ({
+                  ...c,
+                  design: { ...DEFAULT_SITE_FRONTEND_CONTENT.design },
+                }))
+              }
+              className="border border-[#E5DAC9] bg-white px-3 py-1.5 font-semibold"
+            >
+              Reset Design Tokens
+            </button>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-5">
+            {(
+              [
+                ["brandOrange", "Primary Orange"],
+                ["brandOrangeVibrant", "Vibrant Amber"],
+                ["brandObsidian", "Dark Obsidian"],
+                ["brandIvory", "Light Ivory"],
+                ["brandCanvas", "Warm Canvas"],
+              ] as const
+            ).map(([k, lbl]) => (
+              <label key={k} className="border border-[#E5DAC9] bg-white p-3">
+                <span className="mb-1 block font-semibold">{lbl}</span>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={content.design[k]}
+                    onChange={(e) =>
+                      setContent((c) => ({
+                        ...c,
+                        design: { ...c.design, [k]: e.target.value },
+                      }))
+                    }
+                  />
+                  <span className="font-mono text-[11px]">{content.design[k]}</span>
+                </div>
+              </label>
+            ))}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {(
+              [
+                ["heroTitleScale", "Hero Headline Scale %"],
+                ["headingScale", "Headings Scale %"],
+                ["bodyScale", "Body Copy Scale %"],
+                ["eyebrowScale", "Eyebrow Labels Scale %"],
+                ["buttonScale", "Buttons Scale %"],
+                ["captionScale", "Captions Scale %"],
+              ] as const
+            ).map(([k, lbl]) => (
+              <label key={k} className="border border-[#E5DAC9] bg-white p-3">
+                <span className="mb-1 block font-semibold">
+                  {lbl} ({content.design[k]}%)
+                </span>
+                <input
+                  type="range"
+                  min={75}
+                  max={140}
+                  value={content.design[k]}
+                  onChange={(e) =>
+                    setContent((c) => ({
+                      ...c,
+                      design: { ...c.design, [k]: Number(e.target.value) },
+                    }))
+                  }
+                  className="w-full accent-[#D96B16]"
+                />
+              </label>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {subTab === "HEADER" && (
+        <div className="space-y-5 text-xs">
+          <section className="space-y-3 border border-[#E5DAC9] bg-[#FAF6EE] p-5">
+            <h3 className="font-editorial text-2xl font-semibold">
+              Header Navigation &amp; Search Placeholder
+            </h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input
+                value={content.header.searchPlaceholder}
+                onChange={(e) =>
+                  setContent((c) => ({
+                    ...c,
+                    header: { ...c.header, searchPlaceholder: e.target.value },
+                  }))
+                }
+                placeholder="Search input placeholder"
+                className="border border-[#E5DAC9] bg-white px-2.5 py-2"
+              />
+            </div>
+            <div className="space-y-2 pt-2">
+              {content.header.navItems.map((nav, idx) => (
+                <div
+                  key={`${nav.href}-${idx}`}
+                  className="grid gap-2 border border-[#E5DAC9] bg-white p-2.5 sm:grid-cols-12 sm:items-center"
+                >
+                  <input
+                    value={nav.label}
+                    onChange={(e) =>
+                      setContent((c) => ({
+                        ...c,
+                        header: {
+                          ...c.header,
+                          navItems: c.header.navItems.map((x, i) =>
+                            i === idx ? { ...x, label: e.target.value } : x
+                          ),
+                        },
+                      }))
+                    }
+                    className="border border-[#E5DAC9] px-2 py-1 sm:col-span-4"
+                  />
+                  <input
+                    value={nav.href}
+                    onChange={(e) =>
+                      setContent((c) => ({
+                        ...c,
+                        header: {
+                          ...c.header,
+                          navItems: c.header.navItems.map((x, i) =>
+                            i === idx ? { ...x, href: e.target.value } : x
+                          ),
+                        },
+                      }))
+                    }
+                    className="border border-[#E5DAC9] px-2 py-1 sm:col-span-4"
+                  />
+                  <label className="flex items-center gap-1 sm:col-span-2">
+                    <input
+                      type="checkbox"
+                      checked={nav.showDesktop}
+                      onChange={(e) =>
+                        setContent((c) => ({
+                          ...c,
+                          header: {
+                            ...c.header,
+                            navItems: c.header.navItems.map((x, i) =>
+                              i === idx ? { ...x, showDesktop: e.target.checked } : x
+                            ),
+                          },
+                        }))
+                      }
+                    />
+                    <span>Desktop</span>
+                  </label>
+                  <label className="flex items-center gap-1 sm:col-span-2">
+                    <input
+                      type="checkbox"
+                      checked={nav.showMobile}
+                      onChange={(e) =>
+                        setContent((c) => ({
+                          ...c,
+                          header: {
+                            ...c.header,
+                            navItems: c.header.navItems.map((x, i) =>
+                              i === idx ? { ...x, showMobile: e.target.checked } : x
+                            ),
+                          },
+                        }))
+                      }
+                    />
+                    <span>Mobile</span>
+                  </label>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
       )}
     </div>
   );

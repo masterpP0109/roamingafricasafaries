@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import {
+  ActivityIntensity,
   BookingMode,
+  ExperienceCategory,
   PriceDisplayMode,
   PricingApprovalStatus,
   PricingModel,
@@ -32,9 +34,23 @@ const ageBandSchema = z.object({
   note: z.string().max(400).nullable().optional(),
 });
 
+const timelineStepSchema = z.object({
+  time: z.string().trim().max(80).default(""),
+  title: z.string().trim().min(1).max(160),
+  description: z.string().trim().max(800).default(""),
+});
+
+const faqItemSchema = z.object({
+  question: z.string().trim().min(2).max(240),
+  answer: z.string().trim().min(2).max(1500),
+});
+
 const patchExpSchema = z.object({
   title: z.string().min(2).max(150).optional(),
   subtitle: z.string().min(2).max(240).optional(),
+  category: z.nativeEnum(ExperienceCategory).optional(),
+  destinationId: z.string().min(1).optional(),
+  intensity: z.nativeEnum(ActivityIntensity).optional(),
   shortDescription: z.string().min(5).optional(),
   overview: z.string().min(5).optional(),
   whySpecial: z.string().min(5).optional(),
@@ -77,14 +93,22 @@ const patchExpSchema = z.object({
   bookingMode: z.nativeEnum(BookingMode).optional(),
   status: z.nativeEnum(PublishStatus).optional(),
   minAge: z.number().int().min(0).optional(),
+  maxAge: z.number().int().min(0).max(120).nullable().optional(),
+  maxCapacity: z.number().int().min(1).max(500).optional(),
   familySuitable: z.boolean().optional(),
   accessibleFriendly: z.boolean().optional(),
+  motivations: z.array(z.string()).optional(),
+  timeline: z.array(timelineStepSchema).optional(),
+  faqs: z.array(faqItemSchema).optional(),
   featuredImage: z.string().trim().optional(),
   galleryImages: z.array(z.string()).optional(),
   verificationStatus: z.nativeEnum(VerificationStatus).optional(),
   internalNotes: z.string().trim().max(2000).nullable().optional(),
   seoTitle: z.string().trim().max(160).nullable().optional(),
   seoDescription: z.string().trim().max(320).nullable().optional(),
+  ogTitle: z.string().trim().max(160).nullable().optional(),
+  ogDescription: z.string().trim().max(320).nullable().optional(),
+  ogImage: z.string().trim().max(300).nullable().optional(),
   ageBands: z.array(ageBandSchema).optional(),
 });
 
@@ -339,4 +363,120 @@ export async function PATCH(
           pricingApprovalNotes: undefined,
         },
   });
+}
+
+export async function POST(
+  _request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireStaffRole([UserRole.ADMIN, UserRole.EDITOR]);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
+  const { id } = await context.params;
+  const source = await db.experience.findUnique({
+    where: { id },
+    include: { ageBands: true },
+  });
+  if (!source) {
+    return NextResponse.json({ error: "Experience not found" }, { status: 404 });
+  }
+
+  const suffix = Date.now().toString(36).slice(-4);
+  const copy = await db.experience.create({
+    data: {
+      slug: `${source.slug}-copy-${suffix}`,
+      title: `${source.title} (Copy)`,
+      subtitle: source.subtitle,
+      category: source.category,
+      destinationId: source.destinationId,
+      supplierId: source.supplierId,
+      supplierRef: source.supplierRef,
+      supplierProductCode: source.supplierProductCode,
+      shortDescription: source.shortDescription,
+      overview: source.overview,
+      whySpecial: source.whySpecial,
+      durationLabel: source.durationLabel,
+      durationHours: source.durationHours,
+      priceCents: source.priceCents,
+      rackRateCents: source.rackRateCents,
+      approvedSellingPriceCents: source.approvedSellingPriceCents,
+      priceDisplayMode: source.priceDisplayMode,
+      priceRangeMaxCents: source.priceRangeMaxCents,
+      currency: source.currency,
+      pricingModel: source.pricingModel,
+      pricingNote: source.pricingNote,
+      supplierNetCents: source.supplierNetCents,
+      statutoryFeeCents: source.statutoryFeeCents,
+      compulsoryFeesConfirmed: source.compulsoryFeesConfirmed,
+      feeBreakdownNote: source.feeBreakdownNote,
+      optionalChargesNote: source.optionalChargesNote,
+      residencyPricing: source.residencyPricing ?? undefined,
+      rateValidFrom: source.rateValidFrom,
+      rateValidTo: source.rateValidTo,
+      pricingApprovalStatus: PricingApprovalStatus.PENDING_APPROVAL,
+      bookingMode: BookingMode.ASSISTED,
+      intensity: source.intensity,
+      familySuitable: source.familySuitable,
+      accessibleFriendly: source.accessibleFriendly,
+      minAge: source.minAge,
+      maxAge: source.maxAge,
+      minGroupSize: source.minGroupSize,
+      maxCapacity: source.maxCapacity,
+      departureSchedule: source.departureSchedule,
+      seasonalAvailability: source.seasonalAvailability,
+      highlights: source.highlights,
+      timeline: (source.timeline ?? []) as object,
+      inclusions: source.inclusions,
+      exclusions: source.exclusions,
+      practicalInfo: source.practicalInfo,
+      faqs: (source.faqs ?? []) as object,
+      motivations: source.motivations,
+      featuredImage: source.featuredImage,
+      galleryImages: source.galleryImages,
+      relatedSlugs: source.relatedSlugs,
+      seoTitle: source.seoTitle,
+      seoDescription: source.seoDescription,
+      ogTitle: source.ogTitle,
+      ogDescription: source.ogDescription,
+      ogImage: source.ogImage,
+      operatorName: source.operatorName,
+      sourceUrl: source.sourceUrl,
+      verificationStatus: VerificationStatus.NEEDS_OPERATOR_CONFIRMATION,
+      internalNotes: source.internalNotes,
+      status: PublishStatus.DRAFT,
+      isFeatured: false,
+      sortOrder: source.sortOrder + 1,
+      ageBands:
+        source.ageBands.length > 0
+          ? {
+              create: source.ageBands.map((b) => ({
+                label: b.label,
+                minAge: b.minAge,
+                maxAge: b.maxAge,
+                percentOfAdult: b.percentOfAdult,
+                fixedPriceCents: b.fixedPriceCents,
+                requiresConfirmation: b.requiresConfirmation,
+                note: b.note,
+              })),
+            }
+          : undefined,
+    },
+  });
+
+  await db.auditLog.create({
+    data: {
+      actorId: auth.user.id,
+      actorEmail: auth.user.email,
+      action: "EXPERIENCE_DUPLICATED",
+      entityType: "Experience",
+      entityId: copy.id,
+      details: { sourceId: id, slug: copy.slug },
+    },
+  });
+
+  revalidateTag("experiences", { expire: 0 });
+  revalidateTag("site-cms", { expire: 0 });
+  return NextResponse.json({ experience: copy }, { status: 201 });
 }
