@@ -228,6 +228,12 @@ export const EXPERIENCE_PRICING_CATALOG: Record<string, ExperiencePricingCatalog
     minGroupSize: 2,
     durationLabel: "3 hours (min. 2 guests) · 5-hour extended option available",
     durationHours: 3,
+    subtitleOverride:
+      "Peaceful guided bird watching along the Zambezi riverbed and scenic riverbanks",
+    shortDescriptionOverride:
+      "Discover diverse bird species in their natural habitat along the peaceful Zambezi riverbed, surrounded by tranquil wilderness and scenic river views.",
+    overviewOverride:
+      "Unwind along the tranquil Zambezi riverbed on a guided bird watching excursion designed for nature lovers and avid birders alike. Accompanied by a specialist local guide, you will discover a rich variety of resident and migratory bird species thriving in their natural riverine habitat—from African Fish Eagles and vivid bee-eaters to waterbirds gliding across calm shallows—while enjoying peaceful surroundings and sweeping, scenic river views.",
     preserveFeaturedSort: true,
     internalNotes:
       "Alternative supplier benchmarks as of 4 Dec 2026: Chongwen Safaris quotes US$230 for 2 people (3h = US$115 pp) and US$300 for 2 people (5h = US$150 pp) along the Zambezi River and surrounding habitats. Afro Dawn Safaris also advertises US$75 half-day / US$140 full-day (unconfirmed for travel date). Do NOT automatically substitute this for the Zambezi NP itinerary without management approval.",

@@ -974,7 +974,7 @@ async function main() {
     {
       slug: "bird-watching",
       title: "Bird Watching",
-      subtitle: "Specialist birding expedition across riverine forest, gorge cliffs, and woodland",
+      subtitle: "Peaceful guided bird watching along the Zambezi riverbed and scenic riverbanks",
       category: ExperienceCategory.LAND,
       destinationId: zambeziPark.id,
       priceCents: 12500,
@@ -987,20 +987,21 @@ async function main() {
       departureSchedule: "Early morning (~06:00) for peak avian activity",
       seasonalAvailability: "Year-round (migrants Nov–Apr)",
       shortDescription:
-        "Track over 400 regional bird species—from Rock Pratincoles and African Skimmers to Verreaux's Eagles—with a dedicated ornithological guide.",
+        "Discover diverse bird species in their natural habitat along the peaceful Zambezi riverbed, surrounded by tranquil wilderness and scenic river views.",
       overview:
-        "Where the upper Zambezi riverine forest meets miombo woodland and sheer basalt gorges, bird diversity flourishes. Tailored to both keen lifers and curious nature lovers, this focused morning outing visits prime habitats around Zambezi National Park and the gorge rim.",
+        "Unwind along the tranquil Zambezi riverbed on a guided bird watching excursion designed for nature lovers and avid birders alike. Accompanied by a specialist local guide, you will discover a rich variety of resident and migratory bird species thriving in their natural riverine habitat—from African Fish Eagles and vivid bee-eaters to waterbirds gliding across calm shallows—while enjoying peaceful surroundings and sweeping, scenic river views.",
       whySpecial:
-        "Targets sought-after Zambezi specials alongside resident raptors and vivid bee-eaters.",
+        "Combines rich riverbed birdlife in its natural habitat with unhurried stillness and panoramic Zambezi river scenery.",
       highlights: [
-        "Specialist local birding guide",
-        "Multi-habitat coverage (riverine, woodland, and gorge)",
-        "Morning coffee and field reference support",
+        "Guided bird watching along the Zambezi riverbed and tranquil riverbanks",
+        "Discover diverse resident and migratory bird species in their natural habitat",
+        "Peaceful wilderness surroundings paired with scenic river views",
+        "Morning refreshments and expert local ornithological interpretation",
       ],
       timeline: [
-        { time: "06:00", detail: "Early hotel pickup for dawn chorus" },
-        { time: "06:30 – 09:30", detail: "Guided birding walk/drive across prime habitats" },
-        { time: "09:45", detail: "Return transfer to Victoria Falls" },
+        { time: "06:00", detail: "Early hotel pickup for the peaceful dawn chorus along the river" },
+        { time: "06:30 – 09:00", detail: "Guided bird watching along the Zambezi riverbed and scenic riverbanks" },
+        { time: "09:15", detail: "Return transfer to your Victoria Falls accommodation" },
       ],
       inclusions: [
         "Specialist birding guide",
@@ -1010,7 +1011,7 @@ async function main() {
       exclusions: ["National Parks conservation fee if entering park", "Personal binoculars"],
       practicalInfo: "Bring personal binoculars (8x42 or 10x42 recommended) and neutral clothing.",
       motivations: ["wildlife", "culture"],
-      featuredImage: "/images/land-zambezi-wildlife.jpg",
+      featuredImage: "/images/Experiences/Bird Watching/Birdwatching-Cruise-1.jpg",
       isFeatured: true,
       sortOrder: 0,
     },
@@ -1249,7 +1250,15 @@ async function main() {
           ...commonPricingData,
           ...(needsMediaUpgrade ? { featuredImage, galleryImages } : {}),
           ...(exp.slug === "bird-watching"
-            ? { isFeatured: true, sortOrder: 0 }
+            ? {
+                isFeatured: true,
+                sortOrder: 0,
+                featuredImage,
+                galleryImages,
+                whySpecial: exp.whySpecial,
+                highlights: exp.highlights,
+                timeline: exp.timeline,
+              }
             : {}),
         },
         select: { id: true },
