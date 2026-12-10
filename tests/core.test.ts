@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import {
   calculatePercentageCents,
   computeDepositAndBalance,
@@ -1382,4 +1383,39 @@ test("Shared libraries, SEO center, extended Site CMS defaults, and public query
   assert.equal(publicSource.includes("internalSupplierRateCents"), false);
   assert.equal(publicSource.includes("internalCostCents"), false);
   assert.equal(publicSource.includes("internalSnapshot"), false);
+});
+
+test("Roaming Africa branding icons, manifest, and Contact navigation defaults are present", () => {
+  const faviconPath = path.join(process.cwd(), "app", "favicon.ico");
+  assert.equal(fs.existsSync(faviconPath), true);
+  const faviconSha256 = crypto
+    .createHash("sha256")
+    .update(fs.readFileSync(faviconPath))
+    .digest("hex")
+    .toUpperCase();
+  assert.notEqual(
+    faviconSha256,
+    "C28FDD2A4F31E2DC64F653962286DA5C82A4CDFC518B242D32812C624E9A19A4"
+  );
+
+  for (const relPath of [
+    ["app", "icon.png"],
+    ["app", "apple-icon.png"],
+    ["app", "manifest.ts"],
+    ["public", "images", "logo", "icon-192.png"],
+    ["public", "images", "logo", "icon-512.png"],
+  ]) {
+    assert.equal(fs.existsSync(path.join(process.cwd(), ...relPath)), true);
+  }
+
+  assert.equal(
+    fs.existsSync(path.join(process.cwd(), "public", "vercel.svg")),
+    false
+  );
+  assert.equal(
+    DEFAULT_SITE_FRONTEND_CONTENT.header.navItems.some(
+      (item) => item.href === "/contact"
+    ),
+    true
+  );
 });

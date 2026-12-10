@@ -22,6 +22,7 @@ const PRIMARY_NAV = [
   { href: "/experiences", label: "Experiences" },
   { href: "/safaris", label: "Safari Journeys" },
   { href: "/gallery", label: "Gallery" },
+  { href: "/contact", label: "Contact" },
 ];
 
 export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
@@ -32,7 +33,11 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const desktopNav = header?.navItems?.filter((n) => n.showDesktop) || PRIMARY_NAV;
+  const rawDesktopNav = header?.navItems?.filter((n) => n.showDesktop) || PRIMARY_NAV;
+  const desktopNav =
+    header?.navItems && !header.navItems.some((n) => n.href === "/contact")
+      ? [...rawDesktopNav, { href: "/contact", label: "Contact" }]
+      : rawDesktopNav;
   const mobileNav = header?.navItems?.filter((n) => n.showMobile) || PRIMARY_NAV;
 
   if (pathname.startsWith("/admin") || pathname.startsWith("/pay/")) {
@@ -63,7 +68,7 @@ export function SiteHeader({ simplified = false }: { simplified?: boolean }) {
           <>
             <nav
               aria-label="Primary navigation"
-              className="hidden items-center gap-5 xl:flex"
+              className="hidden items-center gap-4 xl:flex"
             >
               {desktopNav.map((link) => {
                 const active =

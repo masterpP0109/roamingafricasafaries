@@ -32,7 +32,15 @@ export function SiteFooter() {
             </p>
             <div className="space-y-1 text-xs text-[#FAF6EE]/80">
               <p>Trading style: {brand.registeredTradingName}</p>
-              <p>Email: {brand.email}</p>
+              <p>
+                Email:{" "}
+                <a
+                  href={`mailto:${brand.email}`}
+                  className="underline underline-offset-4 hover:text-[#EA7D19]"
+                >
+                  {brand.email}
+                </a>
+              </p>
               <p>Phone / WhatsApp: {brand.phones.join(" · ")}</p>
               <p>Hours: {brand.supportHours}</p>
             </div>
@@ -104,6 +112,11 @@ export function SiteFooter() {
               <li>
                 <Link href="/about" className="hover:text-[#EA7D19]">
                   Our Story &amp; Local Team
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="hover:text-[#EA7D19]">
+                  Contact Us
                 </Link>
               </li>
               <li>

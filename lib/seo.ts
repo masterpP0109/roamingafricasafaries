@@ -12,7 +12,7 @@ import {
 } from "@/lib/seo-center";
 
 export const DEFAULT_OG_IMAGE_PATH = "/images/og-roaming-africa-v1.jpg";
-export const DEFAULT_OG_VERSION = "20261202";
+export const DEFAULT_OG_VERSION = "20261210";
 
 export interface GlobalSeoSocialConfig {
   siteName: string;

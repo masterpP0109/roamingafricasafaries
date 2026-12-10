@@ -87,6 +87,7 @@ export default async function RootLayout({
     legalName: cmsBrand.registeredTradingName,
     url: getAppUrl(),
     logo: `${getAppUrl()}/images/logo/roamingAfricaLogo.jpeg`,
+    image: `${getAppUrl()}/images/og-roaming-africa-v1.jpg`,
     email: cmsBrand.email,
     telephone: cmsBrand.phones[0] || BRAND.phones[0],
     address: {

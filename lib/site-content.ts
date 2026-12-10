@@ -653,6 +653,7 @@ export const DEFAULT_SITE_FRONTEND_CONTENT: SiteFrontendContent = {
       { href: "/experiences", label: "Experiences", showDesktop: true, showMobile: true },
       { href: "/safaris", label: "Safari Journeys", showDesktop: true, showMobile: true },
       { href: "/gallery", label: "Gallery", showDesktop: true, showMobile: true },
+      { href: "/contact", label: "Contact", showDesktop: true, showMobile: true },
     ],
   },
   footer: {
